@@ -9,6 +9,7 @@ import { Label } from '../components/ui/label';
 import { SlideTabs } from '../components/ui/slide-tabs';
 import { HeroBackground } from '../components/ui/hero-background';
 import SmokeCard from '../components/ui/smoke-card';
+import { AnimatedEisenhowerIcon } from '../components/ui/animated-eisenhower-icon';
 
 const Landing = () => {
   const [formData, setFormData] = useState({ name: '', email: '', message: '' });
@@ -112,7 +113,7 @@ const Landing = () => {
         <div className="pointer-events-auto h-14 md:h-16 px-4 md:px-8 flex items-center justify-between w-full">
           <div className="flex items-center gap-3 hover:opacity-90 transition-opacity cursor-pointer">
             <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#8251EE] to-[#ccff00] flex items-center justify-center shadow-lg shadow-[#8251EE]/20">
-              <Terminal className="w-4 h-4 text-white" />
+              <AnimatedEisenhowerIcon className="w-4 h-4 text-white" />
             </div>
             <span className="font-bold tracking-tight text-white text-lg font-display hidden sm:inline-block">
               EISENHOWER<span className="text-[#8251EE] opacity-80">.SYS</span>
@@ -424,7 +425,7 @@ const Landing = () => {
           <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-10 border-b border-white/10 pb-12 mb-8">
             <div className="space-y-4 max-w-sm">
               <div className="flex items-center gap-2">
-                <Terminal className="w-5 h-5 text-[#8251EE]" />
+                <AnimatedEisenhowerIcon className="w-6 h-6 text-[#8251EE]" />
                 <span className="font-display font-bold text-xl text-white">
                   EISENHOWER<span className="opacity-70 text-[#8251EE]">.SYS</span>
                 </span>
