@@ -2,7 +2,7 @@ import type { Config } from "tailwindcss";
 
 export default {
   plugins: [require("daisyui")],
-  darkMode: "class",
+  darkMode: ["class", "class"],
   content: [
     "./pages/**/*.{ts,tsx}",
     "./components/**/*.{ts,tsx}",
