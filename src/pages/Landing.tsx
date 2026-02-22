@@ -6,7 +6,8 @@ import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Textarea } from '../components/ui/textarea';
 import { Label } from '../components/ui/label';
-import { MenuBar } from '../components/ui/glow-menu';
+import { SlideTabs } from '../components/ui/slide-tabs';
+import { HeroBackground } from '../components/ui/hero-background';
 
 const Landing = () => {
   const [formData, setFormData] = useState({ name: '', email: '', message: '' });
@@ -104,37 +105,37 @@ const Landing = () => {
   const glassCard = "bg-white/5 border border-white/10 backdrop-blur-md rounded-2xl shadow-xl hover:bg-white/10 transition-all duration-300";
 
   return (
-    <main className="min-h-screen bg-[#121214] text-white font-sans relative overflow-x-hidden selection:bg-[#8251EE] selection:text-white scroll-smooth flex flex-col">
-      {/* Ambient Glow Effects */}
-      <div className="fixed top-[-20%] left-[-10%] w-[50%] h-[50%] bg-[#8251EE]/20 blur-[120px] rounded-full pointer-events-none" />
-      <div className="fixed bottom-[-20%] right-[-10%] w-[60%] h-[60%] bg-[#ccff00]/10 blur-[150px] rounded-full pointer-events-none" />
+    <main className="min-h-screen bg-[#0B0F1A] text-white font-sans relative overflow-x-hidden selection:bg-[#7C3AED] selection:text-white scroll-smooth flex flex-col">
 
-      <header className="fixed top-0 w-full z-50 bg-[#121214]/60 backdrop-blur-xl border-b border-white/10 transition-all">
-        <div className="container mx-auto px-4 md:px-6 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+      <header className="fixed top-6 left-1/2 -translate-x-1/2 w-[95%] max-w-5xl z-50 flex flex-col items-center gap-4 transition-all pointer-events-none">
+        <div className="pointer-events-auto h-14 md:h-16 px-4 md:px-8 flex items-center justify-between w-full transition-all duration-300 bg-transparent">
+          <div className="flex items-center gap-3 hover:opacity-90 transition-opacity cursor-pointer">
             <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#8251EE] to-[#ccff00] flex items-center justify-center shadow-lg shadow-[#8251EE]/20">
               <Terminal className="w-4 h-4 text-white" />
             </div>
-            <span className="font-bold tracking-tight text-white text-lg font-display">
+            <span className="font-bold tracking-tight text-white text-lg font-display hidden sm:inline-block">
               EISENHOWER<span className="text-[#8251EE] opacity-80">.SYS</span>
             </span>
           </div>
 
-          <div className="hidden lg:flex items-center gap-6">
-            <MenuBar
+          <div className="hidden lg:flex items-center">
+            <SlideTabs
               items={menuItems}
               activeItem={activeNavItem}
               onItemClick={handleMenuClick}
             />
+          </div>
+
+          <div className="hidden lg:flex items-center gap-4">
             <Link to="/login">
-              <Button className="rounded-full bg-white/10 text-white hover:bg-white/20 border border-white/10 shadow-lg px-6 backdrop-blur-md">
-                INICIAR SESSÃO <ArrowRight className="w-4 h-4 ml-2" />
+              <Button className="rounded-full bg-white/5 text-zinc-100 hover:text-white border border-[rgba(255,255,255,0.12)] hover:border-[rgba(255,255,255,0.2)] shadow-[0_2px_10px_rgba(0,0,0,0.1)] hover:shadow-[0_4px_20px_rgba(255,255,255,0.08)] transition-all duration-300 px-6 font-medium text-sm backdrop-blur-sm h-9">
+                INICIAR SESSÃO <ArrowRight className="w-4 h-4 ml-2 opacity-70" />
               </Button>
             </Link>
           </div>
 
           <button
-            className="md:hidden flex flex-col gap-1.5 p-2 focus:outline-none"
+            className="lg:hidden flex flex-col gap-1.5 p-2 focus:outline-none ml-auto"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
           >
             <span className={`block w-6 h-[2px] bg-white transition-transform ${mobileMenuOpen ? 'rotate-45 translate-y-2' : ''}`} />
@@ -146,12 +147,13 @@ const Landing = () => {
         <AnimatePresence>
           {mobileMenuOpen && (
             <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              className="md:hidden bg-[#121214]/90 backdrop-blur-xl border-t border-white/10"
+              initial={{ opacity: 0, y: -20, scale: 0.95 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -20, scale: 0.95 }}
+              transition={{ duration: 0.2 }}
+              className="lg:hidden w-full pointer-events-auto bg-[#121214]/90 backdrop-blur-2xl border border-white/10 rounded-3xl shadow-2xl overflow-hidden"
             >
-              <div className="container mx-auto px-4 py-6 flex flex-col gap-2">
+              <div className="p-6 flex flex-col gap-2">
                 <a href="#how-it-works" onClick={(e) => smoothScroll(e, 'how-it-works')} className="text-sm font-medium text-zinc-300 py-3 border-b border-white/5">Como Funciona</a>
                 <a href="#features" onClick={(e) => smoothScroll(e, 'features')} className="text-sm font-medium text-zinc-300 py-3 border-b border-white/5">Módulos</a>
                 <a href="#testimonials" onClick={(e) => smoothScroll(e, 'testimonials')} className="text-sm font-medium text-zinc-300 py-3 border-b border-white/5">Relatórios</a>
@@ -167,23 +169,23 @@ const Landing = () => {
         </AnimatePresence>
       </header>
 
-      <section className="relative pt-32 pb-20 flex flex-col justify-center items-center text-center px-4">
-        {/* Subtle grid pattern background */}
-        <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:40px_40px] [mask-image:radial-gradient(ellipse_60%_60%_at_50%_40%,#000_20%,transparent_100%)] pointer-events-none" />
+      <section className="relative min-h-[100vh] pt-32 pb-20 flex flex-col justify-center items-center text-center px-4 overflow-hidden">
+        {/* Refined 3D Background with Loading State */}
+        <HeroBackground />
 
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
-          className="relative z-10 max-w-4xl mx-auto flex flex-col items-center gap-6"
+          className="relative z-10 max-w-4xl mx-auto flex flex-col items-center gap-6 mt-16"
         >
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-medium text-zinc-300 mb-4 backdrop-blur-md shadow-sm">
             <span className="w-2 h-2 rounded-full bg-[#ccff00] animate-pulse" /> Operacional e Otimizado
           </div>
 
-          <h1 className="text-5xl sm:text-6xl md:text-7xl font-bold tracking-tight text-white font-display leading-[1.1] mb-2">
+          <h1 className="text-5xl sm:text-6xl md:text-7xl font-bold tracking-tight text-white font-display leading-[1.1] mb-2 drop-shadow-md">
             Domine as Suas <br />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#8251EE] to-[#ccff00]">Ações Prioritárias</span>
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#8251EE] via-[#A855F7] to-[#ccff00]">Ações Prioritárias</span>
           </h1>
 
           <p className="text-base md:text-lg text-zinc-400 max-w-2xl font-light mb-8">
