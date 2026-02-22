@@ -50,7 +50,7 @@ export const SlideTabs = ({ items, activeItem, onItemClick }: SlideTabsProps) =>
                     });
                 }
             }}
-            className="relative mx-auto flex w-fit rounded-full border border-white/10 bg-[#121214]/80 backdrop-blur-md p-1 items-center shadow-lg"
+            className="relative mx-auto flex w-fit rounded-full p-2 items-center"
         >
             {items.map((tab, i) => (
                 <Tab
@@ -98,7 +98,7 @@ const Tab = React.forwardRef<HTMLLIElement, TabProps>(
                         opacity: 1,
                     });
                 }}
-                className={`relative z-10 flex items-center gap-2 cursor-pointer px-4 py-2 text-xs font-bold uppercase tracking-wide transition-colors md:px-5 md:py-2.5 md:text-sm ${active ? "text-white" : "text-zinc-400 hover:text-zinc-200"
+                className={`relative z-10 flex items-center gap-2 cursor-pointer px-4 py-2 text-xs font-bold uppercase tracking-wide transition-colors md:px-5 md:py-2.5 md:text-sm ${active ? "text-white" : "text-zinc-300 hover:text-white"
                     }`}
             >
                 {Icon && <Icon className="w-4 h-4" />}
@@ -116,7 +116,7 @@ const Cursor = ({ position }: { position: { left: number; width: number; opacity
                 ...position,
             }}
             transition={{ type: "spring", stiffness: 400, damping: 30 }}
-            className="absolute top-1 bottom-1 z-0 rounded-full bg-white/10 border border-white/5 shadow-[inset_0_1px_1px_rgba(255,255,255,0.1)] pointer-events-none"
+            className="absolute top-1 bottom-1 z-0 rounded-full bg-gradient-to-r from-[#8251EE]/20 to-[#A855F7]/20 border border-[#8251EE]/30 shadow-[0_0_15px_rgba(130,81,238,0.2)] backdrop-blur-md pointer-events-none"
         />
     );
 };

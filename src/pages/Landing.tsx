@@ -8,6 +8,7 @@ import { Textarea } from '../components/ui/textarea';
 import { Label } from '../components/ui/label';
 import { SlideTabs } from '../components/ui/slide-tabs';
 import { HeroBackground } from '../components/ui/hero-background';
+import SmokeCard from '../components/ui/smoke-card';
 
 const Landing = () => {
   const [formData, setFormData] = useState({ name: '', email: '', message: '' });
@@ -108,7 +109,7 @@ const Landing = () => {
     <main className="min-h-screen bg-[#0B0F1A] text-white font-sans relative overflow-x-hidden selection:bg-[#7C3AED] selection:text-white scroll-smooth flex flex-col">
 
       <header className="fixed top-6 left-1/2 -translate-x-1/2 w-[95%] max-w-5xl z-50 flex flex-col items-center gap-4 transition-all pointer-events-none">
-        <div className="pointer-events-auto h-14 md:h-16 px-4 md:px-8 flex items-center justify-between w-full transition-all duration-300 bg-transparent">
+        <div className="pointer-events-auto h-14 md:h-16 px-4 md:px-8 flex items-center justify-between w-full">
           <div className="flex items-center gap-3 hover:opacity-90 transition-opacity cursor-pointer">
             <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#8251EE] to-[#ccff00] flex items-center justify-center shadow-lg shadow-[#8251EE]/20">
               <Terminal className="w-4 h-4 text-white" />
@@ -213,17 +214,17 @@ const Landing = () => {
           transition={{ duration: 0.6, delay: 0.2 }}
           className="relative z-10 w-full max-w-5xl mx-auto mt-20"
         >
-          <div className={`grid grid-cols-2 md:grid-cols-4 gap-4 p-4 ${glassCard} backdrop-blur-xl`}>
+          <SmokeCard className={`grid grid-cols-2 md:grid-cols-4 gap-4 p-4 ${glassCard} backdrop-blur-xl`}>
             {stats.map((stat, idx) => (
-              <div key={idx} className="flex flex-col items-center justify-center text-center p-6 border-r border-white/5 last:border-0">
-                <div className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-[#8251EE] mb-4">
+              <div key={idx} className="relative z-10 flex flex-col items-center justify-center text-center p-6 border-r border-white/5 last:border-0 pointer-events-auto">
+                <div className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-[#8251EE] mb-4 shadow-inner backdrop-blur-sm">
                   {stat.icon}
                 </div>
-                <span className="text-3xl font-bold text-white mb-1">{stat.value}</span>
-                <span className="text-xs text-zinc-400 font-medium uppercase tracking-wider">{stat.label}</span>
+                <span className="text-3xl font-bold text-white mb-1 drop-shadow-md">{stat.value}</span>
+                <span className="text-xs text-zinc-400 font-medium uppercase tracking-wider drop-shadow">{stat.label}</span>
               </div>
             ))}
-          </div>
+          </SmokeCard>
         </motion.div>
       </section>
 
