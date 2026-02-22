@@ -12,6 +12,7 @@ import SmokeCard from '../components/ui/smoke-card';
 import { AnimatedEisenhowerIcon } from '../components/ui/animated-eisenhower-icon';
 import { RevealWrapper } from '../components/ui/reveal-wrapper';
 import { EisenhowerLogo } from '../components/ui/eisenhower-logo';
+import { AnimatedTestimonials } from '../components/ui/testimonial';
 
 const Landing = () => {
   const [formData, setFormData] = useState({ name: '', email: '', message: '' });
@@ -95,9 +96,24 @@ const Landing = () => {
   ];
 
   const testimonials = [
-    { quote: "O Eisenhower.SYS transformou minha rotina. Consigo priorizar tarefas em segundos!", author: "Ana Silva", role: "Gerente de Projetos" },
-    { quote: "Interface incrível e funcionalidades poderosas. Recomendo para toda equipe.", author: "Carlos Santos", role: "Desenvolvedor" },
-    { quote: "Finalmente um gerenciador que entende a Matriz de Eisenhower de verdade.", author: "Marina Costa", role: "Product Owner" }
+    {
+      quote: "O Eisenhower.SYS transformou minha rotina. Consigo priorizar tarefas em segundos!",
+      name: "Ana Silva",
+      designation: "Gerente de Projetos",
+      src: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?q=80&w=1888&auto=format&fit=crop"
+    },
+    {
+      quote: "Interface incrível e funcionalidades poderosas. Recomendo para toda equipe.",
+      name: "Carlos Santos",
+      designation: "Desenvolvedor",
+      src: "https://images.unsplash.com/photo-1568602471122-7832951cc4c5?q=80&w=2070&auto=format&fit=crop"
+    },
+    {
+      quote: "Finalmente um gerenciador que entende a Matriz de Eisenhower de verdade.",
+      name: "Marina Costa",
+      designation: "Product Owner",
+      src: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?q=80&w=1888&auto=format&fit=crop"
+    }
   ];
 
   const steps = [
@@ -292,34 +308,7 @@ const Landing = () => {
             </h2>
           </RevealWrapper>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {testimonials.map((t, idx) => (
-              <motion.div
-                key={idx}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: idx * 0.1 }}
-                className={`${glassCard} p-8 flex flex-col`}
-              >
-                <div className="flex gap-1 mb-6">
-                  {[...Array(5)].map((_, i) => (
-                    <Star key={i} className="w-4 h-4 fill-[#ccff00] text-[#ccff00]" />
-                  ))}
-                </div>
-                <p className="text-zinc-300 text-sm leading-relaxed mb-8 flex-1 italic">"{t.quote}"</p>
-                <div className="flex items-center gap-4">
-                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-zinc-700 to-zinc-900 flex items-center justify-center font-bold text-white border border-white/10 shadow-inner">
-                    {t.author[0]}
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-white">{t.author}</p>
-                    <p className="text-xs text-zinc-500">{t.role}</p>
-                  </div>
-                </div>
-              </motion.div>
-            ))}
-          </div>
+          <AnimatedTestimonials testimonials={testimonials} />
         </div>
       </section>
 
