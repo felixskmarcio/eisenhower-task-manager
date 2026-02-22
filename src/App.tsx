@@ -29,6 +29,7 @@ import ErrorBoundary from './components/ErrorBoundary';
 import GlobalErrorHandler from './components/GlobalErrorHandler';
 import LoadingScreen from './components/LoadingScreen';
 import { useLoading } from './contexts/LoadingContext';
+import { SmoothScrollProvider } from './components/providers/SmoothScrollProvider';
 
 // Importante: criar o queryClient fora do componente para evitar problemas de renderização
 const queryClient = new QueryClient({
@@ -134,7 +135,9 @@ const App = () => (
       <ThemeProvider>
         <QueryClientProvider client={queryClient}>
           <LoadingProvider>
-            <AppContent />
+            <SmoothScrollProvider>
+              <AppContent />
+            </SmoothScrollProvider>
           </LoadingProvider>
         </QueryClientProvider>
       </ThemeProvider>

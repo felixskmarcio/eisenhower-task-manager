@@ -6,10 +6,12 @@ import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Textarea } from '../components/ui/textarea';
 import { Label } from '../components/ui/label';
-import { SlideTabs } from '../components/ui/slide-tabs';
+import { NavMenu } from '../components/ui/menu-hover-effects';
 import { HeroBackground } from '../components/ui/hero-background';
 import SmokeCard from '../components/ui/smoke-card';
 import { AnimatedEisenhowerIcon } from '../components/ui/animated-eisenhower-icon';
+import { RevealWrapper } from '../components/ui/reveal-wrapper';
+import { EisenhowerLogo } from '../components/ui/eisenhower-logo';
 
 const Landing = () => {
   const [formData, setFormData] = useState({ name: '', email: '', message: '' });
@@ -109,31 +111,15 @@ const Landing = () => {
   return (
     <main className="min-h-screen bg-[#0B0F1A] text-white font-sans relative overflow-x-hidden selection:bg-[#7C3AED] selection:text-white scroll-smooth flex flex-col">
 
-      <header className="fixed top-6 left-1/2 -translate-x-1/2 w-[95%] max-w-5xl z-50 flex flex-col items-center gap-4 transition-all pointer-events-none">
-        <div className="pointer-events-auto h-14 md:h-16 px-4 md:px-8 flex items-center justify-between w-full">
-          <div className="flex items-center gap-3 hover:opacity-90 transition-opacity cursor-pointer">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#8251EE] to-[#ccff00] flex items-center justify-center shadow-lg shadow-[#8251EE]/20">
-              <AnimatedEisenhowerIcon className="w-4 h-4 text-white" />
-            </div>
-            <span className="font-bold tracking-tight text-white text-lg font-display hidden sm:inline-block">
-              EISENHOWER<span className="text-[#8251EE] opacity-80">.SYS</span>
-            </span>
-          </div>
-
+      <header className="fixed top-6 left-1/2 -translate-x-1/2 w-[95%] max-w-5xl z-50 flex flex-col items-center gap-4 transition-all pointer-events-none !bg-transparent !shadow-none">
+        <div className="pointer-events-auto h-14 md:h-16 px-4 md:px-8 flex items-center justify-center w-full">
           <div className="hidden lg:flex items-center">
-            <SlideTabs
+            <NavMenu
               items={menuItems}
               activeItem={activeNavItem}
               onItemClick={handleMenuClick}
+              centerLogo={<EisenhowerLogo className="w-40 h-10" />}
             />
-          </div>
-
-          <div className="hidden lg:flex items-center gap-4">
-            <Link to="/login">
-              <Button className="rounded-full bg-white/5 text-zinc-100 hover:text-white border border-[rgba(255,255,255,0.12)] hover:border-[rgba(255,255,255,0.2)] shadow-[0_2px_10px_rgba(0,0,0,0.1)] hover:shadow-[0_4px_20px_rgba(255,255,255,0.08)] transition-all duration-300 px-6 font-medium text-sm backdrop-blur-sm h-9">
-                INICIAR SESSÃO <ArrowRight className="w-4 h-4 ml-2 opacity-70" />
-              </Button>
-            </Link>
           </div>
 
           <button
@@ -231,19 +217,14 @@ const Landing = () => {
 
       <section id="how-it-works" className="py-24 relative z-10">
         <div className="container mx-auto px-6 max-w-6xl">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="text-center mb-16"
-          >
+          <RevealWrapper className="text-center mb-16">
             <h2 className="text-3xl md:text-4xl font-bold font-display tracking-tight text-white mb-4">
               A Lógica Operacional
             </h2>
             <p className="text-zinc-400 max-w-2xl mx-auto font-light">
               Uma abordagem sistemática em três passos para limpar a sua mente e focar os seus esforços nas tarefas mais impactantes.
             </p>
-          </motion.div>
+          </RevealWrapper>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {steps.map((step, idx) => (
@@ -270,19 +251,14 @@ const Landing = () => {
 
       <section id="features" className="py-24 relative z-10 bg-black/20">
         <div className="container mx-auto px-6 max-w-6xl">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="text-center mb-16"
-          >
+          <RevealWrapper className="text-center mb-16">
             <h2 className="text-3xl md:text-4xl font-bold font-display tracking-tight text-white mb-4">
               Módulos e Recursos
             </h2>
             <p className="text-zinc-400 max-w-2xl mx-auto font-light">
               Tudo o que você precisa para controlar prioridades com agilidade. Interfaces precisas e interações modernas.
             </p>
-          </motion.div>
+          </RevealWrapper>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {features.map((feature, idx) => (
@@ -310,16 +286,11 @@ const Landing = () => {
 
       <section id="testimonials" className="py-24 relative z-10">
         <div className="container mx-auto px-6 max-w-6xl">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="mb-16 text-center"
-          >
+          <RevealWrapper className="mb-16 text-center">
             <h2 className="text-3xl md:text-4xl font-bold font-display tracking-tight text-white mb-4">
               Feedback de Usuários
             </h2>
-          </motion.div>
+          </RevealWrapper>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {testimonials.map((t, idx) => (

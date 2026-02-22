@@ -11,9 +11,11 @@ export interface SlideTabsProps {
     items: MenuItem[];
     activeItem?: string;
     onItemClick?: (label: string) => void;
+    centerLogo?: React.ReactNode;
+    centerLogoIndex?: number;
 }
 
-export const SlideTabs = ({ items, activeItem, onItemClick }: SlideTabsProps) => {
+export const SlideTabs = ({ items, activeItem, onItemClick, centerLogo, centerLogoIndex }: SlideTabsProps) => {
     const [position, setPosition] = useState({
         left: 0,
         width: 0,
@@ -53,20 +55,26 @@ export const SlideTabs = ({ items, activeItem, onItemClick }: SlideTabsProps) =>
             className="relative mx-auto flex w-fit rounded-full p-2 items-center"
         >
             {items.map((tab, i) => (
-                <Tab
-                    key={tab.label}
-                    ref={(el) => {
-                        tabsRef.current[i] = el;
-                    }}
-                    setPosition={setPosition}
-                    onClick={() => {
-                        if (onItemClick) onItemClick(tab.label);
-                    }}
-                    active={selected === i}
-                    icon={tab.icon}
-                >
-                    {tab.label}
-                </Tab>
+                <React.Fragment key={tab.label}>
+                    {centerLogo && i === (centerLogoIndex ?? Math.floor(items.length / 2)) && (
+                        <li className="mx-2 md:mx-6 flex items-center justify-center shrink-0 pointer-events-auto">
+                            {centerLogo}
+                        </li>
+                    )}
+                    <Tab
+                        ref={(el) => {
+                            tabsRef.current[i] = el;
+                        }}
+                        setPosition={setPosition}
+                        onClick={() => {
+                            if (onItemClick) onItemClick(tab.label);
+                        }}
+                        active={selected === i}
+                        icon={tab.icon}
+                    >
+                        {tab.label}
+                    </Tab>
+                </React.Fragment>
             ))}
 
             <Cursor position={position} />
@@ -116,7 +124,7 @@ const Cursor = ({ position }: { position: { left: number; width: number; opacity
                 ...position,
             }}
             transition={{ type: "spring", stiffness: 400, damping: 30 }}
-            className="absolute top-1 bottom-1 z-0 rounded-full bg-gradient-to-r from-[#8251EE]/20 to-[#A855F7]/20 border border-[#8251EE]/30 shadow-[0_0_15px_rgba(130,81,238,0.2)] backdrop-blur-md pointer-events-none"
+            className="absolute top-1 bottom-1 z-0 rounded-full pointer-events-none"
         />
     );
 };
