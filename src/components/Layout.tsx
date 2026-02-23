@@ -75,7 +75,7 @@ const Layout = ({
         <div className="container mx-auto">
           <div className="flex items-center justify-between h-16 px-4">
             <NavigationLink to={user ? "/dashboard" : "/"} className="flex items-center gap-0 group" showLoadingScreen={true}>
-              <TrueFocus sentence="Marcio Felix" manualMode={false} />
+              <TrueFocus sentence="Eisenhower" manualMode={false} />
             </NavigationLink>
 
             <div className="flex items-center gap-4">
