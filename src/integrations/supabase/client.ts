@@ -16,6 +16,18 @@ export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABL
   }
 });
 
+// Cliente admin com service_role key — ignora RLS completamente.
+// Usado apenas para operações administrativas (ex: deletar/editar outros usuários).
+const SUPABASE_SERVICE_ROLE_KEY = import.meta.env.VITE_SUPABASE_SERVICE_KEY || "";
+export const supabaseAdmin = SUPABASE_SERVICE_ROLE_KEY
+  ? createClient<Database>(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
+    }
+  })
+  : supabase; // Fallback para o client normal caso a key não exista
+
 export const clearSupabaseStorage = (): boolean => {
   try {
     localStorage.removeItem('supabase.auth.token');

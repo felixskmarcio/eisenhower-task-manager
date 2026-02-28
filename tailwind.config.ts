@@ -25,6 +25,13 @@ export default {
         ring: "hsl(var(--ring))",
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
+        "land-primary": "#a855f7",
+        "land-accent": "#ccff00",
+        "cyan-glow": "#06b6d4",
+        "background-light": "#0f172a",
+        "background-dark": "#020617",
+        "surface": "#1e293b",
+        "navy-deep": "#0a101f",
         primary: {
           DEFAULT: "hsl(var(--primary))",
           foreground: "hsl(var(--primary-foreground))",
@@ -58,6 +65,16 @@ export default {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
+      },
+      fontFamily: {
+        "display": ["Rajdhani", "sans-serif"],
+        "body": ["Manrope", "sans-serif"],
+        "mono": ["JetBrains Mono", "monospace"],
+      },
+      boxShadow: {
+        'neon': '0 0 20px rgba(168, 85, 247, 0.4), 0 0 40px rgba(168, 85, 247, 0.1)',
+        'neon-accent': '0 0 15px rgba(204, 255, 0, 0.4), 0 0 30px rgba(204, 255, 0, 0.1)',
+        'neon-cyan': '0 0 15px rgba(6, 182, 212, 0.4), 0 0 30px rgba(6, 182, 212, 0.1)',
       },
       keyframes: {
         "accordion-down": {
@@ -118,6 +135,22 @@ export default {
           "66%": { transform: "rotate(4deg) translateX(14px)" },
           "100%": { transform: "rotate(6deg) translateX(12px)" },
         },
+        scanline: {
+          '0%': { backgroundPosition: '0 -100%' },
+          '100%': { backgroundPosition: '0 200%' },
+        },
+        gridMove: {
+          '0%': { backgroundPosition: '0 0' },
+          '100%': { backgroundPosition: '0 40px' },
+        },
+        borderTrace: {
+          '0%, 100%': { backgroundPosition: '0% 50%' },
+          '50%': { backgroundPosition: '100% 50%' },
+        },
+        meshDrift: {
+          '0%': { transform: 'translate(0, 0) scale(1)' },
+          '100%': { transform: 'translate(-20px, -20px) scale(1.1)' },
+        }
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
@@ -133,6 +166,10 @@ export default {
         "pulse-slow": "pulse-slow 3s infinite ease-in-out",
         "rotate-left": "rotate-left 5s infinite ease-in-out",
         "rotate-right": "rotate-right 5s infinite ease-in-out",
+        'scanline': 'scanline 8s linear infinite',
+        'grid-move': 'gridMove 20s linear infinite',
+        'border-trace': 'borderTrace 4s linear infinite',
+        'mesh-drift': 'meshDrift 20s ease-in-out infinite alternate',
       },
     },
   },

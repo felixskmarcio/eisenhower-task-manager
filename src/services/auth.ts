@@ -1,4 +1,4 @@
-import { 
+import {
   signInWithPopup,
   signInWithRedirect,
   getRedirectResult,
@@ -61,9 +61,9 @@ const errorMessages: Record<string, string> = {
 export const createUserWithEmail = async (email: string, password: string): Promise<User | null> => {
   // Sanitizar entradas
   const sanitizedEmail = sanitizeInput(email);
-  
+
   // Não sanitizamos a senha para não perder caracteres especiais válidos
-  
+
   return applyRateLimit(
     'auth:signup',
     async () => {
@@ -72,18 +72,18 @@ export const createUserWithEmail = async (email: string, password: string): Prom
         if (!isValidEmail(sanitizedEmail)) {
           throw new Error('auth/invalid-email');
         }
-        
+
         // Verificar força da senha
         if (!isStrongPassword(password)) {
           throw new Error('auth/weak-password');
         }
-        
+
         const userCredential = await createUserWithEmailAndPassword(auth, sanitizedEmail, password);
-        
+
         return userCredential.user;
       } catch (error) {
         const authError = error as AuthError;
-        
+
         // Registrar no sistema de log
         logError(authError, {
           type: ErrorType.AUTH,
@@ -100,24 +100,24 @@ export const createUserWithEmail = async (email: string, password: string): Prom
             timestamp: new Date().toISOString()
           }
         });
-        
+
         // Log detalhado no console para desenvolvimento
         console.error('Erro ao criar usuário:', {
           code: authError.code,
           message: authError.message,
           details: authError
         });
-        
+
         // Mensagem amigável para o usuário
-        const friendlyMessage = errorMessages[authError.code] || 
-                                'Não foi possível criar a conta. Tente novamente.';
-        
+        const friendlyMessage = errorMessages[authError.code] ||
+          'Não foi possível criar a conta. Tente novamente.';
+
         toast({
           title: "Erro no Cadastro",
           description: friendlyMessage,
           variant: "destructive"
         });
-        
+
         throw authError;
       }
     },
@@ -129,7 +129,7 @@ export const createUserWithEmail = async (email: string, password: string): Prom
 export const signInWithEmail = async (email: string, password: string): Promise<User | null> => {
   // Sanitizar entradas
   const sanitizedEmail = sanitizeInput(email);
-  
+
   return applyRateLimit(
     'auth:login',
     async () => {
@@ -137,11 +137,11 @@ export const signInWithEmail = async (email: string, password: string): Promise<
         console.log('Tentando login com email:', sanitizedEmail);
         const userCredential = await signInWithEmailAndPassword(auth, sanitizedEmail, password);
         console.log('Login bem-sucedido para:', sanitizedEmail);
-        
+
         return userCredential.user;
       } catch (error) {
         const authError = error as AuthError;
-        
+
         // Registrar no sistema de log
         logError(authError, {
           type: ErrorType.AUTH,
@@ -159,7 +159,7 @@ export const signInWithEmail = async (email: string, password: string): Promise<
             timestamp: new Date().toISOString()
           }
         });
-        
+
         // Log detalhado no console para desenvolvimento
         console.error('Erro ao fazer login:', {
           email: sanitizedEmail,
@@ -167,17 +167,17 @@ export const signInWithEmail = async (email: string, password: string): Promise<
           message: authError.message,
           details: authError
         });
-        
+
         // Mensagem amigável para o usuário
-        const friendlyMessage = errorMessages[authError.code] || 
-                                'Não foi possível fazer login. Verifique seu email e senha.';
-        
+        const friendlyMessage = errorMessages[authError.code] ||
+          'Não foi possível fazer login. Verifique seu email e senha.';
+
         toast({
           title: "Erro no Login",
           description: friendlyMessage,
           variant: "destructive"
         });
-        
+
         throw authError;
       }
     },
@@ -192,16 +192,16 @@ export const signInWithGoogleRedirect = async (): Promise<void> => {
   } catch (error) {
     const authError = error as AuthError;
     console.error('Erro no redirecionamento Google:', authError);
-    
-    const friendlyMessage = errorMessages[authError.code] || 
-                            'Não foi possível redirecionar para o Google.';
-    
+
+    const friendlyMessage = errorMessages[authError.code] ||
+      'Não foi possível redirecionar para o Google.';
+
     toast({
       title: "Erro na Conexão",
       description: friendlyMessage,
       variant: "destructive"
     });
-    
+
     throw authError;
   }
 };
@@ -210,32 +210,32 @@ export const signInWithGoogleRedirect = async (): Promise<void> => {
 export const handleRedirectResult = async (): Promise<User | null> => {
   try {
     const result = await getRedirectResult(auth);
-    
+
     if (result) {
       const credential = GoogleAuthProvider.credentialFromResult(result);
       const token = credential?.accessToken;
-      
+
       if (token) {
         sessionStorage.setItem('googleAccessToken', token);
       }
-      
+
       return result.user;
     }
-    
+
     return null;
   } catch (error) {
     const authError = error as AuthError;
     console.error('Erro ao processar resultado do redirecionamento:', authError);
-    
-    const friendlyMessage = errorMessages[authError.code] || 
-                            'Erro ao processar login do Google.';
-    
+
+    const friendlyMessage = errorMessages[authError.code] ||
+      'Erro ao processar login do Google.';
+
     toast({
       title: "Erro na Conexão",
       description: friendlyMessage,
       variant: "destructive"
     });
-    
+
     throw authError;
   }
 };
@@ -249,23 +249,23 @@ export const signInWithGoogle = async (): Promise<User | null> => {
         const result = await signInWithPopup(auth, googleProvider);
         const credential = GoogleAuthProvider.credentialFromResult(result);
         const token = credential?.accessToken;
-        
+
         if (token) {
           // Armazenamos o token em sessionStorage para maior segurança (comparado a localStorage)
           sessionStorage.setItem('googleAccessToken', token);
         }
-        
+
         return result.user;
       } catch (error) {
         const authError = error as AuthError;
-        
+
         // Se o popup foi bloqueado, tentar com redirecionamento
         if (authError.code === 'auth/popup-blocked') {
           console.log('Popup bloqueado, tentando redirecionamento...');
           await signInWithGoogleRedirect();
           return null; // O resultado será processado após o redirecionamento
         }
-        
+
         // Registrar no sistema de log
         logError(authError, {
           type: ErrorType.AUTH,
@@ -282,24 +282,24 @@ export const signInWithGoogle = async (): Promise<User | null> => {
             timestamp: new Date().toISOString()
           }
         });
-        
+
         // Log detalhado no console para desenvolvimento
         console.error('Erro de autenticação Google:', {
           code: authError.code,
           message: authError.message,
           details: authError
         });
-        
+
         // Mensagem amigável para o usuário
-        const friendlyMessage = errorMessages[authError.code] || 
-                                'Não foi possível fazer login com o Google.';
-        
+        const friendlyMessage = errorMessages[authError.code] ||
+          'Não foi possível fazer login com o Google.';
+
         toast({
           title: "Erro na Conexão",
           description: friendlyMessage,
           variant: "destructive"
         });
-        
+
         throw authError;
       }
     },
@@ -315,7 +315,7 @@ export const signOut = async (): Promise<void> => {
     localStorage.removeItem('googleAccessToken'); // Remover também do localStorage para compatibilidade
   } catch (error) {
     const authError = error as Error;
-    
+
     // Registrar no sistema de log
     logError(authError, {
       type: ErrorType.AUTH,
@@ -325,7 +325,7 @@ export const signOut = async (): Promise<void> => {
         timestamp: new Date().toISOString()
       }
     });
-    
+
     console.error('Erro ao fazer logout:', authError);
     throw error;
   }
@@ -339,7 +339,7 @@ export const getAccessToken = (): string | null => {
   // Primeiro tenta no sessionStorage (mais seguro)
   const sessionToken = sessionStorage.getItem('googleAccessToken');
   if (sessionToken) return sessionToken;
-  
+
   // Fallback para localStorage (para compatibilidade)
   return localStorage.getItem('googleAccessToken');
 };
@@ -349,16 +349,21 @@ export const subscribeToAuthChanges = (callback: (user: User | null) => void) =>
   return onAuthStateChanged(auth, callback);
 };
 
+export const waitForFirebaseAuth = (): Promise<void> => {
+  return auth.authStateReady();
+};
+
+
 export const resetPassword = async (email: string): Promise<void> => {
   // Sanitizar entrada
   const sanitizedEmail = sanitizeInput(email);
-  
+
   return applyRateLimit(
     'auth:reset-password',
     async () => {
       try {
         await sendPasswordResetEmail(auth, sanitizedEmail);
-        
+
         toast({
           title: "E-mail enviado",
           description: "Enviamos um link para redefinição de senha ao seu e-mail.",
@@ -366,7 +371,7 @@ export const resetPassword = async (email: string): Promise<void> => {
         });
       } catch (error) {
         const authError = error as AuthError;
-        
+
         // Registrar no sistema de log
         logError(authError, {
           type: ErrorType.AUTH,
@@ -383,19 +388,19 @@ export const resetPassword = async (email: string): Promise<void> => {
             timestamp: new Date().toISOString()
           }
         });
-        
+
         console.error('Erro ao redefinir senha:', authError);
-        
+
         // Mensagem amigável para o usuário
-        const friendlyMessage = errorMessages[authError.code] || 
-                              'Não foi possível enviar o email para redefinir a senha.';
-        
+        const friendlyMessage = errorMessages[authError.code] ||
+          'Não foi possível enviar o email para redefinir a senha.';
+
         toast({
           title: "Erro na Redefinição",
           description: friendlyMessage,
           variant: "destructive"
         });
-        
+
         throw authError;
       }
     },
@@ -407,38 +412,38 @@ export const resetPassword = async (email: string): Promise<void> => {
 export const checkIfUserExists = async (email: string): Promise<boolean> => {
   // Sanitizar entrada
   const sanitizedEmail = sanitizeInput(email);
-  
+
   try {
     console.log('Verificando se usuário existe:', sanitizedEmail);
-    
+
     // Verificar na tabela de perfis do Supabase
     try {
       const { supabase } = await import('@/integrations/supabase/client');
-      
+
       // Verificar na tabela de perfis (método mais confiável)
       const { data: profileData } = await supabase
         .from('profiles')
         .select('id')
         .eq('email', sanitizedEmail)
         .maybeSingle();
-      
+
       if (profileData) {
         console.log('Usuário encontrado na tabela de perfis do Supabase:', profileData);
         return true;
       }
-      
+
       console.log('Usuário não encontrado na tabela de perfis do Supabase');
     } catch (supabaseError) {
       console.error('Erro ao verificar usuário no Supabase:', supabaseError);
       // Não propagar esse erro, continuar para verificação no Firebase
     }
-    
+
     // Verificar no Firebase
     try {
       // Tentar buscar os métodos de login para o email
       const methods = await fetchSignInMethodsForEmail(auth, sanitizedEmail);
       console.log('Métodos de login disponíveis no Firebase:', methods);
-      
+
       // Se o array de métodos existe e tem pelo menos um método, o usuário existe
       if (methods && Array.isArray(methods) && methods.length > 0) {
         return true;
@@ -446,28 +451,28 @@ export const checkIfUserExists = async (email: string): Promise<boolean> => {
     } catch (firebaseError) {
       console.error('Erro ao verificar usuário no Firebase:', firebaseError);
       // Verificar se o erro indica "email-already-in-use"
-      if (firebaseError instanceof Error && 
-          firebaseError.message.includes('auth/email-already-in-use')) {
+      if (firebaseError instanceof Error &&
+        firebaseError.message.includes('auth/email-already-in-use')) {
         return true;
       }
     }
-    
+
     // Se nenhuma verificação encontrou o usuário, assumimos que não existe
     console.log('Usuário não encontrado em nenhum provedor:', sanitizedEmail);
     return false;
   } catch (error) {
     console.error('Erro geral ao verificar existência do usuário:', error);
-    
+
     // Se não foi possível verificar com precisão, por segurança retornamos false
     return false;
   }
 };
 
 // Função auxiliar para verificação de credenciais
-export const verifyCredentials = async (email: string, password: string): Promise<{valid: boolean, message: string}> => {
+export const verifyCredentials = async (email: string, password: string): Promise<{ valid: boolean, message: string }> => {
   // Sanitizar entrada
   const sanitizedEmail = sanitizeInput(email);
-  
+
   return applyRateLimit(
     'auth:verify-credentials',
     async () => {
@@ -486,7 +491,7 @@ export const verifyCredentials = async (email: string, password: string): Promis
           code: authError.code,
           message: authError.message
         });
-        
+
         return {
           valid: false,
           message: errorMessages[authError.code] || 'Credenciais inválidas'
@@ -512,18 +517,18 @@ const isValidEmail = (email: string): boolean => {
 const isStrongPassword = (password: string): boolean => {
   // Mínimo de 6 caracteres (compatível com Firebase)
   if (password.length < 6) return false;
-  
+
   // Verifica se contém pelo menos 2 dos seguintes:
   // - Letras maiúsculas
   // - Letras minúsculas
   // - Números
   // - Caracteres especiais
   let strength = 0;
-  
+
   if (/[A-Z]/.test(password)) strength++; // Tem maiúsculas
   if (/[a-z]/.test(password)) strength++; // Tem minúsculas
   if (/[0-9]/.test(password)) strength++; // Tem números
   if (/[^A-Za-z0-9]/.test(password)) strength++; // Tem caracteres especiais
-  
+
   return strength >= 2;
 };

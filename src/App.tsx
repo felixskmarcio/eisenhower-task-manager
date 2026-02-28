@@ -13,6 +13,7 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import { AuthProvider } from "./contexts/AuthContext";
 import { LoadingProvider } from "./contexts/LoadingContext";
 import { PrivateRoute } from "./components/PrivateRoute";
+import { AdminRoute } from "./components/AdminRoute";
 import { PublicRoute } from "./components/PublicRoute";
 import TagsPage from "./pages/TagsPage";
 import SettingsPage from "./pages/SettingsPage";
@@ -110,11 +111,11 @@ const AppContent = () => {
                 </PrivateRoute>
               } />
               <Route path="/admin" element={
-                <PrivateRoute>
+                <AdminRoute>
                   <Layout>
                     <AdminPage />
                   </Layout>
-                </PrivateRoute>
+                </AdminRoute>
               } />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />

@@ -1,4 +1,4 @@
-import { supabase } from '@/integrations/supabase/client';
+import { supabase, supabaseAdmin } from '@/integrations/supabase/client';
 
 export type UserRole = 'ADM' | 'USER';
 
@@ -63,7 +63,7 @@ export const getAllUsers = async (
   sortOrder: 'asc' | 'desc' = 'desc'
 ): Promise<{ users: UserProfile[]; total: number }> => {
   try {
-    let query = supabase
+    let query = supabaseAdmin
       .from('profiles')
       .select('*', { count: 'exact' });
 
@@ -74,13 +74,13 @@ export const getAllUsers = async (
     const { data, error, count } = await query
       .order(sortBy, { ascending: sortOrder === 'asc' })
       .range((page - 1) * pageSize, page * pageSize - 1);
-    
+
     let filteredData = data || [];
-    
+
     if (filters?.role) {
       filteredData = filteredData.filter((u: any) => u.role === filters.role);
     }
-    
+
     if (filters?.active !== null && filters?.active !== undefined) {
       filteredData = filteredData.filter((u: any) => u.active === filters.active);
     }
@@ -126,7 +126,7 @@ export const createUser = async (userData: {
     }
 
     if (authData.user) {
-      const { error: profileError } = await supabase
+      const { error: profileError } = await supabaseAdmin
         .from('profiles')
         .upsert({
           id: authData.user.id,
@@ -147,9 +147,9 @@ export const createUser = async (userData: {
 
     return { success: false, error: 'Erro desconhecido ao criar usuário' };
   } catch (error) {
-    return { 
-      success: false, 
-      error: error instanceof Error ? error.message : 'Erro desconhecido' 
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Erro desconhecido'
     };
   }
 };
@@ -161,15 +161,35 @@ export const updateUser = async (
     email: string;
     role: UserRole;
     active: boolean;
+    senha: string;
   }>
 ): Promise<{ success: boolean; error?: string }> => {
   try {
+    // 1. Atualizar email e/ou senha no Supabase Auth (se fornecidos)
+    const authUpdates: Record<string, string> = {};
+    if (userData.email) authUpdates.email = userData.email;
+    if (userData.senha) authUpdates.password = userData.senha;
+
+    if (Object.keys(authUpdates).length > 0) {
+      const { error: authError } = await supabaseAdmin.auth.admin.updateUserById(
+        userId,
+        authUpdates
+      );
+
+      if (authError) {
+        console.error('Erro ao atualizar auth do usuário:', authError);
+        return { success: false, error: `Erro ao atualizar credenciais: ${authError.message}` };
+      }
+    }
+
+    // 2. Atualizar perfil na tabela profiles (sem o campo senha)
+    const { senha, ...profileData } = userData;
     const updateData: any = {
-      ...userData,
+      ...profileData,
       atualizado_em: new Date().toISOString(),
     };
 
-    const { error } = await supabase
+    const { error } = await supabaseAdmin
       .from('profiles')
       .update(updateData)
       .eq('id', userId);
@@ -180,9 +200,9 @@ export const updateUser = async (
 
     return { success: true };
   } catch (error) {
-    return { 
-      success: false, 
-      error: error instanceof Error ? error.message : 'Erro desconhecido' 
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Erro desconhecido'
     };
   }
 };
@@ -196,5 +216,29 @@ export const activateUser = async (userId: string): Promise<{ success: boolean; 
 };
 
 export const deleteUser = async (userId: string): Promise<{ success: boolean; error?: string }> => {
-  return deactivateUser(userId);
+  try {
+    const { data, error } = await supabaseAdmin
+      .from('profiles')
+      .delete()
+      .eq('id', userId)
+      .select();
+
+    if (error) {
+      return { success: false, error: error.message };
+    }
+
+    if (!data || data.length === 0) {
+      return {
+        success: false,
+        error: 'Nenhum usuário foi deletado. Certifique-se de que rodou o SQL atualizado (PASSO 3) no painel do Supabase.'
+      };
+    }
+
+    return { success: true };
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Erro desconhecido'
+    };
+  }
 };

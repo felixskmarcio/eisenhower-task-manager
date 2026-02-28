@@ -17,8 +17,12 @@ const Layout = ({
   const location = useLocation();
   const {
     signOut,
-    user
+    user,
+    profile
   } = useAuth();
+
+  // Verifica se o usuário é ADM (ROOT)
+  const isAdmin = profile?.role === 'ADM';
 
   // Define items para o menu AnimatedNavigationTabs
   const navItems = [{
@@ -41,12 +45,15 @@ const Layout = ({
     tile: "Configurações",
     url: "/config",
     icon: Settings
-  }, {
+  },
+  // Mostra o item Admin apenas para usuários ROOT (ADM)
+  ...(isAdmin ? [{
     id: 5,
     tile: "Admin",
     url: "/admin",
     icon: Shield
-  }];
+  }] : [])
+  ];
 
   // Items públicos
   const publicItems = [{
@@ -122,14 +129,6 @@ const Layout = ({
       <main className="flex-1 container mx-auto px-4 py-8 mb-16 relative z-10">
         {children}
       </main>
-
-      <footer className="w-full py-6 border-t border-[#27272a] bg-[#09090b] relative z-10">
-        <div className="container mx-auto px-4 text-center">
-          <p className="font-mono text-[10px] text-[#52525b] uppercase">
-            © 2026 Eisenhower Task Manager. Todos os direitos reservados. Protocolo Seguro v2.4
-          </p>
-        </div>
-      </footer>
     </div>
   );
 };

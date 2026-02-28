@@ -278,19 +278,18 @@ export function TimerWidget({
         data-testid="timer-widget-minimized"
       >
         <Button
-          size="icon"
           variant="default"
           className={cn(
-            "h-14 w-14 rounded-none shadow-2xl border border-[#ccff00]/50",
+            "h-12 px-4 rounded-none shadow-2xl border border-[#ccff00]/50",
             isRunning && !isPaused && "animate-pulse shadow-[0_0_15px_rgba(204,255,0,0.3)]",
             "bg-[#09090b] text-[#ccff00] hover:bg-[#18181b]"
           )}
           onClick={() => setIsMinimized(false)}
           data-testid="button-expand-timer"
         >
-          <div className="flex flex-col items-center">
-            <Clock className="h-5 w-5" />
-            <span className="text-[10px] font-mono font-bold mt-1">{formatTime(timeLeft)}</span>
+          <div className="flex items-center gap-2">
+            <Clock className="h-4 w-4" />
+            <span className="text-sm font-mono font-bold">{formatTime(timeLeft)}</span>
           </div>
         </Button>
       </div>
@@ -299,14 +298,14 @@ export function TimerWidget({
 
   return (
     <Card
-      className="fixed bottom-4 right-4 z-50 w-80 shadow-2xl border bg-[#09090b] border-[#27272a] rounded-none"
+      className="fixed bottom-4 right-4 z-50 w-72 shadow-2xl border bg-[#09090b] border-[#27272a] rounded-none"
       data-testid="timer-widget"
     >
       {/* Header */}
-      <div className="flex items-center justify-between p-3 border-b border-[#27272a] bg-[#18181b]">
+      <div className="flex items-center justify-between p-2.5 border-b border-[#27272a] bg-[#18181b]">
         <div className="flex items-center gap-2">
-          <Clock className="h-4 w-4 text-[#ccff00]" />
-          <span className="font-display font-bold text-sm uppercase tracking-wider text-[#f4f4f5]">
+          <Clock className="h-3.5 w-3.5 text-[#ccff00]" />
+          <span className="font-display font-bold text-xs uppercase tracking-wider text-[#f4f4f5]">
             {isBreak ? `Pausa ${breakType === 'short' ? 'Curta' : 'Longa'}` : 'Pomodoro Protocol'}
           </span>
         </div>
@@ -333,17 +332,17 @@ export function TimerWidget({
       </div>
 
       {/* Timer Display */}
-      <div className="p-6 bg-[#09090b]">
+      <div className="p-4 bg-[#09090b]">
         <div className="flex flex-col items-center">
           {/* Circular Progress */}
-          <div className="relative w-40 h-40 mb-6">
+          <div className="relative w-28 h-28 mb-4">
             <div className="absolute inset-0 rounded-full border border-[#27272a]/50"></div>
             <svg className="w-full h-full transform -rotate-90 drop-shadow-[0_0_8px_rgba(204,255,0,0.1)]">
               {/* Background circle */}
               <circle
-                cx="80"
-                cy="80"
-                r="64"
+                cx="56"
+                cy="56"
+                r="48"
                 fill="none"
                 stroke="#18181b"
                 strokeWidth="4"
@@ -351,24 +350,24 @@ export function TimerWidget({
               />
               {/* Progress circle */}
               <circle
-                cx="80"
-                cy="80"
-                r="64"
+                cx="56"
+                cy="56"
+                r="48"
                 fill="none"
                 stroke={isBreak ? "#22c55e" : "#ccff00"}
                 strokeWidth="4"
                 strokeLinecap="square"
-                strokeDasharray={2 * Math.PI * 64}
-                strokeDashoffset={2 * Math.PI * 64 - (progress / 100) * (2 * Math.PI * 64)}
+                strokeDasharray={2 * Math.PI * 48}
+                strokeDashoffset={2 * Math.PI * 48 - (progress / 100) * (2 * Math.PI * 48)}
                 className="transition-all duration-1000"
               />
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span className={`text-4xl font-mono font-bold tracking-tight ${isBreak ? "text-[#22c55e]" : "text-[#ccff00]"}`} data-testid="text-timer-display">
+              <span className={`text-2xl font-mono font-bold tracking-tight ${isBreak ? "text-[#22c55e]" : "text-[#ccff00]"}`} data-testid="text-timer-display">
                 {formatTime(timeLeft)}
               </span>
               {isRunning && !isBreak && (
-                <span className="text-xs font-mono text-[#a1a1aa] mt-1 bg-[#27272a] px-2 py-0.5 rounded-none">
+                <span className="text-[10px] font-mono text-[#a1a1aa] mt-1 bg-[#27272a] px-2 py-0.5 rounded-none">
                   +{formatTime(elapsedTime)}
                 </span>
               )}
@@ -377,19 +376,19 @@ export function TimerWidget({
 
           {/* Active Task */}
           {activeTask && (
-            <div className="text-center mb-6 w-full px-2">
+            <div className="text-center mb-4 w-full px-2">
               <div className="inline-flex items-center gap-2 mb-1 px-2 py-0.5 border border-[#27272a] bg-[#18181b]">
                 <div className="w-1.5 h-1.5 bg-[#ccff00] animate-pulse"></div>
                 <span className="text-[10px] font-mono uppercase text-[#a1a1aa] tracking-widest">Target Ativo</span>
               </div>
-              <p className="font-display font-medium text-sm text-[#f4f4f5] truncate mt-1" data-testid="text-active-task">
+              <p className="font-display font-medium text-xs text-[#f4f4f5] truncate mt-1" data-testid="text-active-task">
                 {activeTask.title}
               </p>
             </div>
           )}
 
           {/* Controls */}
-          <div className="flex items-center gap-3 mb-2 w-full justify-center">
+          <div className="flex items-center gap-2 mb-2 w-full justify-center">
             {!isRunning ? (
               <>
                 <DropdownMenu>
@@ -398,7 +397,7 @@ export function TimerWidget({
                       variant="outline"
                       size="sm"
                       data-testid="button-duration-selector"
-                      className="rounded-none border-[#27272a] bg-transparent text-[#a1a1aa] hover:bg-[#27272a] hover:text-white font-mono h-10 min-w-[80px]"
+                      className="rounded-none border-[#27272a] bg-transparent text-[#a1a1aa] hover:bg-[#27272a] hover:text-white font-mono h-8 min-w-[70px] text-xs"
                     >
                       <Settings className="h-3 w-3 mr-2" />
                       {selectedDuration / 60}m
@@ -428,33 +427,33 @@ export function TimerWidget({
                   onClick={startTimer}
                   disabled={!activeTask}
                   data-testid="button-start-timer"
-                  className="rounded-none bg-[#ccff00] text-black hover:bg-[#bbe600] font-mono font-bold uppercase tracking-wider h-10 px-6 flex-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="rounded-none bg-[#ccff00] text-black hover:bg-[#bbe600] font-mono font-bold uppercase tracking-wider h-8 px-4 text-xs flex-1 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <Play className="h-3 w-3 mr-2 fill-current" />
+                  <Play className="h-3 w-3 mr-1.5 fill-current" />
                   Iniciar
                 </Button>
               </>
             ) : (
               <>
                 {isPaused ? (
-                  <Button onClick={resumeTimer} className="rounded-none bg-[#ccff00] text-black hover:bg-[#bbe600] font-mono font-bold uppercase h-10 flex-1" data-testid="button-resume-timer">
-                    <Play className="h-3 w-3 mr-2 fill-current" />
+                  <Button onClick={resumeTimer} className="rounded-none bg-[#ccff00] text-black hover:bg-[#bbe600] font-mono font-bold uppercase h-8 text-xs flex-1" data-testid="button-resume-timer">
+                    <Play className="h-3 w-3 mr-1.5 fill-current" />
                     RETOMAR
                   </Button>
                 ) : (
-                  <Button onClick={pauseTimer} variant="outline" className="rounded-none border-[#ccff00] text-[#ccff00] bg-transparent hover:bg-[#ccff00]/10 font-mono uppercase h-10 flex-1" data-testid="button-pause-timer">
-                    <Pause className="h-3 w-3 mr-2 fill-current" />
+                  <Button onClick={pauseTimer} variant="outline" className="rounded-none border-[#ccff00] text-[#ccff00] bg-transparent hover:bg-[#ccff00]/10 font-mono uppercase h-8 text-xs flex-1" data-testid="button-pause-timer">
+                    <Pause className="h-3 w-3 mr-1.5 fill-current" />
                     PAUSAR
                   </Button>
                 )}
                 <Button
                   onClick={stopTimer}
                   variant="destructive"
-                  className="rounded-none h-10 px-3 bg-[#ef4444] hover:bg-[#dc2626] font-mono font-bold uppercase tracking-wider"
+                  className="rounded-none h-8 px-2 text-[10px] bg-[#ef4444] hover:bg-[#dc2626] font-mono font-bold uppercase tracking-wider"
                   data-testid="button-stop-timer"
                   title="Finalizar e Salvar Sessão"
                 >
-                  <Square className="h-3 w-3 mr-2 fill-current" />
+                  <Square className="h-3 w-3 mr-1.5 fill-current" />
                   FINALIZAR
                 </Button>
               </>
@@ -463,25 +462,25 @@ export function TimerWidget({
 
           {/* Break Buttons */}
           {!isRunning && !isBreak && (
-            <div className="grid grid-cols-2 gap-3 w-full mt-2">
+            <div className="grid grid-cols-2 gap-2 w-full mt-2">
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => startBreak('short')}
-                className="rounded-none border-[#27272a] text-[#22c55e] hover:bg-[#22c55e]/10 hover:border-[#22c55e] font-mono text-xs h-8"
+                className="rounded-none border-[#27272a] text-[#22c55e] hover:bg-[#22c55e]/10 hover:border-[#22c55e] font-mono text-[10px] h-7 px-2"
                 data-testid="button-short-break"
               >
-                <Coffee className="h-3 w-3 mr-2" />
+                <Coffee className="h-3 w-3 mr-1.5" />
                 5m Pausa
               </Button>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => startBreak('long')}
-                className="rounded-none border-[#27272a] text-[#22c55e] hover:bg-[#22c55e]/10 hover:border-[#22c55e] font-mono text-xs h-8"
+                className="rounded-none border-[#27272a] text-[#22c55e] hover:bg-[#22c55e]/10 hover:border-[#22c55e] font-mono text-[10px] h-7 px-2"
                 data-testid="button-long-break"
               >
-                <Coffee className="h-3 w-3 mr-2" />
+                <Coffee className="h-3 w-3 mr-1.5" />
                 15m Pausa
               </Button>
             </div>
@@ -490,31 +489,31 @@ export function TimerWidget({
       </div>
 
       {/* Stats Section */}
-      <div className="border-t border-[#27272a] p-4 bg-[#18181b]">
-        <div className="flex items-center justify-between mb-3">
-          <span className="text-[10px] font-mono uppercase text-[#a1a1aa] tracking-widest">Estatísticas do Dia</span>
-          <Badge variant="outline" className="text-[10px] font-mono rounded-none border-[#27272a] text-[#ccff00] bg-[#09090b]" data-testid="badge-sessions-today">
+      <div className="border-t border-[#27272a] p-3 bg-[#18181b]">
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-[10px] font-mono uppercase text-[#a1a1aa] tracking-widest">Estatísticas</span>
+          <Badge variant="outline" className="text-[9px] font-mono rounded-none border-[#27272a] text-[#ccff00] bg-[#09090b] px-1.5 py-0" data-testid="badge-sessions-today">
             {stats.sessionsToday} SESSÕES
           </Badge>
         </div>
 
-        <div className="grid grid-cols-2 gap-px bg-[#27272a] mb-3 border border-[#27272a]">
-          <div className="flex flex-col p-2 bg-[#09090b]">
-            <span className="text-[10px] text-[#52525b] uppercase font-mono mb-1">Total Foco</span>
-            <span className="font-mono text-sm text-[#f4f4f5]" data-testid="text-total-focus">{formatTimeHours(stats.totalFocusTime)}</span>
+        <div className="grid grid-cols-2 gap-px bg-[#27272a] mb-2 border border-[#27272a]">
+          <div className="flex flex-col p-1.5 bg-[#09090b]">
+            <span className="text-[9px] text-[#52525b] uppercase font-mono mb-0.5">Total Foco</span>
+            <span className="font-mono text-xs text-[#f4f4f5]" data-testid="text-total-focus">{formatTimeHours(stats.totalFocusTime)}</span>
           </div>
-          <div className="flex flex-col p-2 bg-[#09090b]">
-            <span className="text-[10px] text-[#52525b] uppercase font-mono mb-1">Sessões</span>
-            <span className="font-mono text-sm text-[#f4f4f5]" data-testid="text-total-sessions">{stats.totalSessions}</span>
+          <div className="flex flex-col p-1.5 bg-[#09090b]">
+            <span className="text-[9px] text-[#52525b] uppercase font-mono mb-0.5">Sessões</span>
+            <span className="font-mono text-xs text-[#f4f4f5]" data-testid="text-total-sessions">{stats.totalSessions}</span>
           </div>
         </div>
 
         {/* Time per quadrant */}
         <div>
-          <span className="text-[10px] font-mono uppercase text-[#a1a1aa] tracking-widest mb-2 block">Distribuição por Quadrante</span>
-          <div className="grid grid-cols-2 gap-2">
+          <span className="text-[9px] font-mono uppercase text-[#a1a1aa] tracking-wide mb-1.5 block">Distribuição por Quadrante</span>
+          <div className="grid grid-cols-2 gap-1.5">
             {[0, 1, 2, 3].map((q) => (
-              <div key={q} className="flex items-center justify-between text-[10px] p-1.5 border border-[#27272a] bg-[#09090b]">
+              <div key={q} className="flex items-center justify-between text-[9px] p-1 border border-[#27272a] bg-[#09090b]">
                 <span className={`font-mono uppercase ${q === 0 ? 'text-[#ef4444]' :
                   q === 1 ? 'text-[#3b82f6]' :
                     q === 2 ? 'text-[#eab308]' :
