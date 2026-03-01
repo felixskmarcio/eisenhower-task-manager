@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
+import { updateProfileName, updateProfilePhoto } from '@/services/profileService';
 import { Button } from '@/components/ui/button';
 import {
   signInWithGoogle,
@@ -28,6 +29,8 @@ interface AuthContextType {
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
   verifyUserCredentials: (email: string, password: string) => Promise<{ valid: boolean, message: string }>;
+  updateProfile: (data: { nome?: string; foto_url?: string | null }) => Promise<{ success: boolean; error?: string }>;
+  refreshProfile: () => Promise<void>;
   loading: boolean;
 }
 
@@ -577,6 +580,45 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return await verifyCredentials(email, password);
   };
 
+  // Atualiza nome e/ou foto do perfil do usuário logado
+  const handleUpdateProfile = async (data: { nome?: string; foto_url?: string | null }): Promise<{ success: boolean; error?: string }> => {
+    const userId = user?.uid || (user as any)?.id;
+    if (!userId) {
+      return { success: false, error: 'Usuário não autenticado.' };
+    }
+
+    try {
+      // Atualizar nome, se fornecido
+      if (data.nome !== undefined) {
+        const nameResult = await updateProfileName(userId, data.nome);
+        if (!nameResult.success) return nameResult;
+      }
+
+      // Atualizar foto, se fornecida
+      if (data.foto_url !== undefined) {
+        const photoResult = await updateProfilePhoto(userId, data.foto_url);
+        if (!photoResult.success) return photoResult;
+      }
+
+      // Re-buscar perfil atualizado
+      await fetchProfile(userId);
+      return { success: true };
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Erro desconhecido',
+      };
+    }
+  };
+
+  // Re-busca o perfil do usuário logado
+  const handleRefreshProfile = async () => {
+    const userId = user?.uid || (user as any)?.id;
+    if (userId) {
+      await fetchProfile(userId);
+    }
+  };
+
   const value = {
     user,
     profile,
@@ -586,6 +628,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     signOut: handleSignOut,
     resetPassword: handleResetPassword,
     verifyUserCredentials,
+    updateProfile: handleUpdateProfile,
+    refreshProfile: handleRefreshProfile,
     loading
   };
 

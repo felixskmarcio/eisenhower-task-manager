@@ -24,6 +24,7 @@ import Landing from "./pages/Landing";
 
 import './styles/index.css';
 import './styles/settings.css';
+import './styles/profile.css';
 import './styles/loading.css';
 
 import ErrorBoundary from './components/ErrorBoundary';

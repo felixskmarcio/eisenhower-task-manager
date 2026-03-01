@@ -13,6 +13,7 @@ import GoogleCalendarErrorDisplay from '../components/GoogleCalendarErrorDisplay
 import { AuthError } from 'firebase/auth';
 import GoogleCalendarSyncButton from '../components/GoogleCalendarSyncButton';
 import GoogleCalendarSync from '../components/GoogleCalendarSync/GoogleCalendarSync';
+import UserProfileCard from '../components/UserProfileCard';
 
 interface Task {
   id: string;
@@ -122,6 +123,8 @@ const SettingsPage = () => {
             <p className="text-[10px] text-[#ccff00] font-mono tracking-widest uppercase">SYSTEM.CONFIG</p>
           </div>
         </div>
+
+        <UserProfileCard />
 
         <Card className="p-6 mb-8 bg-zinc-900 border-zinc-800 rounded-none shadow-none">
           <h2 className="text-lg font-bold mb-2 flex items-center gap-2 text-white uppercase tracking-wide">
