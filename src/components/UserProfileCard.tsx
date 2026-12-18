@@ -5,14 +5,15 @@ import { Button } from './ui/button';
 import { User, Camera, Key, Eye, EyeOff, Save, CheckCircle } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { toast } from '../hooks/use-toast';
-import { fileToDataUrl, changePassword, hasSupabaseSession } from '../services/profileService';
+import { changePassword, hasPasswordSession } from '../services/profileService';
+import { resolveApiUrl } from '../services/apiClient';
 
 /**
  * Card de perfil do usuário para a página de configurações.
- * Permite editar nome, foto e senha (se Supabase auth).
+ * Permite editar nome, foto e senha (quem entrou por e-mail e senha).
  */
 const UserProfileCard = () => {
-    const { profile, updateProfile } = useAuth();
+    const { profile, updateProfile, uploadPhoto } = useAuth();
 
     // Estado do nome
     const [nome, setNome] = useState('');
@@ -33,7 +34,7 @@ const UserProfileCard = () => {
     const [savingPwd, setSavingPwd] = useState(false);
     const [pwdError, setPwdError] = useState('');
 
-    // Verificar se tem sessão Supabase para mostrar seção de senha
+    // Verificar se tem sessão por senha, para mostrar a seção de alterar senha
     const [canChangePassword, setCanChangePassword] = useState(false);
 
     useEffect(() => {
@@ -43,7 +44,7 @@ const UserProfileCard = () => {
     }, [profile?.nome]);
 
     useEffect(() => {
-        hasSupabaseSession().then(setCanChangePassword);
+        hasPasswordSession().then(setCanChangePassword);
     }, []);
 
     // ==== Handlers ====
@@ -80,8 +81,9 @@ const UserProfileCard = () => {
         setSavingPhoto(true);
 
         try {
-            const dataUrl = await fileToDataUrl(file);
-            const result = await updateProfile({ foto_url: dataUrl });
+            // Manda o arquivo de verdade: o servidor reprocessa a imagem (valida, redimensiona,
+            // tira metadados) em vez de guardar uma data URL enorme.
+            const result = await uploadPhoto(file);
 
             if (result.success) {
                 toast({
@@ -106,6 +108,18 @@ const UserProfileCard = () => {
         setSavingPhoto(false);
         // Limpar input para permitir re-upload do mesmo arquivo
         if (fileInputRef.current) fileInputRef.current.value = '';
+    };
+
+    const handleRemovePhoto = async (e: React.MouseEvent) => {
+        e.stopPropagation(); // não abre o seletor de arquivo, que fica no mesmo elemento pai
+        setSavingPhoto(true);
+        const result = await updateProfile({ foto_url: null });
+        if (result.success) {
+            toast({ title: 'Foto removida' });
+        } else {
+            toast({ title: 'Erro ao remover foto', description: result.error || 'Tente novamente.', variant: 'destructive' });
+        }
+        setSavingPhoto(false);
     };
 
     const handleChangePassword = async () => {
@@ -144,7 +158,9 @@ const UserProfileCard = () => {
 
     // ==== Render ====
 
-    const fotoUrl = profile?.foto_url;
+    // O servidor guarda só o caminho (ex.: /uploads/photos/x.webp), relativo à própria API,
+    // não ao front-end — por isso precisa virar URL absoluta para o <img>.
+    const fotoUrl = profile?.foto_url ? resolveApiUrl(profile.foto_url) : null;
     const userEmail = profile?.email || '';
 
     return (
@@ -164,11 +180,24 @@ const UserProfileCard = () => {
                     title="Clique para alterar a foto"
                 >
                     {fotoUrl ? (
-                        <img
-                            src={fotoUrl}
-                            alt="Foto de perfil"
-                            className="profile-avatar-img"
-                        />
+                        <>
+                            <img
+                                src={fotoUrl}
+                                alt="Foto de perfil"
+                                className="profile-avatar-img"
+                                data-testid="profile-avatar-img"
+                            />
+                            <button
+                                type="button"
+                                onClick={handleRemovePhoto}
+                                className="profile-avatar-remove"
+                                aria-label="Remover foto"
+                                title="Remover foto"
+                                data-testid="profile-remove-photo-btn"
+                            >
+                                ×
+                            </button>
+                        </>
                     ) : (
                         <div className="profile-avatar-placeholder">
                             <User className="h-8 w-8 text-zinc-600" />
@@ -246,7 +275,7 @@ const UserProfileCard = () => {
                 </Button>
             </div>
 
-            {/* Seção: Alterar Senha (se Supabase auth) */}
+            {/* Seção: Alterar Senha (quem entrou por e-mail e senha) */}
             {canChangePassword && (
                 <>
                     <div className="profile-section-divider">

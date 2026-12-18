@@ -70,10 +70,10 @@ Reconhecemos e agradecemos pesquisadores de segurança responsáveis:
 O Task Eagle Eye implementa várias medidas de segurança:
 
 ### Autenticação e Autorização
-- Firebase Authentication com múltiplos provedores
-- Tokens JWT seguros
+- Login próprio (e-mail/senha com scrypt) + Google OAuth, sem Firebase (ver `server/`)
+- Tokens JWT seguros (access curto + refresh rotativo)
 - Sessões com timeout automático
-- Row Level Security (RLS) no Supabase
+- Isolamento por usuário aplicado no servidor próprio (sem row-level security de banco: é Postgres próprio, não Supabase)
 
 ### Proteção de Dados
 - Sanitização de entradas com DOMPurify e Zod

@@ -3,7 +3,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import LoadingScreen from './LoadingScreen';
 import { toast } from '@/hooks/use-toast';
 import { useEffect, useState } from 'react';
-import { supabaseAdmin } from '@/integrations/supabase/client';
+import { getUserRole } from '@/services/authorization';
 
 interface AdminRouteProps {
     children: React.ReactNode;
@@ -17,16 +17,25 @@ export const AdminRoute: React.FC<AdminRouteProps> = ({ children }) => {
     const [checking, setChecking] = useState(true);
 
     useEffect(() => {
+        let cancelled = false;
+        // Sem isto, uma segunda execução deste efeito (ex.: `user` chega depois de `profile`
+        // ainda nulo) herda `checking = false` da execução anterior. Nesse intervalo o
+        // componente renderiza com `isAdmin` ainda `null` (== falso) e manda para /dashboard
+        // antes da checagem assíncrona terminar, mesmo quando o usuário é ADM de verdade.
+        setChecking(true);
+
         const checkAdminRole = async () => {
             if (!user) {
-                setChecking(false);
+                if (!cancelled) setChecking(false);
                 return;
             }
 
             // Verificar role do perfil já carregado no contexto
             if (profile?.role === 'ADM') {
-                setIsAdmin(true);
-                setChecking(false);
+                if (!cancelled) {
+                    setIsAdmin(true);
+                    setChecking(false);
+                }
                 return;
             }
 
@@ -34,15 +43,13 @@ export const AdminRoute: React.FC<AdminRouteProps> = ({ children }) => {
             try {
                 const userId = (user as any)?.uid || (user as any)?.id;
                 if (userId) {
-                    const { data } = await supabaseAdmin
-                        .from('profiles')
-                        .select('role')
-                        .eq('id', userId)
-                        .single();
+                    const role = await getUserRole(userId);
 
-                    if (data?.role === 'ADM') {
-                        setIsAdmin(true);
-                        setChecking(false);
+                    if (role === 'ADM') {
+                        if (!cancelled) {
+                            setIsAdmin(true);
+                            setChecking(false);
+                        }
                         return;
                     }
                 }
@@ -50,11 +57,16 @@ export const AdminRoute: React.FC<AdminRouteProps> = ({ children }) => {
                 console.error('Erro ao verificar permissão de admin:', error);
             }
 
-            setIsAdmin(false);
-            setChecking(false);
+            if (!cancelled) {
+                setIsAdmin(false);
+                setChecking(false);
+            }
         };
 
         checkAdminRole();
+        return () => {
+            cancelled = true;
+        };
     }, [user, profile]);
 
     // Carregando autenticação

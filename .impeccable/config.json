@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "geist",
+        "createdAt": "2026-12-17T22:52:06.983Z",
+        "reason": "Fonte Geist exigida pelo brief Energy Fibres"
+      }
+    ]
+  }
+}

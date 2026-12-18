@@ -54,8 +54,8 @@ Task Eagle Eye é uma aplicação web moderna de gerenciamento de tarefas que im
 ### 🔗 Integrações
 - **Google Calendar** - sincronização bidirecional
 - **Notion** - importação de tarefas
-- **Supabase** - armazenamento em nuvem
-- **Firebase Auth** - autenticação segura
+- **Servidor próprio** (Node + PostgreSQL, pasta `server/`) - armazenamento dos dados
+- **Login com Google** (OAuth, sem Firebase) - além de e-mail e senha
 
 ### 🛡️ Segurança e Performance
 - **Autenticação robusta** com múltiplos provedores
@@ -75,8 +75,8 @@ Task Eagle Eye é uma aplicação web moderna de gerenciamento de tarefas que im
 </div>
 
 <div align="center">
-  <img src="https://img.shields.io/badge/Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white" alt="Supabase" />
-  <img src="https://img.shields.io/badge/Firebase-FFCA28?style=for-the-badge&logo=firebase&logoColor=black" alt="Firebase" />
+  <img src="https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=node.js&logoColor=white" alt="Node.js" />
+  <img src="https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL" />
   <img src="https://img.shields.io/badge/Google_Calendar-4285F4?style=for-the-badge&logo=google-calendar&logoColor=white" alt="Google Calendar" />
   <img src="https://img.shields.io/badge/Notion-000000?style=for-the-badge&logo=notion&logoColor=white" alt="Notion" />
 </div>
@@ -85,8 +85,8 @@ Task Eagle Eye é uma aplicação web moderna de gerenciamento de tarefas que im
 
 - **Frontend**: React 18, TypeScript, Vite
 - **UI/UX**: Tailwind CSS, shadcn/ui, Radix UI
-- **Backend**: Supabase (PostgreSQL, Auth, Storage)
-- **Autenticação**: Firebase Auth
+- **Backend**: servidor próprio (Node.js + Express + PostgreSQL, pasta `server/`)
+- **Autenticação**: login próprio (e-mail e senha, JWT) + Google OAuth (sem Firebase)
 - **Integrações**: Google Calendar API, Notion API
 - **Deploy**: Vercel/Netlify
 - **Testes**: Jest, React Testing Library

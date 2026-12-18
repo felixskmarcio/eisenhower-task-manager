@@ -60,6 +60,31 @@
     opacity: 1;
 }
 
+/* Botão de remover foto: canto superior direito, só aparece com a foto definida */
+.profile-avatar-remove {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #18181b;
+    border: 1px solid #3f3f46;
+    color: #a1a1aa;
+    font-size: 16px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.profile-avatar-remove:hover {
+    border-color: #ef4444;
+    color: #ef4444;
+}
+
 /* Input de campo para nome */
 .profile-input {
     width: 100%;

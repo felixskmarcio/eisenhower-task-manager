@@ -86,21 +86,20 @@ Existem várias maneiras de contribuir para o Task Eagle Eye:
 
 ### Configuração dos Serviços
 
-#### Firebase
-1. Crie um projeto no [Firebase Console](https://console.firebase.google.com/)
-2. Ative Authentication e configure os provedores desejados
-3. Copie as credenciais para o arquivo `.env`
+#### Servidor próprio (pasta `server/`)
+1. Suba um Postgres (local, Docker ou `npm --prefix server run dev:memory` para rodar em memória sem instalar nada)
+2. Copie `server/.env.example` para `server/.env` e preencha `DATABASE_URL` e `JWT_SECRET`
+3. No `.env` da raiz, aponte `VITE_API_URL` para o endereço do servidor (ex.: `http://127.0.0.1:3199`)
+4. Veja `server/README.md` para o passo a passo completo (fases, migrações, scripts)
 
-#### Supabase
-1. Crie um projeto no [Supabase](https://supabase.com/)
-2. Configure as tabelas necessárias (veja `docs/database-schema.md`)
-3. Copie a URL e chave anônima para o arquivo `.env`
+#### Login com Google (Opcional, sem Firebase)
+1. Crie um projeto no [Google Cloud Console](https://console.cloud.google.com/)
+2. Crie credenciais OAuth 2.0 (Client ID) para "Web application"
+3. Adicione o mesmo Client ID em `VITE_GOOGLE_CLIENT_ID` (raiz) e `GOOGLE_CLIENT_ID` (`server/.env`)
 
 #### Google Calendar (Opcional)
-1. Crie um projeto no [Google Cloud Console](https://console.cloud.google.com/)
-2. Ative a Google Calendar API
-3. Crie credenciais OAuth 2.0
-4. Adicione as credenciais ao arquivo `.env`
+1. No mesmo projeto do Google Cloud Console, ative a Google Calendar API
+2. O Client ID OAuth acima já cobre o escopo de Calendar (ver `src/services/googleIdentity.ts`)
 
 ## 🔄 Processo de Contribuição
 

@@ -13,10 +13,11 @@ Este projeto implementa diversas camadas de segurança para proteger dados e usu
 
 ### 2. Autenticação Segura
 
-- Utilização de Firebase Auth para autenticação confiável
+- Login próprio (e-mail/senha) com hash scrypt (`server/src/passwords.ts`), sem depender de provedor externo
+- Login com Google via Google Identity Services (OAuth, sem Firebase): o servidor verifica a assinatura do `id_token` antes de abrir sessão
+- Sessão por JWT: access token de vida curta (15 min) + refresh token rotativo (cada um vale uma vez; reapresentar um já usado encerra todas as sessões do usuário, sinal de roubo)
 - Verificação de força de senha durante o cadastro
-- Tratamento seguro de erros de autenticação
-- Armazenamento seguro de tokens em sessionStorage em vez de localStorage
+- Tratamento seguro de erros de autenticação (senha errada e e-mail inexistente respondem igual, para não revelar quais e-mails existem)
 - Limpeza adequada de dados sensíveis durante logout
 
 ### 3. Controle de Taxa de Requisições
@@ -35,9 +36,9 @@ Este projeto implementa diversas camadas de segurança para proteger dados e usu
 
 ### 5. Segurança de API e Banco de Dados
 
-- Uso de queries parametrizadas em todas as operações Supabase
-- Validação de propriedade dos dados antes de operações de escrita
-- Verificação de permissões em nível de aplicação
+- Uso de queries parametrizadas em todas as operações no PostgreSQL próprio (`server/`, via `pg`)
+- Validação de propriedade dos dados antes de operações de escrita (o servidor identifica o usuário pelo token, nunca por um campo enviado pelo cliente)
+- Verificação de permissões em nível de aplicação (sem row-level security de banco: isso é Postgres próprio, não Supabase)
 - Tratamento seguro de erros de banco de dados
 
 ### 6. Service Worker com Políticas de Segurança
@@ -62,26 +63,21 @@ Para ambientes de produção, recomenda-se implementar medidas adicionais:
 
 ### Backend
 
-1. **Row Level Security (RLS) no Supabase**
-   - Configurar políticas RLS para todas as tabelas
-   - Restringir acesso a dados baseado em propriedade
-   - Implementar políticas para inserção, atualização e exclusão
-
-2. **Configurações de Firewall/WAF**
+1. **Firewall/WAF e isolamento de rede**
    - Implementar regras de firewall de aplicação web
    - Bloquear IPs suspeitos
    - Proteger contra ataques comuns (SQL Injection, XSS, etc.)
 
-3. **Autenticação Multi-fator**
+2. **Autenticação Multi-fator**
    - Habilitar 2FA para contas sensíveis
    - Implementar verificação por email para operações críticas
 
-4. **TLS/SSL**
+3. **TLS/SSL**
    - Usar HTTPS em todos os endpoints
    - Configurar HSTS (HTTP Strict Transport Security)
    - Manter certificados atualizados
 
-5. **Monitoramento e Logging**
+4. **Monitoramento e Logging**
    - Implementar sistema de logs centralizado
    - Monitorar tentativas de acesso suspeitas
    - Configurar alertas para atividades anormais

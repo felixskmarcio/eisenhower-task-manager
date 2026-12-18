@@ -50,18 +50,6 @@ export const limitInputLength = (input: string, maxLength = 255): string => {
 };
 
 /**
- * Verifica se as credenciais são seguras (não são hardcoded)
- * @returns true se as credenciais vêm de variáveis de ambiente
- */
-export const areCredentialsSecure = (): boolean => {
-  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-  const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
-  
-  // Verificar se as variáveis de ambiente estão sendo usadas
-  return Boolean(supabaseUrl && supabaseKey);
-};
-
-/**
  * Valida um token JWT
  * Esta é uma implementação simplificada - em produção deve usar bibliotecas específicas
  */

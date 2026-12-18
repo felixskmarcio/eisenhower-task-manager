@@ -1,5 +1,8 @@
 # Configuração de Dados de Teste
 
+> [!warning] Documento desatualizado
+> Este documento descreve um fluxo de seed baseado no Supabase (`npm run db:seed:*`) que não existe mais: os scripts `scripts/setup-test-env*.cjs` citados abaixo não estão no repositório, e o projeto não usa mais Supabase. Para testes de verdade hoje, veja `tests/api/` (contra o servidor próprio, `server/`) e `tests/isolated/` (sessão falsa, sem rede). Mantido aqui só como referência histórica.
+
 Este documento descreve como configurar e usar os dados de teste para o projeto Eisenhower Task Manager.
 
 ## 📋 Visão Geral

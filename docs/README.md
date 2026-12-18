@@ -17,8 +17,8 @@ Bem-vindo à documentação técnica do Task Eagle Eye! Aqui você encontrará i
 ### 🔌 APIs e Integrações
 - [**Google Calendar API**](#google-calendar-api) - Integração com Google Calendar
 - [**Notion API**](#notion-api) - Importação de tarefas do Notion
-- [**Supabase**](#supabase) - Configuração do banco de dados
-- [**Firebase Auth**](#firebase-auth) - Configuração da autenticação
+- [**Servidor próprio**](#servidor-próprio) - API e banco de dados (pasta `server/`)
+- [**Login com Google**](#login-com-google) - OAuth sem Firebase
 
 ### 🚀 Deploy e Infraestrutura
 - [**Guia de Deploy**](#guia-de-deploy) - Como fazer deploy da aplicação
@@ -41,13 +41,17 @@ src/
 ├── pages/              # Páginas da aplicação
 ├── hooks/              # Custom hooks React
 ├── services/           # Serviços e APIs
-│   ├── auth/          # Autenticação
-│   ├── database/      # Operações de banco
-│   └── integrations/  # Integrações externas
+│   ├── apiAuth.ts      # Sessão (login/registro/refresh) contra o servidor próprio
+│   ├── googleIdentity.ts # Login e acesso ao Calendar via Google Identity Services
+│   └── database.ts    # CRUD de tarefas (via servidor próprio)
 ├── utils/              # Utilitários e helpers
 ├── types/              # Definições TypeScript
-├── styles/             # Estilos globais
-└── config/             # Configurações
+└── styles/             # Estilos globais
+
+server/                 # API própria (Node + Express + PostgreSQL)
+├── src/                # Rotas, auth, schemas, uploads
+├── migrations/         # Migrações SQL versionadas
+└── README.md           # Documentação das fases de migração e do servidor
 
 docs/
 ├── README.md           # Este arquivo
@@ -60,47 +64,44 @@ docs/
 
 ### 1. Autenticação
 ```
-Usuário → Firebase Auth → Token JWT → Supabase RLS
+Usuário → servidor próprio (e-mail/senha OU Google OAuth) → JWT (access + refresh)
 ```
 
 ### 2. Gerenciamento de Tarefas
 ```
-Interface → React State → Supabase → PostgreSQL
+Interface → React State → API própria (server/) → PostgreSQL
                 ↓
         Google Calendar (sync)
 ```
 
 ### 3. Importação do Notion
 ```
-Notion API → Parser → Validação → Supabase
+Notion API → Parser → Validação → API própria → PostgreSQL
 ```
 
 ## 🔐 Autenticação
 
 ### Provedores Suportados
-- **Email/Senha** - Autenticação tradicional
-- **Google** - OAuth 2.0
-- **GitHub** - OAuth 2.0 (configurável)
-- **Microsoft** - OAuth 2.0 (configurável)
+- **Email/Senha** - login próprio, com JWT (access token curto + refresh token rotativo)
+- **Google** - OAuth 2.0 via Google Identity Services (sem Firebase)
 
 ### Fluxo de Autenticação
-1. Usuário faz login via Firebase Auth
-2. Firebase retorna token JWT
-3. Token é enviado para Supabase
-4. Supabase valida e aplica RLS
-5. Usuário acessa dados protegidos
+1. **E-mail/senha**: o front manda e-mail+senha para `POST /api/auth/login`; o servidor confere o hash (scrypt) e devolve `accessToken`+`refreshToken`.
+2. **Google**: o front pede um `id_token` ao Google (Google Identity Services) e manda para `POST /api/auth/google`; o servidor verifica a assinatura do token, acha ou cria o perfil, e devolve a mesma sessão JWT.
+3. O `accessToken` vai em `Authorization: Bearer` em toda chamada à API; quando expira, o front usa o `refreshToken` em `POST /api/auth/refresh` para renovar (rotação: cada refresh token vale uma vez).
 
 ## 🛡️ Proteção de Dados
 
 ### Sanitização
 - **DOMPurify** - Sanitização de HTML
-- **Zod** - Validação de schemas
-- **Rate Limiting** - Proteção contra abuso
+- **Zod** - Validação de schemas (front-end e servidor)
+- **Rate Limiting** - Proteção contra abuso (por IP no login, por usuário nas escritas)
 
 ### Criptografia
 - **HTTPS** obrigatório em produção
-- **Tokens JWT** para sessões
-- **Row Level Security** no Supabase
+- **Tokens JWT** para sessões (access curto + refresh rotativo, revogado por hash no banco)
+- **Senhas com scrypt** (`server/src/passwords.ts`)
+- **Autorização na aplicação**: o servidor identifica o usuário pelo token e filtra tudo por `user_id` nas queries; sem row-level security do banco (isso é Postgres próprio, não Supabase)
 
 ## 🔌 Google Calendar API
 
@@ -129,53 +130,34 @@ Notion API → Parser → Validação → Supabase
 - **Preservação de formatação**
 - **Importação em lote**
 
-## 🗄️ Supabase
+## 🗄️ Servidor próprio
 
 ### Configuração do Banco
+As tabelas vivem em `server/migrations/*.sql`, aplicadas em ordem por `npm --prefix server run migrate`. Trecho simplificado de `tasks` (ver `server/migrations/001_init.sql` para o schema completo):
 ```sql
--- Tabelas principais
 CREATE TABLE tasks (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  title TEXT NOT NULL,
-  description TEXT,
-  priority INTEGER NOT NULL,
-  urgency INTEGER NOT NULL,
-  status TEXT DEFAULT 'pending',
-  user_id UUID REFERENCES auth.users(id),
-  created_at TIMESTAMP DEFAULT NOW(),
-  updated_at TIMESTAMP DEFAULT NOW()
+  id           uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id      text        NOT NULL,
+  title        text        NOT NULL,
+  urgency      smallint,
+  importance   smallint,
+  quadrant     smallint,
+  completed    boolean     NOT NULL DEFAULT false,
+  created_at   timestamptz NOT NULL DEFAULT now()
 );
-
--- Row Level Security
-ALTER TABLE tasks ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "Users can only see their own tasks" ON tasks
-  FOR ALL USING (auth.uid() = user_id);
 ```
 
 ### Funcionalidades
-- **PostgreSQL** como banco principal
-- **Row Level Security** para isolamento
-- **Real-time subscriptions**
-- **Backup automático**
+- **PostgreSQL** como banco principal, acessado só pela API (`server/`) — o front-end nunca conecta direto no banco
+- **Isolamento por usuário** aplicado em cada query da API (filtra por `user_id` do token), não por row-level security do Postgres
+- **Migrações versionadas** (`server/migrations/`, cada arquivo roda uma vez, numa transação)
+- **Fotos de perfil** reprocessadas e salvas em disco (`server/src/uploads.ts`), não no banco
 
-## 🔥 Firebase Auth
+## 🔑 Login com Google
 
-### Configuração
-```javascript
-// firebase.config.js
-import { initializeApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
-
-const firebaseConfig = {
-  apiKey: process.env.VITE_FIREBASE_API_KEY,
-  authDomain: process.env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.VITE_FIREBASE_PROJECT_ID,
-};
-
-const app = initializeApp(firebaseConfig);
-export const auth = getAuth(app);
-```
+Sem Firebase: o front-end usa a biblioteca **Google Identity Services** (`src/services/googleIdentity.ts`) direto do Google, em dois fluxos independentes:
+- **Login** (`signInWithGooglePrompt`): pede um `id_token`, que vai para `POST /api/auth/google` no servidor próprio, que verifica a assinatura (`server/src/google.ts`, via `google-auth-library`) e abre uma sessão JWT igual à do login por senha.
+- **Google Calendar** (`requestCalendarAccessToken`): pede um `access_token` OAuth com escopo de Calendar, usado direto no navegador contra a API do Google — o servidor nunca vê esse token.
 
 ## 🚀 Guia de Deploy
 
@@ -202,26 +184,21 @@ docker run -p 3000:80 task-eagle-eye
 
 ### Obrigatórias
 ```env
-# Firebase
-VITE_FIREBASE_API_KEY=
-VITE_FIREBASE_AUTH_DOMAIN=
-VITE_FIREBASE_PROJECT_ID=
-
-# Supabase
-VITE_SUPABASE_URL=
-VITE_SUPABASE_ANON_KEY=
+# Servidor próprio (pasta server/)
+VITE_API_URL=
 ```
 
 ### Opcionais
 ```env
-# Google Calendar
+# Login com Google e Google Calendar (mesmo Client ID das duas coisas)
 VITE_GOOGLE_CLIENT_ID=
-VITE_GOOGLE_API_KEY=
 
 # Notion
 VITE_NOTION_CLIENT_ID=
 VITE_NOTION_CLIENT_SECRET=
 ```
+
+Veja `server/.env.example` para as variáveis do lado do servidor (`DATABASE_URL`, `JWT_SECRET`, `GOOGLE_CLIENT_ID`, etc.).
 
 ## 🧪 Estratégia de Testes
 
@@ -282,5 +259,5 @@ Para dúvidas sobre a documentação:
 
 <div align="center">
   <p><strong>Documentação mantida pela comunidade</strong> 📚</p>
-  <p>Última atualização: Janeiro 2025</p>
+  <p>Última atualização: Dezembro 2026</p>
 </div>

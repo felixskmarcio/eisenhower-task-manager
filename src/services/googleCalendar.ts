@@ -1,4 +1,4 @@
-import { getAccessToken } from './auth';
+import { getCalendarAccessToken as getAccessToken } from './googleIdentity';
 import { logError, ErrorType } from '@/lib/logError';
 import { toast } from '@/hooks/use-toast';
 

@@ -61,3 +61,6 @@ supabase/
 .github/
 bun.lockb
 package-lock.json
+
+# API própria (deploy no VPS, não na Vercel)
+server

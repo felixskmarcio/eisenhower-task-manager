@@ -1,31 +1,26 @@
-import { supabase } from '@/integrations/supabase/client';
+import { ApiError, apiRequest, apiUpload } from './apiClient';
+import { apiChangePassword, hasApiSession } from './apiAuth';
 
 // Tamanho máximo para foto de perfil em bytes (500KB)
 const MAX_PHOTO_SIZE = 500 * 1024;
 
 /**
- * Busca o perfil completo do usuário na tabela profiles.
+ * Busca o perfil completo do usuário logado.
  */
-export const getProfile = async (userId: string) => {
-    const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', userId)
-        .single();
-
-    if (error) {
-        console.error('Erro ao buscar perfil:', error);
+export const getProfile = async (_userId: string) => {
+    try {
+        return await apiRequest<Record<string, unknown>>('GET', '/api/profile');
+    } catch (error) {
+        if (!(error instanceof ApiError && error.status === 404)) console.error('Erro ao buscar perfil:', error);
         return null;
     }
-
-    return data;
 };
 
 /**
  * Atualiza o nome do usuário no perfil.
  */
 export const updateProfileName = async (
-    userId: string,
+    _userId: string,
     nome: string
 ): Promise<{ success: boolean; error?: string }> => {
     try {
@@ -39,19 +34,7 @@ export const updateProfileName = async (
             return { success: false, error: 'Nome deve ter no máximo 100 caracteres.' };
         }
 
-        const { error } = await supabase
-            .from('profiles')
-            .update({
-                nome: nomeSanitizado,
-                atualizado_em: new Date().toISOString(),
-            } as any)
-            .eq('id', userId);
-
-        if (error) {
-            console.error('Erro ao atualizar nome:', error);
-            return { success: false, error: error.message };
-        }
-
+        await apiRequest('PUT', '/api/profile', { nome: nomeSanitizado });
         return { success: true };
     } catch (error) {
         return {
@@ -62,26 +45,15 @@ export const updateProfileName = async (
 };
 
 /**
- * Atualiza a foto de perfil (base64 data URL).
+ * Remove a foto de perfil. Para trocar por uma foto nova, use uploadProfilePhoto.
  */
 export const updateProfilePhoto = async (
-    userId: string,
+    _userId: string,
     fotoUrl: string | null
 ): Promise<{ success: boolean; error?: string }> => {
     try {
-        const { error } = await supabase
-            .from('profiles')
-            .update({
-                foto_url: fotoUrl,
-                atualizado_em: new Date().toISOString(),
-            } as any)
-            .eq('id', userId);
-
-        if (error) {
-            console.error('Erro ao atualizar foto:', error);
-            return { success: false, error: error.message };
-        }
-
+        if (fotoUrl !== null) return { success: false, error: 'Use uploadProfilePhoto para enviar uma foto nova.' };
+        await apiRequest('PUT', '/api/profile', { foto_url: null });
         return { success: true };
     } catch (error) {
         return {
@@ -92,87 +64,39 @@ export const updateProfilePhoto = async (
 };
 
 /**
- * Converte um File em data URL (base64).
- * Valida tamanho máximo.
+ * Envia a foto de perfil como arquivo: o servidor reprocessa a imagem (valida que é de
+ * verdade, redimensiona, remove metadados) antes de salvar em disco.
  */
-export const fileToDataUrl = (file: File): Promise<string> => {
-    return new Promise((resolve, reject) => {
-        if (file.size > MAX_PHOTO_SIZE) {
-            reject(new Error(`A imagem deve ter no máximo ${MAX_PHOTO_SIZE / 1024}KB.`));
-            return;
-        }
-
-        if (!file.type.startsWith('image/')) {
-            reject(new Error('O arquivo selecionado não é uma imagem válida.'));
-            return;
-        }
-
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result as string);
-        reader.onerror = () => reject(new Error('Erro ao ler o arquivo.'));
-        reader.readAsDataURL(file);
-    });
+export const uploadProfilePhoto = async (file: File): Promise<{ success: boolean; error?: string; foto_url?: string | null }> => {
+    if (file.size > MAX_PHOTO_SIZE) return { success: false, error: `A imagem deve ter no máximo ${MAX_PHOTO_SIZE / 1024}KB.` };
+    if (!file.type.startsWith('image/')) return { success: false, error: 'O arquivo selecionado não é uma imagem válida.' };
+    try {
+        const form = new FormData();
+        form.append('photo', file);
+        const profile = await apiUpload<{ foto_url: string | null }>('/api/profile/photo', form);
+        return { success: true, foto_url: profile.foto_url };
+    } catch (error) {
+        return { success: false, error: error instanceof ApiError ? error.message : error instanceof Error ? error.message : 'Erro desconhecido' };
+    }
 };
 
 /**
- * Altera a senha do usuário autenticado via Supabase.
- * Requer que o usuário confirme a senha atual.
+ * Altera a senha do usuário autenticado.
  */
 export const changePassword = async (
     currentPassword: string,
     newPassword: string
 ): Promise<{ success: boolean; error?: string }> => {
+    if (newPassword.length < 8) return { success: false, error: 'A nova senha deve ter pelo menos 8 caracteres.' };
     try {
-        // Validações da nova senha
-        if (newPassword.length < 6) {
-            return { success: false, error: 'A nova senha deve ter pelo menos 6 caracteres.' };
-        }
-
-        // Verificar senha atual fazendo login novamente
-        const { data: sessionData } = await supabase.auth.getSession();
-        const email = sessionData?.session?.user?.email;
-
-        if (!email) {
-            return { success: false, error: 'Sessão não encontrada. Faça login novamente.' };
-        }
-
-        // Validar a senha atual
-        const { error: signInError } = await supabase.auth.signInWithPassword({
-            email,
-            password: currentPassword,
-        });
-
-        if (signInError) {
-            return { success: false, error: 'Senha atual incorreta.' };
-        }
-
-        // Atualizar para a nova senha
-        const { error: updateError } = await supabase.auth.updateUser({
-            password: newPassword,
-        });
-
-        if (updateError) {
-            console.error('Erro ao atualizar senha:', updateError);
-            return { success: false, error: updateError.message };
-        }
-
+        await apiChangePassword(currentPassword, newPassword);
         return { success: true };
     } catch (error) {
-        return {
-            success: false,
-            error: error instanceof Error ? error.message : 'Erro desconhecido',
-        };
+        return { success: false, error: error instanceof Error ? error.message : 'Erro desconhecido' };
     }
 };
 
 /**
- * Verifica se o usuário atual tem sessão Supabase ativa (login email/senha).
+ * Verifica se o usuário atual tem sessão ativa (login por e-mail e senha).
  */
-export const hasSupabaseSession = async (): Promise<boolean> => {
-    try {
-        const { data } = await supabase.auth.getSession();
-        return !!data?.session?.user?.email;
-    } catch {
-        return false;
-    }
-};
+export const hasPasswordSession = async (): Promise<boolean> => hasApiSession();

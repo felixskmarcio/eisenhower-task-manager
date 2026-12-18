@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Calendar as CalendarIcon, RefreshCw, Check, AlertCircle } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { syncTasksWithCalendar, checkCalendarAccess } from '@/services/googleCalendar';
-import { getAccessToken } from '@/services/auth';
+import { getCalendarAccessToken as getAccessToken } from '@/services/googleIdentity';
 import GoogleCalendarErrorDisplay from './GoogleCalendarErrorDisplay';
 
 interface GoogleCalendarSyncButtonProps {
