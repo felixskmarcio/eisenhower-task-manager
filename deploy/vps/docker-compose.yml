@@ -1,0 +1,45 @@
+# Stack do VPS: Postgres + API + front. Só o front publica porta (127.0.0.1:3010),
+# o Traefik do host faz o HTTPS. Uso: docker compose up -d --build
+name: task-eagle-eye
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: task_eagle_eye
+      POSTGRES_USER: task_eagle
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U task_eagle -d task_eagle_eye"]
+      interval: 10s
+      retries: 5
+  api:
+    build: ../../server
+    restart: unless-stopped
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      NODE_ENV: production
+      PORT: "3001"
+      DATABASE_URL: postgres://task_eagle:${POSTGRES_PASSWORD}@db:5432/task_eagle_eye
+      DATABASE_SSL: "false"
+      MIGRATE_ON_START: "true"
+      TRUST_PROXY: "1"
+      UPLOADS_DIR: /app/uploads
+      JWT_SECRET: ${JWT_SECRET:?}
+      CORS_ORIGINS: ${PUBLIC_URL}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+    volumes: [uploads:/app/uploads]
+  web:
+    build:
+      context: ../..
+      dockerfile: deploy/vps/Dockerfile.web
+      args:
+        VITE_API_URL: ${PUBLIC_URL}
+        VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+    restart: unless-stopped
+    depends_on: [api]
+    ports: ["127.0.0.1:3010:80"]
+volumes:
+  pgdata:
+  uploads:
