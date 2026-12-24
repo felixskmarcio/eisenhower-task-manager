@@ -20,13 +20,3 @@ export interface DatabaseResponse<T> {
   data: T | null;
   error: Error | null;
 }
-
-// Outros tipos que podem ser necessários
-export interface QueryOptions {
-  limit?: number;
-  offset?: number;
-  orderBy?: {
-    column: string;
-    ascending?: boolean;
-  };
-}

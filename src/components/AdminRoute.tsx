@@ -41,7 +41,7 @@ export const AdminRoute: React.FC<AdminRouteProps> = ({ children }) => {
 
             // Fallback: buscar do banco de dados direto
             try {
-                const userId = (user as any)?.uid || (user as any)?.id;
+                const userId = user?.id;
                 if (userId) {
                     const role = await getUserRole(userId);
 

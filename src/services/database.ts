@@ -28,4 +28,3 @@ export const deleteTask = async (taskId: string, _userId?: string): Promise<Data
 export const toggleTaskCompletion = async (taskId: string, completed: boolean, _userId?: string): Promise<DatabaseResponse<Task>> =>
   viaApi(() => apiUpdateTask(taskId, { completed }));
 
-export const getTaskById = async (taskId: string, _userId?: string): Promise<DatabaseResponse<Task>> => viaApi(() => apiGetTask(taskId));

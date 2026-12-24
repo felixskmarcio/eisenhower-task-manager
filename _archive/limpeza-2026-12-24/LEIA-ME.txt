@@ -1,0 +1,3 @@
+Arquivado com git mv em 2026-12-24 após varredura por agentes (nada referenciava estes arquivos):
+componentes shadcn sem uso (src-ui/), pastas soltas da raiz (raiz-morta/), CSS/relatórios antigos,
+attached_assets, scripts .ps1 de migração, mint-token.ts. Para restaurar: git mv de volta ao caminho original.

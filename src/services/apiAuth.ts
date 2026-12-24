@@ -177,7 +177,12 @@ export async function apiChangePassword(currentPassword: string, newPassword: st
 if (USE_API) {
   // Sem sessão própria, cai no token manual de desenvolvimento (localStorage.api_token).
   setApiTokenProvider(async () => {
-    if (hasApiSession()) return getAccessToken();
+    if (hasApiSession()) {
+      const token = await getAccessToken();
+      // Sessão ainda guardada mas sem token novo: a renovação falhou por rede, não por login.
+      if (!token && hasApiSession()) throw new ApiError(0, 'network', 'Sem conexão com o servidor.');
+      return token;
+    }
     try {
       return localStorage.getItem('api_token');
     } catch {

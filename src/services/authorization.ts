@@ -100,6 +100,16 @@ export const deactivateUser = async (userId: string): Promise<{ success: boolean
 
 export const activateUser = async (userId: string): Promise<{ success: boolean; error?: string }> => updateUser(userId, { active: true });
 
+export const resetUserPassword = async (userId: string, password: string): Promise<{ success: boolean; error?: string }> => {
+  try {
+    await apiRequest('POST', `/api/admin/users/${encodeURIComponent(userId)}/password`, { password });
+    return { success: true };
+  } catch (error) {
+    if (error instanceof ApiError) return { success: false, error: error.message };
+    return { success: false, error: error instanceof Error ? error.message : 'Erro desconhecido' };
+  }
+};
+
 export const deleteUser = async (userId: string): Promise<{ success: boolean; error?: string }> => {
   try {
     await apiRequest('DELETE', `/api/admin/users/${encodeURIComponent(userId)}`);

@@ -84,30 +84,6 @@ export async function renderGoogleButton(
   google.accounts.id.renderButton(container, { theme: 'outline', size: 'large', width: 320, ...options });
 }
 
-/**
- * Login com um botão com nosso próprio estilo (o GIS só abre a seleção de conta a partir
- * do botão oficial ou do One Tap — não de um clique num elemento qualquer). Usa o One Tap
- * programático: funciona a partir de um clique, sem exigir o botão oficial do Google.
- */
-export function signInWithGooglePrompt(): Promise<string> {
-  return loadGis().then(
-    () =>
-      new Promise<string>((resolve, reject) => {
-        const google = window.google;
-        if (!google) return reject(new Error('Google Identity Services não carregou'));
-        google.accounts.id.initialize({
-          client_id: requireClientId(),
-          callback: (resp) => resolve(resp.credential),
-        });
-        google.accounts.id.prompt((notification) => {
-          if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
-            reject(new Error('Login com Google cancelado ou bloqueado pelo navegador.'));
-          }
-        });
-      }),
-  );
-}
-
 const CALENDAR_TOKEN_KEY = 'google_calendar_access_token';
 
 /** Token de acesso ao Calendar já obtido nesta aba, se houver (não sobrevive a reabrir o navegador). */

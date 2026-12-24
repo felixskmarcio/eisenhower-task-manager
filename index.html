@@ -1,24 +1,17 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="pt-BR" data-theme="light">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>task-eagle-eye</title>
-    <meta name="description" content="Felix Projeto de Gerenciamento de Tarefas" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Task Eagle Eye: Matriz de Eisenhower</title>
+    <meta name="description" content="Gerencie suas tarefas com a precisão de uma águia: Matriz de Eisenhower, tags e temporizador de foco." />
     <meta name="author" content="Felix" />
     <meta property="og:image" content="/og-image.png" />
-    <!-- Google API Script -->
-    <script src="https://apis.google.com/js/api.js"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@100..800&family=Manrope:wght@200..800&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <!-- A API do Google (agenda) é carregada só quando alguém usa a agenda: ver services/googleCalendar.ts -->
   </head>
 
   <body>
     <div id="root"></div>
-    <!-- IMPORTANT: DO NOT REMOVE THIS SCRIPT TAG OR THIS VERY COMMENT! -->
-    <script src="https://cdn.gpteng.co/gptengineer.js" type="module"></script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

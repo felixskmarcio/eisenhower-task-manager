@@ -340,16 +340,6 @@ describe('upload de foto de perfil', () => {
     expect((await request(app).post('/api/profile/photo').set(as('sem-perfil')).attach('photo', TINY_PNG, 'a.png')).status).toBe(404);
   });
 
-  it('DELETE /photo remove a foto e o arquivo do disco', async () => {
-    const { app } = await createTestApp();
-    await request(app).put('/api/profile').set(as(USER_A)).send({ nome: 'Foto' });
-    const up = await request(app).post('/api/profile/photo').set(as(USER_A)).attach('photo', TINY_PNG, 'a.png');
-    const del = await request(app).delete('/api/profile/photo').set(as(USER_A));
-    expect(del.status).toBe(200);
-    expect(del.body.foto_url).toBeNull();
-    expect((await request(app).get(up.body.foto_url)).status).toBe(404);
-  }, 30_000);
-
   it('a trilha de auditoria não guarda bytes da foto', async () => {
     const { app, db } = await createTestApp();
     await request(app).put('/api/profile').set(as(USER_A)).send({ nome: 'Foto' });
@@ -367,6 +357,17 @@ describe('administração', () => {
     await db.query(`INSERT INTO profiles (id, nome, email, role) VALUES ($1, 'Admin', 'admin@exemplo.com', 'ADM') ON CONFLICT (id) DO UPDATE SET role = 'ADM'`, [ADMIN]);
     await request(app).put('/api/profile').set(as(USER_B)).send({ nome: 'Beto', email: 'beto@exemplo.com' });
   });
+
+  it('admin redefine a senha; a antiga deixa de valer e usuário comum não pode', async () => {
+    const created = await request(app).post('/api/admin/users').set(as(ADMIN)).send({ email: 'esqueci@exemplo.com', password: 'senha-antiga-123', nome: 'Esqueci' });
+    expect(created.status).toBe(201);
+    const id = created.body.id as string;
+    expect((await request(app).post(`/api/admin/users/${id}/password`).set(as(USER_A)).send({ password: 'senha-nova-12345' })).status).toBe(403);
+    expect((await request(app).post(`/api/admin/users/${id}/password`).set(as(ADMIN)).send({ password: 'curta' })).status).toBe(400);
+    expect((await request(app).post(`/api/admin/users/${id}/password`).set(as(ADMIN)).send({ password: 'senha-nova-12345' })).status).toBe(204);
+    expect((await request(app).post('/api/auth/login').send({ email: 'esqueci@exemplo.com', password: 'senha-antiga-123' })).status).toBe(401);
+    expect((await request(app).post('/api/auth/login').send({ email: 'esqueci@exemplo.com', password: 'senha-nova-12345' })).status).toBe(200);
+  }, 30_000);
 
   it('usuário comum recebe 403; sem perfil também', async () => {
     expect((await request(app).get('/api/admin/users').set(as(USER_A))).status).toBe(403);

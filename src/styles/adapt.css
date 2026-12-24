@@ -1,0 +1,96 @@
+/* ===========================================================
+   Adaptação para telas estreitas e toque.
+   - Barra de navegação inferior abaixo de 1024px
+   - Alvos de 44px quando o ponteiro é o dedo
+   =========================================================== */
+
+.op-tabbar { display: none; }
+
+@media (max-width: 1023px) {
+  .op-tabbar {
+    display: flex;
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 40;
+    background: #fff;
+    border-top: 1px solid #e5e7eb;
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    font-family: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+
+  .op-tabbar a {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 60px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    color: #475569;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    text-decoration: none;
+  }
+
+  .op-tabbar a[aria-current="page"] { color: #4f46e5; font-weight: 600; }
+  .op-tabbar a:active { background: #f1f5f9; }
+  .op-tabbar a:focus-visible { outline: 2px solid #4f46e5; outline-offset: -4px; }
+
+  /* reserva espaço para a barra e para o botão do Pomodoro */
+  main.op-has-tabbar { padding-bottom: calc(132px + env(safe-area-inset-bottom)); margin-bottom: 0; }
+
+  /* a classe `toast` do daisyUI fixa cada aviso a 16px do fundo, ignorando o offset do sonner */
+  body:has(.op-tabbar) [data-sonner-toast][data-y-position="bottom"] {
+    bottom: calc(72px + env(safe-area-inset-bottom)) !important;
+  }
+}
+
+@media (max-width: 359px) {
+  .op-shell-logo { font-size: 15px; gap: 8px; }
+}
+
+.op-shell-logo { white-space: nowrap; }
+
+@media (pointer: coarse) {
+  :is(.op-light, .op-shell-header, .op-auth-page)
+    :is(button:not([role="checkbox"], [role="switch"], [role="slider"], .task-complete-btn),
+        [role="tab"], [role="combobox"],
+        input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="file"])) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  /* cartão estreito: as ações descem para não espremer o título */
+  .op-light .matrix-card { container-type: inline-size; }
+  @container (max-width: 420px) {
+    .op-light .matrix-card-row { flex-wrap: wrap; }
+    .op-light .matrix-card-actions { flex-basis: 100%; justify-content: flex-end; }
+  }
+
+  .op-light [role="tablist"] { height: auto; }
+
+  .op-shell-logo, .op-auth-logo, .op-auth-back, .op-auth-link { min-height: 44px; }
+
+  main.op-light a[href] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  .op-light [role="menuitem"], [role="menu"].op-light [role="menuitem"] { min-height: 44px; }
+
+  /* controles pequenos por desenho: amplia só a área de toque */
+  .op-light :is(.task-complete-btn, [role="slider"]) { position: relative; }
+  .op-light :is(.task-complete-btn, [role="slider"])::after { content: ''; position: absolute; inset: -12px; }
+}
+
+/* no celular, os nomes dos quadrantes quebram linha em vez de cortar */
+@media (max-width: 639px) {
+  .op-light .quadrant-header-text { min-width: 0; }
+  .op-light .quadrant-header-text :is(h2, p) { white-space: normal; overflow: visible; text-overflow: clip; }
+}

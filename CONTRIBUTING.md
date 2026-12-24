@@ -46,8 +46,8 @@ Existem várias maneiras de contribuir para o Task Eagle Eye:
 
 ### Pré-requisitos
 
-- **Node.js** (versão 18 ou superior)
-- **npm** ou **yarn**
+- **Node.js** (versão 20 ou superior)
+- **npm**
 - **Git**
 
 ### Configuração Inicial
@@ -71,17 +71,19 @@ Existem várias maneiras de contribuir para o Task Eagle Eye:
 4. **Instale as dependências**
    ```bash
    npm install
+   npm --prefix server install
    ```
 
 5. **Configure as variáveis de ambiente**
    ```bash
    cp .env.example .env
-   # Edite o arquivo .env com suas credenciais
+   # Edite o arquivo .env se precisar (VITE_API_URL e, opcional, VITE_GOOGLE_CLIENT_ID)
    ```
 
-6. **Inicie o servidor de desenvolvimento**
+6. **Suba a API de desenvolvimento e o front-end** (em dois terminais)
    ```bash
-   npm run dev
+   npm --prefix server run dev:memory   # API em memória, porta 3199
+   npm run dev                          # front-end, porta 5000
    ```
 
 ### Configuração dos Serviços
@@ -90,7 +92,7 @@ Existem várias maneiras de contribuir para o Task Eagle Eye:
 1. Suba um Postgres (local, Docker ou `npm --prefix server run dev:memory` para rodar em memória sem instalar nada)
 2. Copie `server/.env.example` para `server/.env` e preencha `DATABASE_URL` e `JWT_SECRET`
 3. No `.env` da raiz, aponte `VITE_API_URL` para o endereço do servidor (ex.: `http://127.0.0.1:3199`)
-4. Veja `server/README.md` para o passo a passo completo (fases, migrações, scripts)
+4. Veja `server/README.md` para o passo a passo completo (rotas, migrações, deploy)
 
 #### Login com Google (Opcional, sem Firebase)
 1. Crie um projeto no [Google Cloud Console](https://console.cloud.google.com/)
@@ -127,8 +129,8 @@ git checkout -b fix/nome-do-bug
 
 ### 4. Teste suas Alterações
 ```bash
-# Execute os testes
-npm run test
+# Execute os testes do servidor (a CI roda estes mesmos passos)
+(cd server && npm test)
 
 # Execute o linter
 npm run lint
@@ -154,7 +156,7 @@ Em seguida, crie um Pull Request no GitHub.
 
 ### Estilo de Código
 - Use **TypeScript** para todo código novo
-- Siga as configurações do **ESLint** e **Prettier**
+- Siga as configurações do **ESLint** (`npm run lint`); não há Prettier configurado
 - Use **camelCase** para variáveis e funções
 - Use **PascalCase** para componentes React
 - Use **kebab-case** para nomes de arquivos
@@ -166,10 +168,12 @@ src/
 ├── pages/              # Páginas da aplicação
 ├── hooks/              # Custom hooks
 ├── contexts/           # React contexts
-├── services/           # Lógica de negócio
+├── lib/                # Utilitários pequenos
+├── services/           # Acesso à API e ao Google
 ├── utils/              # Funções utilitárias
 ├── types/              # Definições de tipos
 └── styles/             # Arquivos de estilo
+server/                 # API (Node + Express + PostgreSQL)
 ```
 
 ### Convenções de Commit
@@ -201,10 +205,7 @@ docs(readme): atualiza instruções de instalação
 ```
 
 ### Testes
-- Escreva testes unitários para funções utilitárias
-- Escreva testes de integração para componentes complexos
-- Mantenha cobertura de testes acima de 80%
-- Use **Jest** e **React Testing Library**
+- Escreva testes para mudanças no servidor em `server/test` (Vitest)
 
 ### Documentação
 - Documente funções complexas com JSDoc
@@ -309,6 +310,6 @@ Se você é novo no projeto, comece por:
 
 ## 🙏 Reconhecimento
 
-Todos os contribuidores serão reconhecidos no arquivo [CONTRIBUTORS.md](CONTRIBUTORS.md).
+As contribuições ficam registradas no histórico de commits e nos pull requests do repositório.
 
 Obrigado por contribuir para o Task Eagle Eye! 🦅

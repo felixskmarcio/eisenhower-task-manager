@@ -56,6 +56,20 @@ export const updateTaskSchema = z
   .strict()
   .refine((v) => Object.keys(v).length > 0, { message: 'Envie ao menos um campo para atualizar' });
 
+export const tagIdParam = z.string().trim().min(1).max(64);
+
+export const tagBodySchema = z
+  .object({
+    name: z.string().trim().min(1, 'Nome é obrigatório').max(40),
+    color: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Cor inválida'),
+    type: z.enum(['project', 'context', 'lifearea']),
+  })
+  .strict();
+
+export const initTagsSchema = z
+  .object({ items: z.array(tagBodySchema.extend({ id: tagIdParam })).max(200) })
+  .strict();
+
 export const uuidParam = z.string().uuid('Identificador inválido');
 
 export const upsertProfileSchema = z
@@ -76,6 +90,10 @@ export const adminListQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(200).default(50),
   offset: z.coerce.number().int().min(0).max(1_000_000).default(0),
 });
+
+export const adminResetPasswordSchema = z
+  .object({ password: z.string().min(8, 'A senha precisa ter pelo menos 8 caracteres').max(128) })
+  .strict();
 
 export const adminCreateUserSchema = z
   .object({

@@ -42,25 +42,25 @@
   --industrial-accent: #ccff00;
 
   /* Cores dos quadrantes — Redesign Premium */
-  --quadrant-fazer: #ff5555;
-  --quadrant-fazer-glow: rgba(255, 85, 85, 0.18);
-  --quadrant-fazer-surface: rgba(255, 85, 85, 0.14);
-  --quadrant-fazer-border: rgba(255, 85, 85, 0.25);
+  --quadrant-fazer: #f0cf85;
+  --quadrant-fazer-glow: rgba(240, 207, 133, 0.18);
+  --quadrant-fazer-surface: rgba(240, 207, 133, 0.14);
+  --quadrant-fazer-border: rgba(240, 207, 133, 0.25);
 
-  --quadrant-agendar: #8be9fd;
-  --quadrant-agendar-glow: rgba(139, 233, 253, 0.18);
-  --quadrant-agendar-surface: rgba(139, 233, 253, 0.14);
-  --quadrant-agendar-border: rgba(139, 233, 253, 0.25);
+  --quadrant-agendar: #e7bd64;
+  --quadrant-agendar-glow: rgba(231, 189, 100, 0.18);
+  --quadrant-agendar-surface: rgba(231, 189, 100, 0.14);
+  --quadrant-agendar-border: rgba(231, 189, 100, 0.25);
 
-  --quadrant-delegar: #f1fa8c;
-  --quadrant-delegar-glow: rgba(241, 250, 140, 0.18);
-  --quadrant-delegar-surface: rgba(241, 250, 140, 0.14);
-  --quadrant-delegar-border: rgba(241, 250, 140, 0.25);
+  --quadrant-delegar: #c8913f;
+  --quadrant-delegar-glow: rgba(200, 145, 63, 0.18);
+  --quadrant-delegar-surface: rgba(200, 145, 63, 0.14);
+  --quadrant-delegar-border: rgba(200, 145, 63, 0.25);
 
-  --quadrant-eliminar: #bd93f9;
-  --quadrant-eliminar-glow: rgba(189, 147, 249, 0.18);
-  --quadrant-eliminar-surface: rgba(189, 147, 249, 0.14);
-  --quadrant-eliminar-border: rgba(189, 147, 249, 0.25);
+  --quadrant-eliminar: #a56e36;
+  --quadrant-eliminar-glow: rgba(165, 110, 54, 0.18);
+  --quadrant-eliminar-surface: rgba(165, 110, 54, 0.14);
+  --quadrant-eliminar-border: rgba(165, 110, 54, 0.25);
 
   /* Glass Effect */
   --glass-bg: rgba(32, 34, 40, 0.97);
@@ -68,7 +68,7 @@
   --glass-blur: 16px;
 
   /* Cores de prioridade */
-  --color-high-priority: #ff5555;
-  --color-medium-priority: #f1fa8c;
-  --color-low-priority: #8be9fd;
+  --color-high-priority: #f0cf85;
+  --color-medium-priority: #c8913f;
+  --color-low-priority: #e7bd64;
 }

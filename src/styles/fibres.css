@@ -186,10 +186,6 @@ body:has(.fib-root) { background: #0e0904; }
 .fib-submit-sm { padding: 0 26px; height: 44px; justify-content: center; }
 .fib-or { display: flex; align-items: center; gap: 14px; margin: calc(22 * var(--u)) 0; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.2em; }
 .fib-or::before, .fib-or::after { content: ''; flex: 1; height: 1px; background: rgba(245, 244, 247, 0.12); }
-.fib-google { width: 100%; height: 52px; border-radius: 999px; background: rgba(40, 36, 32, 0.82); border: 0; color: var(--text);
-  display: flex; gap: 12px; align-items: center; justify-content: center; font-weight: 600; font-size: calc(13 * var(--u)); }
-.fib-google:hover { background: rgba(60, 54, 48, 0.9); color: var(--text); }
-.fib-g { background: #fff; border-radius: 50%; padding: 4px; display: grid; place-items: center; }
 .fib-dialog { background: #151210; border: 1px solid rgba(231, 189, 100, 0.2); color: var(--text); border-radius: 18px; font-family: 'Geist', system-ui, sans-serif; }
 .fib-dialog-t { font-weight: 500; font-size: 22px; letter-spacing: -0.02em; }
 .fib-dialog-d { color: var(--muted); }
@@ -204,10 +200,8 @@ body:has(.fib-root) { background: #0e0904; }
 .fib-auth .fib-input { background: #1d1916 !important; color: var(--text) !important; border: 1px solid rgba(245, 244, 247, 0.12) !important; }
 .fib-auth .fib-submit, .fib-dialog .fib-submit { background: #fff !important; color: #17120a !important; }
 .fib-auth .fib-submit:hover, .fib-dialog .fib-submit:hover { background: #f7e6c4 !important; }
-.fib-auth .fib-google { background: rgba(40, 36, 32, 0.82) !important; color: var(--text) !important; border: 0 !important; }
-.fib-auth .fib-google:hover { background: rgba(60, 54, 48, 0.9) !important; }
 .fib-dialog .fib-input { background: #1d1916 !important; color: var(--text) !important; border: 1px solid rgba(245, 244, 247, 0.12) !important; }
-.fib-auth .fib-submit, .fib-auth .fib-google, .fib-dialog .fib-submit { border-radius: 999px !important; }
+.fib-auth .fib-submit, .fib-dialog .fib-submit { border-radius: 999px !important; }
 
 /* ───────── carregamento ───────── */
 .fib-loading { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -223,3 +217,90 @@ body:has(.fib-root) { background: #0e0904; }
 .fib-load-bar i { display: block; height: 100%; transform-origin: 0 50%; background: linear-gradient(90deg, #a56e36, #e7bd64, #f7e6c4); box-shadow: 0 0 10px rgba(231, 189, 100, 0.7); }
 .fib-load-tip { max-width: 320px; margin: 0; padding: 0 16px; text-align: center; color: var(--muted); font-size: 13px; line-height: 1.5; }
 @media (prefers-reduced-motion: reduce) { .fib-load-mark path { animation: none; opacity: 1; } }
+
+/* Botão oficial do Google (GIS) */
+.fib-google-wrap { position: relative; display: flex; justify-content: center; min-height: 44px; }
+.fib-google-btn { display: flex; justify-content: center; width: 100%; color-scheme: light; }
+.fib-google-spin { position: absolute; right: 14px; top: 14px; color: var(--text); }
+
+/* ───────── shell (cabeçalho global, logado e público) ───────── */
+.fib-shell-header {
+  background: rgba(14, 9, 4, 0.86);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(231, 189, 100, 0.14) !important;
+  font-family: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --primary: 38 72% 62%;
+  --muted-foreground: 32 14% 68%;
+}
+.fib-shell-header, .fib-shell-header :where(span, a, button, div) { font-family: inherit; }
+.fib-shell-logo { display: inline-flex; align-items: center; gap: 10px; color: #f5f4f7; font-weight: 600;
+  font-size: 17px; letter-spacing: -0.01em; text-decoration: none; }
+.fib-shell-pill { background: rgba(40, 36, 32, 0.82); border: 1px solid rgba(231, 189, 100, 0.16); color: rgba(245, 244, 247, 0.72);
+  display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px;
+  font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; }
+.fib-shell-pill i { width: 6px; height: 6px; border-radius: 50%; background: #e7bd64; box-shadow: 0 0 8px rgba(231, 189, 100, 0.8); flex: none; }
+.fib-shell-cta { background: rgba(40, 36, 32, 0.82); color: #f5f4f7 !important; text-decoration: none; font-weight: 600;
+  font-size: 13px; letter-spacing: 0.02em; padding: 0 18px; height: 36px; border-radius: 999px; border: 0;
+  display: inline-flex; align-items: center; gap: 8px; transition: background 0.2s; cursor: pointer; }
+.fib-shell-cta:hover { background: rgba(60, 54, 48, 0.9); color: #f5f4f7; }
+.fib-shell-cta-primary { background: linear-gradient(135deg, #f4d898, #c8913f); color: #1b1206 !important; }
+.fib-shell-cta-primary:hover { background: linear-gradient(135deg, #f7e6c4, #d9a24f); }
+
+/* ───────── dashboard (escopo visual Energy Fibres para /dashboard e /matrix) ───────── */
+.fib-dashboard {
+  --industrial-bg: #0e0904;
+  --industrial-surface: #1d1916;
+  --industrial-border: rgba(231, 189, 100, 0.16);
+  --industrial-text: #f5f4f7;
+  --industrial-text-muted: rgba(245, 244, 247, 0.62);
+  --industrial-accent: #e7bd64;
+  --glass-bg: rgba(21, 18, 16, 0.82);
+  --glass-border: rgba(231, 189, 100, 0.16);
+  --glass-blur: 14px;
+  --color-accent: #e7bd64;
+  font-family: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* tokens shadcn (hsl) — reescala a paleta clara padrão para o escuro Energy Fibres */
+  --background: 24 55% 4%;
+  --foreground: 0 0% 96%;
+  --card: 26 14% 10%;
+  --card-foreground: 0 0% 96%;
+  --popover: 26 16% 9%;
+  --popover-foreground: 0 0% 96%;
+  --primary: 38 65% 65%;
+  --primary-foreground: 32 40% 10%;
+  --secondary: 26 14% 14%;
+  --secondary-foreground: 0 0% 96%;
+  --muted: 26 12% 14%;
+  --muted-foreground: 32 14% 68%;
+  --accent: 26 14% 16%;
+  --accent-foreground: 0 0% 96%;
+  --border: 32 20% 20%;
+  --input: 32 20% 20%;
+  --ring: 38 65% 65%;
+}
+.fib-dashboard :where(h1, h2, h3, h4, h5, h6, p, span, div, button, a, small, strong, b, label, input, textarea) {
+  font-family: inherit;
+}
+.fib-dashboard .font-mono,
+.fib-dashboard .font-display {
+  font-family: inherit !important;
+}
+.fib-dashboard .font-mono {
+  font-variant-numeric: tabular-nums;
+}
+.fib-dashboard .rounded-none,
+.fib-dashboard.rounded-none {
+  border-radius: 14px !important;
+}
+.fib-dashboard .fib-eyebrow {
+  color: #e7bd64;
+  text-transform: uppercase;
+  letter-spacing: 0.24em;
+  font-weight: 500;
+  font-size: 12px;
+}
+.fib-dashboard .fib-eyebrow i {
+  width: 14px; height: 14px; border-radius: 50%; border: 2px solid #e7bd64; box-sizing: border-box; flex: none;
+}

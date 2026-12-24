@@ -1,3 +1,4 @@
+import { onTag, tagEdge, tagInk, tagTint } from '@/lib/tagColor';
 
 import React, { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -80,17 +81,19 @@ const TagSelector: React.FC<TagSelectorProps> = ({
           <Badge
             key={tag.id}
             className={cn(
-              "cursor-pointer flex items-center gap-1.5 px-3 py-1.5 transition-all hover:shadow-md",
-              selectedTags.includes(tag.id) 
-                ? "opacity-100 ring-2 ring-offset-1" 
-                : "opacity-80 hover:opacity-100"
+              "cursor-pointer flex items-center gap-1.5 px-3 py-1.5 transition-shadow hover:shadow-md",
+              selectedTags.includes(tag.id) && "ring-2 ring-[#4f46e5] ring-offset-1"
             )}
-            style={{ 
-              backgroundColor: selectedTags.includes(tag.id) ? tag.color : `${tag.color}15`,
-              color: selectedTags.includes(tag.id) ? isDarkMode ? '#fff' : getContrastColor(tag.color) : tag.color,
-              borderColor: tag.color,
-              borderWidth: '1px',
-              boxShadow: selectedTags.includes(tag.id) ? `0 0 0 1px ${tag.color}40` : 'none'
+            style={selectedTags.includes(tag.id)
+              ? { backgroundColor: tag.color, color: onTag(tag.color), borderColor: tagEdge(tag.color) }
+              : { backgroundColor: tagTint(tag.color), color: tagInk(tag.color), borderColor: tagEdge(tag.color) }}
+            role="button"
+            tabIndex={0}
+            aria-pressed={selectedTags.includes(tag.id)}
+            onKeyDown={(e: React.KeyboardEvent) => {
+              if (e.key !== 'Enter' && e.key !== ' ') return;
+              e.preventDefault();
+              handleTagToggle(tag.id);
             }}
             onClick={() => handleTagToggle(tag.id)}
           >
@@ -98,14 +101,7 @@ const TagSelector: React.FC<TagSelectorProps> = ({
               <Check className="w-3 h-3" />
             )}
             <span className="font-medium">{tag.name}</span>
-            <span 
-              className="text-[10px] ml-0.5 px-1.5 py-0.5 rounded-full bg-black/20 backdrop-blur-sm" 
-              title={getTagTypeLabel(tag.type)}
-              style={{
-                backgroundColor: selectedTags.includes(tag.id) ? 'rgba(0,0,0,0.2)' : `${tag.color}20`,
-                color: selectedTags.includes(tag.id) ? '#fff' : tag.color
-              }}
-            >
+            <span className="text-[10px] ml-0.5 px-1.5 py-0.5 rounded-full border border-current" title={getTagTypeLabel(tag.type)}>
               {tag.type.charAt(0).toUpperCase()}
             </span>
           </Badge>
@@ -168,6 +164,7 @@ const TagSelector: React.FC<TagSelectorProps> = ({
                     : "bg-white border-gray-300"
                 )}
                 placeholder="Nome da tag"
+                maxLength={40}
               />
             </div>
             <div>
@@ -187,7 +184,7 @@ const TagSelector: React.FC<TagSelectorProps> = ({
                     className="flex-1 rounded flex items-center justify-center text-xs font-medium"
                     style={{ 
                       backgroundColor: newTagColor,
-                      color: getContrastColor(newTagColor)
+                      color: onTag(newTagColor)
                     }}
                   >
                     Pré-visualização
@@ -242,7 +239,7 @@ const TagSelector: React.FC<TagSelectorProps> = ({
               className={cn(
                 "w-full py-1.5 mt-1 text-sm font-medium",
                 newTagName.trim() 
-                  ? "bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white shadow-sm hover:shadow" 
+                  ? "bg-[#4f46e5] hover:bg-[#4338ca] text-white" 
                   : "bg-gray-500 text-gray-300 cursor-not-allowed opacity-50"
               )}
               disabled={!newTagName.trim()}
@@ -255,23 +252,5 @@ const TagSelector: React.FC<TagSelectorProps> = ({
     </div>
   );
 };
-
-// Função para calcular se o texto deve ser branco ou preto com base na cor de fundo
-// para garantir melhor legibilidade (contraste)
-function getContrastColor(hexColor: string): string {
-  // Remove o caractere # se estiver presente
-  const color = hexColor.charAt(0) === '#' ? hexColor.substring(1) : hexColor;
-  
-  // Converte para RGB
-  const r = parseInt(color.substr(0, 2), 16);
-  const g = parseInt(color.substr(2, 2), 16);
-  const b = parseInt(color.substr(4, 2), 16);
-  
-  // Calcula a luminosidade (fórmula YIQ)
-  const yiq = ((r * 299) + (g * 587) + (b * 114)) / 1000;
-  
-  // Retorna branco ou preto dependendo da luminosidade
-  return yiq >= 150 ? '#000' : '#fff';
-}
 
 export default TagSelector;

@@ -5,18 +5,6 @@ import { apiChangePassword, hasApiSession } from './apiAuth';
 const MAX_PHOTO_SIZE = 500 * 1024;
 
 /**
- * Busca o perfil completo do usuário logado.
- */
-export const getProfile = async (_userId: string) => {
-    try {
-        return await apiRequest<Record<string, unknown>>('GET', '/api/profile');
-    } catch (error) {
-        if (!(error instanceof ApiError && error.status === 404)) console.error('Erro ao buscar perfil:', error);
-        return null;
-    }
-};
-
-/**
  * Atualiza o nome do usuário no perfil.
  */
 export const updateProfileName = async (

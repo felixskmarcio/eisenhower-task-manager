@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -18,44 +18,36 @@ import {
   DialogHeader,
   DialogTitle,
 } from "../components/ui/dialog";
-import LoginErrorDisplay from '../components/LoginErrorDisplay';
-import { GoogleIcon } from '../components/icons/GoogleIcon';
-import { signInWithGooglePrompt } from '../services/googleIdentity';
-import { FibreBackdrop } from '../components/landing/fibres/FibreBackdrop';
+import { renderGoogleButton } from '../services/googleIdentity';
 import '@fontsource/geist/400.css';
 import '@fontsource/geist/500.css';
 import '@fontsource/geist/600.css';
-import '@/styles/fibres.css';
+import '@/styles/op-light.css';
+import '@/styles/adapt.css';
 
 const loginSchema = z.object({
   email: z.string().email('E-mail inválido'),
-  password: z.string().min(6, 'Mínimo de 6 caracteres')
+  password: z.string().min(1, 'Informe a senha')
 });
 
 const signupSchema = z.object({
-  nome: z.string().min(3, 'Mínimo de 3 caracteres'),
+  nome: z.string().trim().min(3, 'Mínimo de 3 caracteres').max(120, 'Máximo de 120 caracteres'),
   email: z.string().email('E-mail inválido'),
-  password: z.string().min(6, 'Mínimo de 6 caracteres'),
-  confirmPassword: z.string().min(6, 'Mínimo de 6 caracteres')
+  password: z.string().min(8, 'Mínimo de 8 caracteres').max(128, 'Máximo de 128 caracteres'),
+  confirmPassword: z.string().min(1, 'Repita a senha')
 }).refine(data => data.password === data.confirmPassword, {
   path: ['confirmPassword'],
   message: 'As senhas não conferem'
 });
 
-const resetPasswordSchema = z.object({
-  email: z.string().email('E-mail inválido')
-});
-
 type LoginFormValues = z.infer<typeof loginSchema>;
 type SignupFormValues = z.infer<typeof signupSchema>;
-type ResetPasswordFormValues = z.infer<typeof resetPasswordSchema>;
 
 const AuthPage: React.FC = () => {
-  const { signIn, signUp, signInWithGoogle, resetPassword, loading } = useAuth();
+  const { signIn, signUp, signInWithGoogle, loading } = useAuth();
   const [activeTab, setActiveTab] = useState<'login' | 'signup'>('login');
   const [googleLoading, setGoogleLoading] = useState(false);
   const [resetPasswordOpen, setResetPasswordOpen] = useState(false);
-  const [resetPasswordLoading, setResetPasswordLoading] = useState(false);
   const [loginError, setLoginError] = useState<{ email: string, code?: string, message?: string } | null>(null);
   const location = useLocation();
 
@@ -67,11 +59,6 @@ const AuthPage: React.FC = () => {
   const signupForm = useForm<SignupFormValues>({
     resolver: zodResolver(signupSchema),
     defaultValues: { nome: '', email: '', password: '', confirmPassword: '' }
-  });
-
-  const resetPasswordForm = useForm<ResetPasswordFormValues>({
-    resolver: zodResolver(resetPasswordSchema),
-    defaultValues: { email: '' }
   });
 
   useEffect(() => {
@@ -92,62 +79,66 @@ const AuthPage: React.FC = () => {
     await signUp(values.email, values.password, values.nome);
   };
 
-  const onResetPasswordSubmit = async (values: ResetPasswordFormValues) => {
-    setResetPasswordLoading(true);
-    try {
-      await resetPassword(values.email);
-      setResetPasswordOpen(false);
-      resetPasswordForm.reset();
-      toast({ title: "Link de recuperação enviado" });
-    } catch (error) {
-      toast({ title: "Erro ao enviar e-mail", variant: "destructive" });
-    } finally {
-      setResetPasswordLoading(false);
-    }
-  };
+  const signInWithGoogleRef = useRef(signInWithGoogle);
+  signInWithGoogleRef.current = signInWithGoogle;
 
-  const handleGoogleLogin = async () => {
-    try {
-      setGoogleLoading(true);
-      const idToken = await signInWithGooglePrompt();
-      await signInWithGoogle(idToken);
-    } catch (error) {
+  // Botão oficial do Google (GIS): só ele abre a seleção de conta de forma confiável.
+  // Callback ref porque o contêiner é remontado a cada troca de aba.
+  const googleButtonRef = useCallback((node: HTMLDivElement | null) => {
+    if (!node) return;
+    node.innerHTML = '';
+    setGoogleLoading(false);
+    renderGoogleButton(
+      node,
+      async (idToken) => {
+        try {
+          setGoogleLoading(true);
+          await signInWithGoogleRef.current(idToken);
+        } catch (error) {
+          console.error(error);
+          toast({
+            title: 'Login com Google',
+            description: error instanceof Error ? error.message : 'Não foi possível fazer login com o Google.',
+            variant: 'destructive',
+          });
+        } finally {
+          setGoogleLoading(false);
+        }
+      },
+      { theme: 'filled_black', size: 'large', shape: 'pill', text: 'continue_with', locale: 'pt-BR', width: Math.min(360, Math.max(240, node.clientWidth || 320)) },
+    ).catch((error) => {
       console.error(error);
       toast({
         title: 'Login com Google',
-        description: error instanceof Error ? error.message : 'Não foi possível fazer login com o Google.',
+        description: error instanceof Error ? error.message : 'Não foi possível carregar o login do Google.',
         variant: 'destructive',
       });
-    } finally {
-      setGoogleLoading(false);
-    }
-  };
+    });
+  }, []);
 
   return (
-    <div className="fib-root fib-auth">
-      <div id="fib-stage" className="fib-auth-stage">
-        <FibreBackdrop />
-        <div className="fib-auth-top">
-          <Link to="/" className="fib-logo" aria-label="Task Eagle Eye">
-            <svg width="26" height="22" viewBox="0 0 26 22" aria-hidden="true">
-              <defs><linearGradient id="fibLogoA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#f4d898" /><stop offset="1" stopColor="#c8913f" /></linearGradient></defs>
-              <path d="M2 21 L8 1 H12 L6 21Z" fill="url(#fibLogoA)" />
-              <path d="M9 21 L15 1 H19 L13 21Z" fill="url(#fibLogoA)" />
-              <path d="M16 21 L22 1 H26 L20 21Z" fill="url(#fibLogoA)" opacity=".8" />
-            </svg>
-            <span>Task Eagle Eye</span>
-          </Link>
-          <Link to="/" className="fib-back"><ArrowLeft className="w-4 h-4" /> Voltar</Link>
-        </div>
+    <div className="op-auth-page op-light">
+      <div className="op-auth-top">
+        <Link to="/" className="op-auth-logo" aria-label="Task Eagle Eye">
+          <svg width="26" height="22" viewBox="0 0 26 22" aria-hidden="true">
+            <defs><linearGradient id="opLogoA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#818cf8" /><stop offset="1" stopColor="#4f46e5" /></linearGradient></defs>
+            <path d="M2 21 L8 1 H12 L6 21Z" fill="url(#opLogoA)" />
+            <path d="M9 21 L15 1 H19 L13 21Z" fill="url(#opLogoA)" />
+            <path d="M16 21 L22 1 H26 L20 21Z" fill="url(#opLogoA)" opacity=".8" />
+          </svg>
+          <span>Task Eagle Eye</span>
+        </Link>
+        <Link to="/" className="op-auth-back"><ArrowLeft className="w-4 h-4" /> Voltar</Link>
+      </div>
 
-        <div className="fib-auth-card">
-          <div className="fib-eyebrow"><i /><span>{activeTab === 'login' ? 'Acesso' : 'Novo perfil'}</span></div>
+      <div className="op-auth-main" role="main">
+        <div className="op-auth-card">
           <h1>{activeTab === 'login' ? 'Bem-vindo de volta' : 'Crie sua conta'}</h1>
-          <p className="fib-auth-sub">
+          <p className="op-auth-sub">
             {activeTab === 'login' ? 'Entre para continuar organizando suas prioridades.' : 'Comece a decidir o que fazer agora, agendar, delegar ou eliminar.'}
           </p>
 
-          <div className="fib-tabs" role="tablist">
+          <div className="op-auth-tabs" role="tablist">
             <button type="button" role="tab" aria-selected={activeTab === 'login'} className={activeTab === 'login' ? 'on' : ''} onClick={() => setActiveTab('login')}>Entrar</button>
             <button type="button" role="tab" aria-selected={activeTab === 'signup'} className={activeTab === 'signup' ? 'on' : ''} onClick={() => setActiveTab('signup')}>Criar conta</button>
           </div>
@@ -155,24 +146,24 @@ const AuthPage: React.FC = () => {
           <AnimatePresence mode="wait">
             <motion.div key={activeTab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.25 }}>
               {loginError && (
-                <div className="fib-alert" role="alert">
+                <div className="op-auth-alert" role="alert">
                   <AlertTriangle className="w-4 h-4" />
                   <span>{loginError.message || 'Falha na autenticação'}</span>
                 </div>
               )}
               <Form {...(activeTab === 'login' ? loginForm : signupForm)}>
-                <form onSubmit={activeTab === 'login' ? loginForm.handleSubmit(onLoginSubmit) : signupForm.handleSubmit(onSignupSubmit)} className="fib-form">
+                <form onSubmit={activeTab === 'login' ? loginForm.handleSubmit(onLoginSubmit) : signupForm.handleSubmit(onSignupSubmit)} className="op-auth-form">
                   {activeTab === 'signup' && (
                   <FormField
                     control={signupForm.control}
                     name="nome"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="fib-label">Nome completo</FormLabel>
+                        <FormLabel className="op-auth-label">Nome completo</FormLabel>
                         <FormControl>
-                          <Input placeholder="Seu nome" className="fib-input" {...field} />
+                          <Input placeholder="Seu nome" className="op-auth-input" {...field} />
                         </FormControl>
-                        <FormMessage className="fib-err" />
+                        <FormMessage className="op-auth-err" />
                       </FormItem>
                     )}
                   />
@@ -182,11 +173,11 @@ const AuthPage: React.FC = () => {
                     name="email"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="fib-label">E-mail</FormLabel>
+                        <FormLabel className="op-auth-label">E-mail</FormLabel>
                         <FormControl>
-                          <Input placeholder="voce@exemplo.com" className="fib-input" {...field} />
+                          <Input placeholder="voce@exemplo.com" className="op-auth-input" {...field} />
                         </FormControl>
-                        <FormMessage className="fib-err" />
+                        <FormMessage className="op-auth-err" />
                       </FormItem>
                     )}
                   />
@@ -195,14 +186,14 @@ const AuthPage: React.FC = () => {
                     name="password"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="fib-label">Senha</FormLabel>
+                        <FormLabel className="op-auth-label">Senha</FormLabel>
                         <FormControl>
-                          <Input type="password" placeholder="••••••••" className="fib-input" {...field} />
+                          <Input type="password" placeholder="••••••••" className="op-auth-input" {...field} />
                         </FormControl>
                         {activeTab === 'login' && (
-                          <button type="button" className="fib-link" onClick={() => setResetPasswordOpen(true)}>Esqueceu a senha?</button>
+                          <button type="button" className="op-auth-link" onClick={() => setResetPasswordOpen(true)}>Esqueceu a senha?</button>
                         )}
-                        <FormMessage className="fib-err" />
+                        <FormMessage className="op-auth-err" />
                       </FormItem>
                     )}
                   />
@@ -212,61 +203,46 @@ const AuthPage: React.FC = () => {
                     name="confirmPassword"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="fib-label">Confirmar senha</FormLabel>
+                        <FormLabel className="op-auth-label">Confirmar senha</FormLabel>
                         <FormControl>
-                          <Input type="password" placeholder="••••••••" className="fib-input" {...field} />
+                          <Input type="password" placeholder="••••••••" className="op-auth-input" {...field} />
                         </FormControl>
-                        <FormMessage className="fib-err" />
+                        <FormMessage className="op-auth-err" />
                       </FormItem>
                     )}
                   />
                   )}
-                  <Button type="submit" className="fib-submit" disabled={loading}>
+                  <Button type="submit" className="op-auth-submit" disabled={loading}>
                     {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : (
                       <>
                         <span>{activeTab === 'login' ? 'Entrar' : 'Criar conta'}</span>
-                        <b><ArrowRight className="w-4 h-4" /></b>
+                        <ArrowRight className="w-4 h-4" />
                       </>
                     )}
                   </Button>
                 </form>
               </Form>
 
-              <div className="fib-or"><span>ou</span></div>
+              <div className="op-auth-or"><span>ou</span></div>
 
-              <Button type="button" variant="outline" className="fib-google" onClick={handleGoogleLogin} disabled={googleLoading}>
-                {googleLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <span className="fib-g"><GoogleIcon className="h-4 w-4" /></span>}
-                <span>Continuar com Google</span>
-              </Button>
+              <div className="op-auth-google-wrap" aria-busy={googleLoading}>
+                <div ref={googleButtonRef} className="op-auth-google-btn" />
+                {googleLoading && <Loader2 className="w-4 h-4 animate-spin op-auth-google-spin" />}
+              </div>
             </motion.div>
           </AnimatePresence>
         </div>
       </div>
 
       <Dialog open={resetPasswordOpen} onOpenChange={setResetPasswordOpen}>
-        <DialogContent className="fib-dialog sm:max-w-md">
+        <DialogContent className="op-light sm:max-w-md bg-white border-[#e5e7eb] rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="fib-dialog-t">Redefinir senha</DialogTitle>
-            <DialogDescription className="fib-dialog-d">Informe seu e-mail para receber o link de redefinição.</DialogDescription>
+            <DialogTitle className="op-auth-dialog-t">Redefinir senha</DialogTitle>
+            <DialogDescription className="op-auth-dialog-d">Por enquanto a recuperação por e-mail não está disponível. Peça a um administrador para redefinir sua senha.</DialogDescription>
           </DialogHeader>
-          <Form {...resetPasswordForm}>
-            <form onSubmit={resetPasswordForm.handleSubmit(onResetPasswordSubmit)} className="space-y-4 py-4">
-              <FormField
-                control={resetPasswordForm.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormControl><Input placeholder="voce@exemplo.com" className="fib-input" {...field} /></FormControl>
-                    <FormMessage className="fib-err" />
-                  </FormItem>
-                )}
-              />
-              <DialogFooter>
-                <Button type="button" variant="ghost" className="fib-ghost" onClick={() => setResetPasswordOpen(false)}>Cancelar</Button>
-                <Button type="submit" className="fib-submit fib-submit-sm" disabled={resetPasswordLoading}>Enviar link</Button>
-              </DialogFooter>
-            </form>
-          </Form>
+          <DialogFooter>
+            <Button type="button" className="op-auth-submit op-auth-submit-sm" onClick={() => setResetPasswordOpen(false)}>Entendi</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

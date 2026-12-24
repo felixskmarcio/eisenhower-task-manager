@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Card } from "../components/ui/card";
 import { Separator } from "../components/ui/separator";
 import { Settings, Moon, Sun, Palette, Calendar as CalendarIcon, Save, User, Key, Bell, ChevronRight, Eye, EyeOff } from "lucide-react";
@@ -26,6 +26,7 @@ const SettingsPage = () => {
   const [googleError, setGoogleError] = useState<{ code?: string; message: string; details?: Record<string, unknown> } | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);
 
+  // Lê a cópia offline das tarefas (o servidor é a fonte da verdade; a Matrix mantém essa cópia).
   useEffect(() => {
     const loadTasks = () => {
       try {
@@ -66,26 +67,25 @@ const SettingsPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#09090b] text-zinc-300 font-sans selection:bg-[#ccff00] selection:text-black py-8 px-4 sm:px-6 md:px-8 relative">
+    <div className="min-h-screen bg-transparent text-[#0f172a] font-sans selection:bg-[#4f46e5] selection:text-[#0f172a] py-8 px-4 sm:px-6 md:px-8 relative">
       <div className="container mx-auto max-w-2xl pt-4 animate-in fade-in duration-500">
-        <div className="flex items-center gap-3 mb-8 border-b border-zinc-800 pb-4">
-          <div className="p-2 bg-[#ccff00]/10 rounded-none border border-[#ccff00]/20">
-            <Settings className="h-6 w-6 text-[#ccff00]" />
+        <div className="flex items-center gap-3 mb-8 border-b border-[#e5e7eb] pb-4">
+          <div className="p-2 bg-[#4f46e5]/10 rounded-lg border border-[#4f46e5]/20">
+            <Settings className="h-6 w-6 text-[#4f46e5]" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-white tracking-tight uppercase">Configurações</h1>
-            <p className="text-[10px] text-[#ccff00] font-mono tracking-widest uppercase">SYSTEM.CONFIG</p>
+            <h1 className="text-2xl font-bold text-[#0f172a] tracking-tight uppercase">Configurações</h1>
           </div>
         </div>
 
         <UserProfileCard />
 
-        <Card className="p-6 mb-8 bg-zinc-900 border-zinc-800 rounded-none shadow-none">
-          <h2 className="text-lg font-bold mb-2 flex items-center gap-2 text-white uppercase tracking-wide">
-            <CalendarIcon className="h-4 w-4 text-[#ccff00]" />
+        <Card className="p-6 mb-8 bg-white border-[#e5e7eb] rounded-lg shadow-none">
+          <h2 className="text-lg font-bold mb-2 flex items-center gap-2 text-[#0f172a] uppercase tracking-wide">
+            <CalendarIcon className="h-4 w-4 text-[#4f46e5]" />
             Google Calendar
           </h2>
-          <Separator className="my-4 bg-zinc-800" />
+          <Separator className="my-4 bg-[#f1f5f9]" />
 
           <div>
             {googleError && (
@@ -98,25 +98,25 @@ const SettingsPage = () => {
             )}
 
             {calendarConnected ? (
-              <div className="bg-black/40 border border-zinc-800 p-5 rounded-none">
-                <div className="flex items-center gap-2 text-[#ccff00] mb-3 font-medium font-mono text-sm">
+              <div className="bg-[#f8fafc] border border-[#e5e7eb] p-5 rounded-lg">
+                <div className="flex items-center gap-2 text-[#4f46e5] mb-3 font-medium font-mono text-sm">
                   <CalendarIcon size={16} />
                   <span>Google Calendar conectado</span>
                 </div>
-                <p className="text-xs text-zinc-500 mb-4 leading-relaxed font-mono uppercase">
+                <p className="text-xs text-[#556478] mb-4 leading-relaxed font-mono uppercase">
                   STATUS: ONLINE | SYNC: ENABLED
                 </p>
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={handleDisconnectCalendar}
-                  className="rounded-none border-red-900/50 text-red-500 hover:text-red-400 hover:bg-red-950/30 hover:border-red-500/50 transition-all uppercase text-xs font-bold tracking-wider"
+                  className="rounded-lg border-red-200 text-red-600 hover:text-red-600 hover:bg-red-50 hover:border-red-500/50 transition-all uppercase text-xs font-bold tracking-wider"
                 >
                   Desconectar
                 </Button>
-                <div className="mt-4 pt-4 border-t border-zinc-800">
-                  <h4 className="text-xs font-bold mb-3 text-white uppercase tracking-wider">Sincronização Calendar</h4>
-                  <p className="text-xs text-zinc-400 mb-3 font-mono">
+                <div className="mt-4 pt-4 border-t border-[#e5e7eb]">
+                  <h4 className="text-xs font-bold mb-3 text-[#0f172a] uppercase tracking-wider">Sincronização Calendar</h4>
+                  <p className="text-xs text-[#556478] mb-3 font-mono">
                     &gt; Sincronize tarefas locais com Google Calendar.
                   </p>
 
@@ -128,12 +128,12 @@ const SettingsPage = () => {
               </div>
             ) : (
               <div className="space-y-4">
-                <p className="text-sm text-zinc-400 mb-4 leading-relaxed font-mono">
-                  &gt; Conecte o Google Calendar para habilitar sincronização.
+                <p className="text-sm text-[#556478] mb-4 leading-relaxed">
+                  Conecte o Google Calendar para sincronizar suas tarefas.
                 </p>
                 <Button
                   onClick={handleConnectCalendar}
-                  className="w-full bg-[#ccff00] text-black hover:bg-[#b0dd00] rounded-none font-bold uppercase tracking-wider border-none h-12"
+                  className="w-full bg-[#4f46e5] text-white hover:bg-[#4338ca] rounded-lg font-bold uppercase tracking-wider border-none h-12"
                   disabled={isLoading}
                 >
                   <CalendarIcon className="mr-2 h-4 w-4" />
@@ -144,13 +144,13 @@ const SettingsPage = () => {
           </div>
         </Card>
 
-        <Card className="p-6 bg-zinc-900 border-zinc-800 rounded-none shadow-none">
-          <h2 className="text-lg font-bold mb-2 text-white uppercase tracking-wide">Sobre</h2>
-          <Separator className="my-4 bg-zinc-800" />
-          <p className="text-xs font-bold mb-3 text-[#ccff00] font-mono">
-            VERSION 1.3.0 :: BUILD 2024
+        <Card className="p-6 bg-white border-[#e5e7eb] rounded-lg shadow-none">
+          <h2 className="text-lg font-bold mb-2 text-[#0f172a] uppercase tracking-wide">Sobre</h2>
+          <Separator className="my-4 bg-[#f1f5f9]" />
+          <p className="text-xs font-bold mb-3 text-[#4f46e5]">
+            Versão 1.3.0
           </p>
-          <p className="text-sm text-zinc-400 leading-relaxed max-w-prose">
+          <p className="text-sm text-[#556478] leading-relaxed max-w-prose">
             Um sistema de gerenciamento de tarefas tático baseado na Matriz de Eisenhower para priorização de alta eficiência.
           </p>
         </Card>

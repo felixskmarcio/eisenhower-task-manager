@@ -1,0 +1,535 @@
+/* ===========================================================
+   "Clean Operate" — mundo visual claro e minimalista (SaaS)
+   Escopo: Shell (cabeçalho em /dashboard e /login), Login, Dashboard.
+   Fora de escopo: Tags/Configurações/Admin/Produtividade (seguem o
+   visual escuro industrial existente) e a landing pública.
+   =========================================================== */
+
+.op-light {
+  --industrial-bg: #f7f8fa;
+  --industrial-surface: #ffffff;
+  --industrial-border: #e5e7eb;
+  --industrial-text: #0f172a;
+  --industrial-text-muted: #556478;
+  /* título da tarefa na lista: a cor indica urgência (os dourados do tema escuro somem no branco) */
+  --color-high-priority: #b91c1c;
+  --color-medium-priority: #92400e;
+  --color-low-priority: #0f172a;
+  --industrial-accent: #4f46e5;
+
+  --glass-bg: #ffffff;
+  --glass-border: #e5e7eb;
+  --glass-blur: 0px;
+
+  --color-accent: #4f46e5;
+
+  /* paleta de identidade dos quadrantes — reaproveita o sistema de
+     severidade já usado no app (vermelho=urgente+importante,
+     azul=importância, âmbar=urgente/aviso, neutro=baixa prioridade) */
+  --quadrant-fazer: #dc2626;
+  --quadrant-fazer-glow: rgba(220, 38, 38, 0.12);
+  --quadrant-fazer-surface: #fef2f2;
+  --quadrant-fazer-border: rgba(220, 38, 38, 0.22);
+
+  --quadrant-agendar: #2563eb;
+  --quadrant-agendar-glow: rgba(37, 99, 235, 0.12);
+  --quadrant-agendar-surface: #eff6ff;
+  --quadrant-agendar-border: rgba(37, 99, 235, 0.22);
+
+  --quadrant-delegar: #b45309;
+  --quadrant-delegar-glow: rgba(217, 119, 6, 0.12);
+  --quadrant-delegar-surface: #fffbeb;
+  --quadrant-delegar-border: rgba(217, 119, 6, 0.22);
+
+  --quadrant-eliminar: #556478;
+  --quadrant-eliminar-glow: rgba(100, 116, 139, 0.10);
+  --quadrant-eliminar-surface: #f1f5f9;
+  --quadrant-eliminar-border: rgba(100, 116, 139, 0.2);
+
+  font-family: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* tokens shadcn (hsl) — paleta clara consistente */
+  --background: 240 20% 98%;
+  --foreground: 222 47% 11%;
+  --card: 0 0% 100%;
+  --card-foreground: 222 47% 11%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222 47% 11%;
+  --primary: 243 75% 59%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 220 20% 95%;
+  --secondary-foreground: 222 47% 11%;
+  --muted: 220 20% 95%;
+  --muted-foreground: 215 19% 38%;
+  --accent: 240 20% 95%;
+  --accent-foreground: 222 47% 11%;
+  --border: 220 13% 91%;
+  --input: 220 13% 91%;
+  --ring: 243 75% 59%;
+}
+
+.op-light :where(h1, h2, h3, h4, h5, h6, p, span, div, button, a, small, strong, b, label, input, textarea) {
+  font-family: inherit;
+}
+
+/* main.css define `h1..h5 { color: var(--color-light) }` (quase branco, legado)
+   sem escopo — garante texto escuro legível dentro do mundo claro */
+.op-light h1,
+.op-light h2,
+.op-light h3,
+.op-light h4,
+.op-light h5,
+.op-light h6 {
+  color: #0f172a;
+}
+
+.op-light .font-mono,
+.op-light .font-display {
+  font-family: inherit !important;
+  font-style: normal !important;
+}
+
+.op-light .font-mono {
+  font-variant-numeric: tabular-nums;
+}
+
+.op-light .rounded-none,
+.op-light.rounded-none {
+  border-radius: 10px !important;
+}
+
+/* a landing/old scope used an uppercase eyebrow kicker above headings;
+   the new world drops it entirely rather than restyling it */
+.op-light .fib-eyebrow {
+  display: none;
+}
+
+/* ---------- cabeçalho (shell) claro, só nas rotas em escopo ---------- */
+.op-shell-header {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-bottom: 1px solid #e5e7eb !important;
+  font-family: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --primary: 243 75% 59%;
+  --muted-foreground: 215 19% 38%;
+}
+
+.op-shell-header, .op-shell-header :where(span, a, button, div) { font-family: inherit; }
+
+.op-shell-logo {
+  display: inline-flex; align-items: center; gap: 10px; color: #0f172a; font-weight: 600;
+  font-size: 17px; letter-spacing: -0.01em; text-decoration: none;
+}
+
+.op-shell-pill {
+  background: #f1f5f9; border: 1px solid #e5e7eb; color: #475569;
+  display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px;
+  font-size: 11px; font-weight: 500; letter-spacing: 0.04em;
+}
+
+.op-shell-pill i { width: 6px; height: 6px; border-radius: 50%; background: #22c55e; flex: none; }
+
+.op-shell-cta {
+  background: #f1f5f9; color: #0f172a !important; text-decoration: none; font-weight: 500;
+  font-size: 13px; letter-spacing: 0; padding: 0 16px; height: 36px; border-radius: 8px; border: 1px solid #e5e7eb;
+  display: inline-flex; align-items: center; gap: 8px; transition: background 0.15s, border-color 0.15s; cursor: pointer;
+}
+
+.op-shell-cta:hover { background: #e5e7eb; }
+
+.op-shell-cta-primary {
+  background: #4f46e5; color: #ffffff !important; border-color: #4f46e5;
+}
+
+.op-shell-cta-primary:hover { background: #4338ca; border-color: #4338ca; }
+
+.op-shell-nav-active {
+  color: #4f46e5 !important;
+}
+
+/* main.css define `.container, main { background-color: var(--color-primary) }`
+   (navy escuro, legado) sem escopo — neutraliza dentro do shell/área claros */
+.op-shell-header .container,
+main.op-light-main,
+.op-light .container {
+  background-color: transparent !important;
+}
+
+/* ---------- quadrantes: card plano, sem glow/blur/barra lateral ---------- */
+.op-light .quadrant-card {
+  background: #fff;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid var(--industrial-border);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.op-light .quadrant-card::before { display: none; }
+
+.op-light .quadrant-card:hover {
+  transform: none;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+.op-light .quadrant-card.q1 { border-color: var(--quadrant-fazer-border); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+.op-light .quadrant-card.q2 { border-color: var(--quadrant-agendar-border); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+.op-light .quadrant-card.q3 { border-color: var(--quadrant-delegar-border); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+.op-light .quadrant-card.q4 { border-color: var(--quadrant-eliminar-border); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+
+.op-light .quadrant-card.q1:hover,
+.op-light .quadrant-card.q2:hover,
+.op-light .quadrant-card.q3:hover,
+.op-light .quadrant-card.q4:hover {
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.07);
+}
+
+.op-light .quadrant-card.q1 .quadrant-header { background: var(--quadrant-fazer-surface); border-bottom-color: var(--quadrant-fazer-border); }
+.op-light .quadrant-card.q2 .quadrant-header { background: var(--quadrant-agendar-surface); border-bottom-color: var(--quadrant-agendar-border); }
+.op-light .quadrant-card.q3 .quadrant-header { background: var(--quadrant-delegar-surface); border-bottom-color: var(--quadrant-delegar-border); }
+.op-light .quadrant-card.q4 .quadrant-header { background: var(--quadrant-eliminar-surface); border-bottom-color: var(--quadrant-eliminar-border); }
+
+.op-light .quadrant-header-text h2 { color: #0f172a; }
+.op-light .quadrant-header-text p { color: #556478; }
+
+.op-light .quadrant-card.q1 .quadrant-icon { background: #fff; color: var(--quadrant-fazer); }
+.op-light .quadrant-card.q2 .quadrant-icon { background: #fff; color: var(--quadrant-agendar); }
+.op-light .quadrant-card.q3 .quadrant-icon { background: #fff; color: var(--quadrant-delegar); }
+.op-light .quadrant-card.q4 .quadrant-icon { background: #fff; color: var(--quadrant-eliminar); }
+
+.op-light .quadrant-card.q1 .quadrant-badge { background: #fff; color: var(--quadrant-fazer); border-color: var(--quadrant-fazer-border); }
+.op-light .quadrant-card.q2 .quadrant-badge { background: #fff; color: var(--quadrant-agendar); border-color: var(--quadrant-agendar-border); }
+.op-light .quadrant-card.q3 .quadrant-badge { background: #fff; color: var(--quadrant-delegar); border-color: var(--quadrant-delegar-border); }
+.op-light .quadrant-card.q4 .quadrant-badge { background: #fff; color: var(--quadrant-eliminar); border-color: var(--quadrant-eliminar-border); }
+
+/* ponto indicador: estático, sem glow nem pulso (motion contido) */
+.op-light .quadrant-indicator {
+  animation: none !important;
+  box-shadow: none !important;
+}
+
+.op-light .quadrant-content { background: #fbfbfc; }
+.op-light .quadrant-footer { background: #fff; border-top-color: var(--industrial-border); }
+
+.op-light .quadrant-add-btn {
+  border-color: var(--industrial-border);
+  color: #556478;
+  font-family: inherit;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.op-light .quadrant-add-btn:hover {
+  border-color: #cbd5e1;
+  background: #f8fafc;
+}
+
+/* main.css define `.matrix-card { background: var(--color-dark); border: 1px solid var(--color-gray) }`
+   (tema genérico legado) no wrapper externo arrastável do dnd-kit — some como uma moldura
+   escura ao redor do .matrix-task-card branco interno; neutraliza */
+.op-light .matrix-card {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+}
+
+.op-light .matrix-card:hover {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* cards de tarefa: contorno pleno neutro, nunca barra lateral colorida */
+.op-light .matrix-task-card {
+  background: #fff;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid var(--industrial-border) !important;
+  box-shadow: none;
+}
+
+.op-light .matrix-task-card::before { display: none; }
+
+.op-light .matrix-task-card:hover {
+  background: #fff;
+  border-color: #cbd5e1 !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+  transform: none;
+}
+
+.op-light .quadrant-card.q1 .matrix-task-card,
+.op-light .quadrant-card.q2 .matrix-task-card,
+.op-light .quadrant-card.q3 .matrix-task-card,
+.op-light .quadrant-card.q4 .matrix-task-card {
+  border-left: 1px solid var(--industrial-border) !important;
+}
+
+.op-light .quadrant-card.q1 .matrix-task-card:hover,
+.op-light .quadrant-card.q2 .matrix-task-card:hover,
+.op-light .quadrant-card.q3 .matrix-task-card:hover,
+.op-light .quadrant-card.q4 .matrix-task-card:hover {
+  border-left-color: #cbd5e1 !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+}
+
+/* main.css define `.matrix-input { color: white }`, `.matrix-textarea { color: #9ca3af }`,
+   `.matrix-btn-accent { color: black }` e `.matrix-tag-inactive` em tons escuros (legado,
+   sem escopo) — corrige para o mundo claro */
+.op-light .matrix-input,
+.op-light .matrix-textarea {
+  color: var(--industrial-text);
+}
+
+.op-light .matrix-input::placeholder,
+.op-light .matrix-textarea::placeholder {
+  color: var(--industrial-text-muted);
+}
+
+.op-light .matrix-btn-accent {
+  color: #fff;
+}
+
+.op-light .matrix-tag-inactive {
+  color: var(--industrial-text-muted);
+  border-color: var(--industrial-border);
+}
+
+.op-light .matrix-empty-state {
+  background: #fbfbfc;
+  border-color: var(--industrial-border);
+  color: #556478;
+}
+
+.op-light .matrix-divider { border-top-color: var(--industrial-border); }
+
+.op-light .matrix-grip-handle,
+.op-light .matrix-text-muted { color: #556478; }
+
+/* ---------- auth (login/cadastro) — mesmo mundo claro ---------- */
+.op-auth-page {
+  min-height: 100vh;
+  background: #f7f8fa;
+  display: flex;
+  flex-direction: column;
+  font-family: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: #0f172a;
+}
+
+.op-auth-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 28px;
+}
+
+.op-auth-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #0f172a;
+  font-weight: 600;
+  font-size: 17px;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+
+.op-auth-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #556478;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: color 0.15s;
+}
+
+.op-auth-back:hover { color: #0f172a; }
+
+.op-auth-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.op-auth-card {
+  width: 100%;
+  max-width: 400px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.04);
+  padding: 32px;
+}
+
+.op-auth-card h1 {
+  font-size: 22px;
+  font-weight: 600;
+  color: #0f172a;
+  margin: 0 0 4px;
+  letter-spacing: -0.01em;
+}
+
+.op-auth-sub {
+  font-size: 13px;
+  color: #556478;
+  margin: 0 0 20px;
+  line-height: 1.5;
+}
+
+.op-auth-tabs {
+  display: flex;
+  background: #f1f5f9;
+  border-radius: 10px;
+  padding: 4px;
+  gap: 4px;
+  margin-bottom: 20px;
+}
+
+.op-auth-tabs button {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: #556478;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 8px 12px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.op-auth-tabs button.on {
+  background: #fff;
+  color: #0f172a;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.op-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.op-auth-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: #556478;
+}
+
+.op-auth-input {
+  width: 100%;
+  height: 42px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 0 12px;
+  font-size: 14px;
+  color: #0f172a;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.op-auth-input:focus {
+  outline: none;
+  border-color: #4f46e5;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+}
+
+.op-auth-input::placeholder { color: #64748b; }
+
+.op-auth-err { color: #dc2626; font-size: 12px; }
+
+.op-auth-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: #4f46e5;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+}
+
+.op-auth-link:hover { color: #4338ca; }
+
+.op-auth-alert {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fef2f2;
+  border: 1px solid rgba(220, 38, 38, 0.2);
+  color: #dc2626;
+  font-size: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  margin-bottom: 14px;
+}
+
+.op-auth-submit {
+  width: 100%;
+  height: 44px;
+  background: #4f46e5;
+  color: #fff !important;
+  border: 0;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: background 0.15s;
+  margin-top: 4px;
+}
+
+.op-auth-submit:hover { background: #4338ca; }
+.op-auth-submit:disabled { opacity: 0.6; cursor: wait; }
+
+.op-auth-submit-sm { width: auto; height: 38px; padding: 0 18px; margin-top: 0; }
+
+.op-auth-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0 16px;
+  color: #556478;
+  font-size: 12px;
+}
+
+.op-auth-or::before, .op-auth-or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #e5e7eb;
+}
+
+.op-auth-google-wrap { display: flex; justify-content: center; position: relative; }
+.op-auth-google-spin { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); color: #556478; }
+
+.op-auth-ghost { color: #556478; }
+.op-auth-ghost:hover { color: #0f172a; background: #f1f5f9; }
+
+.op-auth-dialog-t { color: #0f172a; }
+.op-auth-dialog-d { color: #556478; }
+
+/* botão primário "industrial" (Admin) no mundo claro */
+.op-light .btn-industrial-primary { color: #fff !important; }
+
+/* botão de fechar dos diálogos no mundo claro */
+.op-light[role="dialog"] > button.absolute { color: #556478; }
+
+.op-light .matrix-text-gray { color: #556478; }
+
+/* Quem pede menos movimento não recebe brilhos pulsando para sempre. Carregadores
+   que giram (animate-spin, .profile-spinner) continuam, porque mostram progresso. */
+@media (prefers-reduced-motion: reduce) {
+  .quadrant-indicator,
+  .animate-pulse,
+  [style*="infinite"],
+  [class*="infinite"]:not(.animate-spin):not(.profile-spinner) {
+    animation: none !important;
+  }
+}

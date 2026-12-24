@@ -1,263 +1,133 @@
-# 📚 Documentação do Task Eagle Eye
+# Documentação do Task Eagle Eye
 
-Bem-vindo à documentação técnica do Task Eagle Eye! Aqui você encontrará informações detalhadas sobre a arquitetura, segurança e funcionamento interno do projeto.
+Documentação técnica do projeto: arquitetura, autenticação, banco de dados, deploy e testes.
 
-## 📋 Índice
+## Índice
 
-### 🏗️ Arquitetura e Design
-- [**Arquitetura do Sistema**](arquitetura.md) - Visão geral da arquitetura em camadas
-- [**Estrutura de Pastas**](#estrutura-de-pastas) - Organização do código
-- [**Fluxo de Dados**](#fluxo-de-dados) - Como os dados fluem pela aplicação
+- [Arquitetura do sistema](arquitetura.md): estrutura real de `src/` e `server/`.
+- [Paleta de cores](paleta-de-cores.md): cores do tema claro.
+- [Política de segurança](../SECURITY.md): como reportar vulnerabilidades e o que a API aplica.
+- [API e banco de dados](../server/README.md): rotas, autenticação, uploads e deploy do servidor.
+- [Como contribuir](../CONTRIBUTING.md)
 
-### 🛡️ Segurança
-- [**Política de Segurança**](SECURITY.md) - Implementações e práticas de segurança
-- [**Autenticação**](#autenticação) - Sistema de autenticação e autorização
-- [**Proteção de Dados**](#proteção-de-dados) - Como protegemos os dados dos usuários
+Nesta página: [Estrutura de pastas](#estrutura-de-pastas) · [Fluxo de dados](#fluxo-de-dados) · [Autenticação](#autenticação) · [Proteção de dados](#proteção-de-dados) · [Google Calendar](#google-calendar) · [Servidor próprio](#servidor-próprio) · [Login com Google](#login-com-google) · [Deploy](#deploy) · [Variáveis de ambiente](#variáveis-de-ambiente) · [Testes](#testes)
 
-### 🔌 APIs e Integrações
-- [**Google Calendar API**](#google-calendar-api) - Integração com Google Calendar
-- [**Notion API**](#notion-api) - Importação de tarefas do Notion
-- [**Servidor próprio**](#servidor-próprio) - API e banco de dados (pasta `server/`)
-- [**Login com Google**](#login-com-google) - OAuth sem Firebase
-
-### 🚀 Deploy e Infraestrutura
-- [**Guia de Deploy**](#guia-de-deploy) - Como fazer deploy da aplicação
-- [**Variáveis de Ambiente**](#variáveis-de-ambiente) - Configurações necessárias
-- [**Docker**](#docker) - Containerização da aplicação
-
-### 🧪 Testes e Qualidade
-- [**Estratégia de Testes**](#estratégia-de-testes) - Como testamos a aplicação
-- [**Linting e Formatação**](#linting-e-formatação) - Padrões de código
-- [**Performance**](#performance) - Otimizações implementadas
-
-## 🏗️ Estrutura de Pastas
+## Estrutura de pastas
 
 ```
-src/
-├── components/          # Componentes React reutilizáveis
-│   ├── ui/             # Componentes base (shadcn/ui)
-│   ├── forms/          # Formulários específicos
-│   └── layout/         # Componentes de layout
-├── pages/              # Páginas da aplicação
-├── hooks/              # Custom hooks React
-├── services/           # Serviços e APIs
-│   ├── apiAuth.ts      # Sessão (login/registro/refresh) contra o servidor próprio
-│   ├── googleIdentity.ts # Login e acesso ao Calendar via Google Identity Services
-│   └── database.ts    # CRUD de tarefas (via servidor próprio)
-├── utils/              # Utilitários e helpers
-├── types/              # Definições TypeScript
-└── styles/             # Estilos globais
+src/                    # Front-end (React + Vite)
+├── components/         # Componentes (ui/ = shadcn, landing/, providers/)
+├── contexts/           # AuthContext, TagContext, LoadingContext
+├── hooks/              # Hooks (use-online, use-toast, use-mobile)
+├── lib/                # Utilitários pequenos (logError, tagColor, utils)
+├── pages/              # Páginas (Landing, AuthPage, Index, Admin, Settings, ...)
+├── services/           # Acesso à API e ao Google (apiClient, apiAuth, taskApi, ...)
+├── styles/             # CSS global e do tema claro (op-light.css)
+├── types/              # Tipos TypeScript
+└── utils/              # Funções auxiliares (datas, classes CSS)
 
 server/                 # API própria (Node + Express + PostgreSQL)
-├── src/                # Rotas, auth, schemas, uploads
+├── src/                # app, rotas, repositórios, auth, config, uploads
 ├── migrations/         # Migrações SQL versionadas
-└── README.md           # Documentação das fases de migração e do servidor
+├── scripts/            # dev-pglite.ts (API de desenvolvimento em memória)
+├── test/               # Testes (Vitest)
+└── deploy/             # Modelo de nginx para a API
 
-docs/
-├── README.md           # Este arquivo
-├── arquitetura.md      # Documentação da arquitetura
-├── SECURITY.md         # Documentação de segurança
-└── api/               # Documentação das APIs
+deploy/vps/             # Stack do VPS (Postgres + API + front, via Docker Compose)
+docs/                   # Esta documentação
 ```
 
-## 🔄 Fluxo de Dados
+## Fluxo de dados
 
-### 1. Autenticação
 ```
-Usuário → servidor próprio (e-mail/senha OU Google OAuth) → JWT (access + refresh)
-```
-
-### 2. Gerenciamento de Tarefas
-```
-Interface → React State → API própria (server/) → PostgreSQL
-                ↓
-        Google Calendar (sync)
+Interface (React) → src/services → API (server/) → PostgreSQL
+                         ↓
+                  Google Calendar (direto do navegador)
 ```
 
-### 3. Importação do Notion
-```
-Notion API → Parser → Validação → API própria → PostgreSQL
-```
+O front-end nunca fala direto com o banco: tudo passa pela API.
 
-## 🔐 Autenticação
+## Autenticação
 
-### Provedores Suportados
-- **Email/Senha** - login próprio, com JWT (access token curto + refresh token rotativo)
-- **Google** - OAuth 2.0 via Google Identity Services (sem Firebase)
+Provedores: **e-mail e senha** (login próprio) e **Google** (OAuth 2.0 via Google Identity Services).
 
-### Fluxo de Autenticação
-1. **E-mail/senha**: o front manda e-mail+senha para `POST /api/auth/login`; o servidor confere o hash (scrypt) e devolve `accessToken`+`refreshToken`.
-2. **Google**: o front pede um `id_token` ao Google (Google Identity Services) e manda para `POST /api/auth/google`; o servidor verifica a assinatura do token, acha ou cria o perfil, e devolve a mesma sessão JWT.
-3. O `accessToken` vai em `Authorization: Bearer` em toda chamada à API; quando expira, o front usa o `refreshToken` em `POST /api/auth/refresh` para renovar (rotação: cada refresh token vale uma vez).
+1. **E-mail e senha**: o front envia para `POST /api/auth/login`; o servidor confere o hash (scrypt) e devolve `accessToken` (15 min) e `refreshToken` (30 dias).
+2. **Google**: o front pede um `id_token` ao Google e envia para `POST /api/auth/google`; o servidor verifica a assinatura, acha ou cria o perfil e devolve a mesma sessão.
+3. O `accessToken` vai em `Authorization: Bearer` em toda chamada. Quando expira, o front usa o `refreshToken` em `POST /api/auth/refresh`. Cada refresh token vale uma vez só.
+4. **Esqueci a senha**: não há envio de e-mail (o servidor não tem SMTP). A tela orienta a pedir a um administrador para redefinir a senha.
 
-## 🛡️ Proteção de Dados
+A sessão fica no `localStorage` do navegador (chave `api_session`). É um compromisso conhecido: qualquer script da página consegue lê-la.
 
-### Sanitização
-- **DOMPurify** - Sanitização de HTML
-- **Zod** - Validação de schemas (front-end e servidor)
-- **Rate Limiting** - Proteção contra abuso (por IP no login, por usuário nas escritas)
+## Proteção de dados
 
-### Criptografia
-- **HTTPS** obrigatório em produção
-- **Tokens JWT** para sessões (access curto + refresh rotativo, revogado por hash no banco)
-- **Senhas com scrypt** (`server/src/passwords.ts`)
-- **Autorização na aplicação**: o servidor identifica o usuário pelo token e filtra tudo por `user_id` nas queries; sem row-level security do banco (isso é Postgres próprio, não Supabase)
+O que existe no código hoje:
 
-## 🔌 Google Calendar API
+- **Validação** com Zod no servidor (`server/src/schemas.ts`); campos desconhecidos são recusados.
+- **Consultas parametrizadas** no PostgreSQL.
+- **Senhas** com scrypt (`server/src/passwords.ts`).
+- **Limite de requisições** por IP (login e cadastro) e por usuário (escritas).
+- **Cabeçalhos de segurança** com `helmet` e CORS por lista de origens.
+- **Isolamento por usuário** na aplicação: o servidor identifica o usuário pelo token e filtra tudo por `user_id`. Não há row-level security no banco.
+- **Auditoria** no servidor (`audit_logs`): ações de administração e tentativas de acesso a dados de outro usuário.
+- **HTTPS** deve ser feito pelo proxy na frente da API (nginx ou Traefik).
 
-### Configuração
-1. Criar projeto no Google Cloud Console
-2. Ativar Google Calendar API
-3. Configurar OAuth 2.0
-4. Adicionar domínios autorizados
+O que **não** existe: proteção CSRF dedicada (a API usa token em cabeçalho, não cookie de sessão) e criptografia de dados das tarefas no banco (só as senhas têm hash).
 
-### Funcionalidades
-- **Sincronização bidirecional** de tarefas
-- **Criação automática** de eventos
-- **Atualização em tempo real**
-- **Resolução de conflitos**
+## Google Calendar
 
-## 📝 Notion API
+1. Crie um projeto no Google Cloud Console e ative a Google Calendar API.
+2. Crie um Client ID OAuth para "Web application" e cadastre os domínios autorizados.
+3. Use o mesmo Client ID em `VITE_GOOGLE_CLIENT_ID` (front) e `GOOGLE_CLIENT_ID` (servidor).
 
-### Configuração
-1. Criar integração no Notion
-2. Obter token de acesso
-3. Compartilhar páginas com a integração
+O token de acesso ao Calendar é pedido e guardado só no navegador (`src/services/googleIdentity.ts`); o servidor nunca o vê.
 
-### Funcionalidades
-- **Importação de páginas** como tarefas
-- **Mapeamento de propriedades**
-- **Preservação de formatação**
-- **Importação em lote**
+## Servidor próprio
 
-## 🗄️ Servidor próprio
+As tabelas vivem em `server/migrations/*.sql`, aplicadas em ordem por `npm --prefix server run migrate` (ou na subida, com `MIGRATE_ON_START=true`). Cada arquivo roda uma vez, numa transação. Veja o schema completo em `server/migrations/001_init.sql`.
 
-### Configuração do Banco
-As tabelas vivem em `server/migrations/*.sql`, aplicadas em ordem por `npm --prefix server run migrate`. Trecho simplificado de `tasks` (ver `server/migrations/001_init.sql` para o schema completo):
-```sql
-CREATE TABLE tasks (
-  id           uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id      text        NOT NULL,
-  title        text        NOT NULL,
-  urgency      smallint,
-  importance   smallint,
-  quadrant     smallint,
-  completed    boolean     NOT NULL DEFAULT false,
-  created_at   timestamptz NOT NULL DEFAULT now()
-);
-```
+- O PostgreSQL é acessado só pela API.
+- As fotos de perfil são reprocessadas e salvas em disco (`UPLOADS_DIR`), não no banco.
+- Detalhes das rotas: [`server/README.md`](../server/README.md).
 
-### Funcionalidades
-- **PostgreSQL** como banco principal, acessado só pela API (`server/`) — o front-end nunca conecta direto no banco
-- **Isolamento por usuário** aplicado em cada query da API (filtra por `user_id` do token), não por row-level security do Postgres
-- **Migrações versionadas** (`server/migrations/`, cada arquivo roda uma vez, numa transação)
-- **Fotos de perfil** reprocessadas e salvas em disco (`server/src/uploads.ts`), não no banco
+## Login com Google
 
-## 🔑 Login com Google
+Sem Firebase. O front usa o Google Identity Services (`src/services/googleIdentity.ts`) em dois fluxos independentes:
 
-Sem Firebase: o front-end usa a biblioteca **Google Identity Services** (`src/services/googleIdentity.ts`) direto do Google, em dois fluxos independentes:
-- **Login** (`signInWithGooglePrompt`): pede um `id_token`, que vai para `POST /api/auth/google` no servidor próprio, que verifica a assinatura (`server/src/google.ts`, via `google-auth-library`) e abre uma sessão JWT igual à do login por senha.
-- **Google Calendar** (`requestCalendarAccessToken`): pede um `access_token` OAuth com escopo de Calendar, usado direto no navegador contra a API do Google — o servidor nunca vê esse token.
+- **Login**: pede um `id_token`, enviado a `POST /api/auth/google` (verificação em `server/src/google.ts`).
+- **Google Calendar**: pede um `access_token` com escopo de Calendar, usado direto no navegador.
 
-## 🚀 Guia de Deploy
+## Deploy
 
-### Vercel (Recomendado)
-1. Conectar repositório GitHub
-2. Configurar variáveis de ambiente
-3. Deploy automático a cada push
+A publicação é feita em um VPS com Docker Compose:
 
-### Netlify
-1. Conectar repositório
-2. Configurar build command: `npm run build`
-3. Configurar publish directory: `dist`
+- `deploy/vps/docker-compose.yml`: Postgres, API e front. Só o front publica porta (127.0.0.1:3010); o HTTPS fica por conta do proxy do servidor (Traefik).
+- `server/Dockerfile`: imagem da API.
+- `server/docker-compose.yml`: alternativa só com Postgres e API (API em 127.0.0.1:3001, atrás do nginx de `server/deploy/nginx-api.conf`).
 
-### Docker
-```bash
-# Build
-docker build -t task-eagle-eye .
+O `docker-compose.yml` da raiz sobe apenas o Postgres local, para desenvolvimento.
 
-# Run
-docker run -p 3000:80 task-eagle-eye
-```
+## Variáveis de ambiente
 
-## 🔧 Variáveis de Ambiente
+Front-end (`.env`, modelo em `.env.example`):
 
-### Obrigatórias
 ```env
-# Servidor próprio (pasta server/)
-VITE_API_URL=
+VITE_API_URL=              # obrigatória: endereço da API
+VITE_GOOGLE_CLIENT_ID=     # opcional: login com Google e Calendar
 ```
 
-### Opcionais
-```env
-# Login com Google e Google Calendar (mesmo Client ID das duas coisas)
-VITE_GOOGLE_CLIENT_ID=
+Servidor: veja `server/.env.example` (`DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGINS`, `GOOGLE_CLIENT_ID`, `ALLOW_REGISTRATION`, `UPLOADS_DIR`, etc.).
 
-# Notion
-VITE_NOTION_CLIENT_ID=
-VITE_NOTION_CLIENT_SECRET=
-```
+## Testes
 
-Veja `server/.env.example` para as variáveis do lado do servidor (`DATABASE_URL`, `JWT_SECRET`, `GOOGLE_CLIENT_ID`, etc.).
+- **API**: `cd server && npm test` (Vitest contra um Postgres em memória, PGlite), em `server/test/`.
+- **Interface**: sem testes automatizados no momento; a suíte Playwright antiga está em `_archive/testes/`.
+- **CI**: `.github/workflows/ci.yml` roda o build do front-end e os testes do servidor.
+- **Qualidade**: `npm run lint` (ESLint) e `npx tsc --noEmit -p tsconfig.app.json`. Não há Prettier configurado.
 
-## 🧪 Estratégia de Testes
+## Contribuindo para a documentação
 
-### Tipos de Teste
-- **Unit Tests** - Jest + React Testing Library
-- **Integration Tests** - Cypress
-- **E2E Tests** - Playwright
-- **Visual Tests** - Chromatic (Storybook)
+Edite os arquivos Markdown, mantenha os links atualizados e abra um pull request. Veja o [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 
-### Cobertura
-- **Componentes** - 90%+
-- **Hooks** - 95%+
-- **Utilities** - 100%
-- **Services** - 85%+
+Dúvidas: [issues do projeto](https://github.com/felixskmarcio/eisenhower-task-manager/issues).
 
-## 📊 Performance
-
-### Otimizações
-- **Code Splitting** - Lazy loading de rotas
-- **Tree Shaking** - Remoção de código não usado
-- **Bundle Analysis** - Análise de tamanho
-- **Image Optimization** - Compressão automática
-- **Caching** - Service Worker + Cache API
-
-### Métricas
-- **First Contentful Paint** < 1.5s
-- **Largest Contentful Paint** < 2.5s
-- **Cumulative Layout Shift** < 0.1
-- **First Input Delay** < 100ms
-
-## 🤝 Contribuindo para a Documentação
-
-Para contribuir com a documentação:
-
-1. **Fork** o repositório
-2. **Crie** uma branch: `git checkout -b docs/nova-documentacao`
-3. **Edite** os arquivos Markdown
-4. **Commit**: `git commit -m 'docs: Add nova documentação'`
-5. **Push**: `git push origin docs/nova-documentacao`
-6. **Abra** um Pull Request
-
-### Padrões de Documentação
-- Use **Markdown** para formatação
-- Inclua **exemplos de código** quando relevante
-- Mantenha **links atualizados**
-- Use **emojis** para melhor legibilidade
-- Siga a **estrutura existente**
-
----
-
-## 📞 Suporte
-
-Para dúvidas sobre a documentação:
-- **Issues**: [GitHub Issues](https://github.com/SEU_USERNAME/eisenhower-task-manager/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/SEU_USERNAME/eisenhower-task-manager/discussions)
-
----
-
-<div align="center">
-  <p><strong>Documentação mantida pela comunidade</strong> 📚</p>
-  <p>Última atualização: Dezembro 2026</p>
-</div>
+*Última atualização: dezembro de 2026.*

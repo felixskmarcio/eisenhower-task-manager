@@ -6,7 +6,7 @@ import { ah, HttpError, notFound } from '../errors.js';
 import { hashPassword } from '../passwords.js';
 import { audit } from '../repositories/audit.js';
 import { adminUpdateProfile, getProfile, listProfiles } from '../repositories/profiles.js';
-import { adminCreateUserSchema, adminListQuerySchema, adminUpdateUserSchema, userIdParam } from '../schemas.js';
+import { adminCreateUserSchema, adminListQuerySchema, adminResetPasswordSchema, adminUpdateUserSchema, userIdParam } from '../schemas.js';
 
 /** Montado atrás de requireAuth + requireAdmin. */
 export function adminRouter(db: Db): Router {
@@ -67,6 +67,25 @@ export function adminRouter(db: Db): Router {
       if (!after) throw notFound('Usuário');
       await audit(db, req, { userId: adminId, action: 'UPDATE', table: 'profiles', recordId: targetId, oldData: { ...before, foto_url: undefined }, newData: { ...after, foto_url: undefined } });
       res.json(after);
+    }),
+  );
+
+  // Redefine a senha de quem esqueceu (não há recuperação por e-mail). Encerra as sessões
+  // ativas da pessoa, para que a senha antiga deixe de valer em qualquer aparelho.
+  r.post(
+    '/users/:id/password',
+    ah(async (req, res) => {
+      const adminId = userIdOf(req);
+      const targetId = userIdParam.parse(req.params.id);
+      const { password } = adminResetPasswordSchema.parse(req.body);
+      const target = await getProfile(db, targetId);
+      if (!target) throw notFound('Usuário');
+      const hash = await hashPassword(password);
+      const done = await db.query('UPDATE credentials SET password_hash = $1 WHERE user_id = $2', [hash, targetId]);
+      if (!done.rowCount) throw notFound('Credencial do usuário');
+      await db.query('DELETE FROM refresh_tokens WHERE user_id = $1', [targetId]);
+      await audit(db, req, { userId: adminId, action: 'UPDATE', table: 'credentials', recordId: targetId });
+      res.status(204).end();
     }),
   );
 

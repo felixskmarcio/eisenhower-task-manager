@@ -129,8 +129,8 @@ const UserProfileCard = () => {
             setPwdError('Informe a senha atual.');
             return;
         }
-        if (newPwd.length < 6) {
-            setPwdError('A nova senha deve ter pelo menos 6 caracteres.');
+        if (newPwd.length < 8) {
+            setPwdError('A nova senha deve ter pelo menos 8 caracteres.');
             return;
         }
         if (newPwd !== confirmPwd) {
@@ -164,21 +164,17 @@ const UserProfileCard = () => {
     const userEmail = profile?.email || '';
 
     return (
-        <Card className="p-6 mb-8 bg-zinc-900 border-zinc-800 rounded-none shadow-none">
-            <h2 className="text-lg font-bold mb-2 flex items-center gap-2 text-white uppercase tracking-wide">
-                <User className="h-4 w-4 text-[#ccff00]" />
+        <Card className="p-6 mb-8 bg-white border-[#e5e7eb] rounded-lg shadow-none">
+            <h2 className="text-lg font-bold mb-2 flex items-center gap-2 text-[#0f172a] uppercase tracking-wide">
+                <User className="h-4 w-4 text-[#4f46e5]" />
                 Meu Perfil
             </h2>
-            <Separator className="my-4 bg-zinc-800" />
+            <Separator className="my-4 bg-[#f1f5f9]" />
 
             {/* Avatar + Info básica */}
             <div className="flex items-start gap-5 mb-6">
                 {/* Avatar com upload */}
-                <div
-                    className="profile-avatar-wrapper"
-                    onClick={() => fileInputRef.current?.click()}
-                    title="Clique para alterar a foto"
-                >
+                <div className="profile-avatar-wrapper">
                     {fotoUrl ? (
                         <>
                             <img
@@ -200,17 +196,24 @@ const UserProfileCard = () => {
                         </>
                     ) : (
                         <div className="profile-avatar-placeholder">
-                            <User className="h-8 w-8 text-zinc-600" />
+                            <User className="h-8 w-8 text-[#556478]" />
                         </div>
                     )}
 
-                    <div className="profile-avatar-overlay">
+                    <button
+                        type="button"
+                        className="profile-avatar-overlay"
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={savingPhoto}
+                        aria-label={savingPhoto ? 'Enviando foto' : 'Alterar foto do perfil'}
+                        title="Alterar a foto"
+                    >
                         {savingPhoto ? (
                             <span className="profile-spinner" />
                         ) : (
-                            <Camera className="h-5 w-5 text-[#ccff00]" />
+                            <Camera className="h-5 w-5 text-white" aria-hidden="true" />
                         )}
-                    </div>
+                    </button>
 
                     <input
                         ref={fileInputRef}
@@ -224,21 +227,18 @@ const UserProfileCard = () => {
 
                 {/* Email e status */}
                 <div className="flex-1 min-w-0">
-                    <p className="text-xs text-[#ccff00] font-mono tracking-widest uppercase mb-1">
-                        USUÁRIO ATIVO
-                    </p>
-                    <p className="text-sm text-zinc-400 font-mono truncate" title={userEmail}>
+                    <p className="text-sm text-[#0f172a] font-medium truncate" title={userEmail}>
                         {userEmail || 'Email não disponível'}
                     </p>
-                    <p className="text-[10px] text-zinc-600 font-mono mt-1 uppercase">
-                        CLIQUE NA FOTO PARA ALTERAR
+                    <p className="text-xs text-[#556478] mt-1">
+                        Clique na foto para alterar
                     </p>
                 </div>
             </div>
 
             {/* Seção: Nome */}
             <div className="profile-section-divider">
-                <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider">
+                <span className="text-xs font-bold text-[#556478] uppercase tracking-wider">
                     Nome de Exibição
                 </span>
             </div>
@@ -252,6 +252,7 @@ const UserProfileCard = () => {
                     className="profile-input flex-1"
                     maxLength={100}
                     id="profile-name-input"
+                    aria-label="Nome de exibição"
                     onKeyDown={(e) => {
                         if (e.key === 'Enter') handleSaveName();
                     }}
@@ -259,7 +260,7 @@ const UserProfileCard = () => {
                 <Button
                     onClick={handleSaveName}
                     disabled={savingName || !nome.trim()}
-                    className="rounded-none bg-[#ccff00] text-black hover:bg-[#b0dd00] font-bold uppercase tracking-wider border-none text-xs px-4 h-[42px]"
+                    className="rounded-lg bg-[#4f46e5] text-white hover:bg-[#4338ca] font-bold uppercase tracking-wider border-none text-xs px-4 h-[42px]"
                     id="profile-save-name-btn"
                 >
                     {savingName ? (
@@ -279,7 +280,7 @@ const UserProfileCard = () => {
             {canChangePassword && (
                 <>
                     <div className="profile-section-divider">
-                        <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider">
+                        <span className="text-xs font-bold text-[#556478] uppercase tracking-wider">
                             Segurança
                         </span>
                     </div>
@@ -288,7 +289,7 @@ const UserProfileCard = () => {
                         <Button
                             variant="outline"
                             onClick={() => setShowPasswordSection(true)}
-                            className="rounded-none border-zinc-700 text-zinc-400 hover:text-[#ccff00] hover:border-[#ccff00]/30 hover:bg-[#ccff00]/5 uppercase text-xs font-bold tracking-wider w-full h-10"
+                            className="rounded-lg border-[#e5e7eb] text-[#556478] hover:text-[#4f46e5] hover:border-[#4f46e5]/30 hover:bg-[#4f46e5]/5 uppercase text-xs font-bold tracking-wider w-full h-10"
                             id="profile-show-password-btn"
                         >
                             <Key className="h-3.5 w-3.5 mr-2" />
@@ -357,7 +358,7 @@ const UserProfileCard = () => {
                                 <Button
                                     onClick={handleChangePassword}
                                     disabled={savingPwd}
-                                    className="rounded-none bg-[#ccff00] text-black hover:bg-[#b0dd00] font-bold uppercase tracking-wider border-none text-xs px-6 h-10 flex-1"
+                                    className="rounded-lg bg-[#4f46e5] text-white hover:bg-[#4338ca] font-bold uppercase tracking-wider border-none text-xs px-6 h-10 flex-1"
                                     id="profile-change-password-btn"
                                 >
                                     {savingPwd ? (
@@ -381,7 +382,7 @@ const UserProfileCard = () => {
                                         setConfirmPwd('');
                                         setPwdError('');
                                     }}
-                                    className="rounded-none border-zinc-700 text-zinc-500 hover:text-zinc-300 uppercase text-xs tracking-wider"
+                                    className="rounded-lg border-[#e5e7eb] text-[#556478] hover:text-[#0f172a] uppercase text-xs tracking-wider"
                                     id="profile-cancel-password-btn"
                                 >
                                     Cancelar

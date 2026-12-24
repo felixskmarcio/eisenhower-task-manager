@@ -11,7 +11,7 @@ interface LoadingScreenProps {
 
 const LoadingScreen: React.FC<LoadingScreenProps> = ({ 
   onLoadingComplete,
-  minLoadingTime = 1800 // padrão de 1.8 segundos
+  minLoadingTime = 900 // padrão de 0,9 segundo
 }) => {
   const [isVisible, setIsVisible] = useState(true);
   const [tip, setTip] = useState('');
@@ -53,7 +53,7 @@ const LoadingScreen: React.FC<LoadingScreenProps> = ({
         setIsVisible(false);
         if (onLoadingComplete) onLoadingComplete();
       }
-    }, 600); // Damos um pequeno tempo para que o componente seja montado e renderizado
+    }, 100); // Damos um pequeno tempo para que o componente seja montado e renderizado
 
     return () => clearTimeout(timer);
   }, [onLoadingComplete, minLoadingTime]);

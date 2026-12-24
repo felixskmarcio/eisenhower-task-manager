@@ -9,7 +9,7 @@ import { verifyGoogleIdToken } from '../google.js';
 import { dummyHash, hashPassword, needsRehash, verifyPassword } from '../passwords.js';
 import { audit } from '../repositories/audit.js';
 
-export type AuthConfig = Pick<Config, 'JWT_SECRET' | 'JWT_ISSUER' | 'JWT_AUDIENCE' | 'GOOGLE_CLIENT_ID'> & { ALLOW_REGISTRATION?: boolean };
+export type AuthConfig = Pick<Config, 'JWT_SECRET' | 'JWT_ISSUER' | 'JWT_AUDIENCE' | 'GOOGLE_CLIENT_ID'> & Partial<Pick<Config, 'ALLOW_REGISTRATION'>>;
 
 const ACCESS_TTL_S = 15 * 60;
 const REFRESH_TTL_DAYS = 30;

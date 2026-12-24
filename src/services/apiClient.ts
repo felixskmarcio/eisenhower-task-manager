@@ -36,8 +36,15 @@ export const setApiTokenProvider = (provider: TokenProvider): void => {
   tokenProvider = provider;
 };
 
+/** Avisa o app para conferir a sessão (o AuthContext decide se volta ao login). */
+export const UNAUTHORIZED_EVENT = 'api:unauthorized';
+const notifyUnauthorized = (): void => {
+  window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+};
+
 export async function apiRequest<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<T> {
   const token = await tokenProvider();
+  if (!token) notifyUnauthorized();
   if (!token) throw new ApiError(401, 'unauthenticated', 'Sessão da API ausente. Faça login novamente.');
 
   const controller = new AbortController();
@@ -70,6 +77,7 @@ export async function apiRequest<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | '
   }
 
   if (!res.ok) {
+    if (res.status === 401) notifyUnauthorized();
     const d = (data ?? {}) as { error?: string; message?: string };
     throw new ApiError(res.status, d.error ?? 'error', d.message ?? `Erro ${res.status} do servidor`);
   }
@@ -82,6 +90,7 @@ export async function apiRequest<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | '
  */
 export async function apiUpload<T>(path: string, formData: FormData): Promise<T> {
   const token = await tokenProvider();
+  if (!token) notifyUnauthorized();
   if (!token) throw new ApiError(401, 'unauthenticated', 'Sessão da API ausente. Faça login novamente.');
 
   const controller = new AbortController();
@@ -108,6 +117,7 @@ export async function apiUpload<T>(path: string, formData: FormData): Promise<T>
   }
 
   if (!res.ok) {
+    if (res.status === 401) notifyUnauthorized();
     const d = (data ?? {}) as { error?: string; message?: string };
     throw new ApiError(res.status, d.error ?? 'error', d.message ?? `Erro ${res.status} do servidor`);
   }

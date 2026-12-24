@@ -43,7 +43,6 @@ export const logAudit = async (entry: Omit<AuditLogEntry, 'id' | 'timestamp' | '
     user_agent: typeof navigator !== 'undefined' ? navigator.userAgent : 'server',
   };
 
-  console.log(`[AUDIT] ${timestamp} | ${entry.action} | ${entry.table_name} | User: ${entry.user_id} | Record: ${entry.record_id || 'N/A'}`);
   
   const logs = getStoredLogs();
   logs.push(logEntry);

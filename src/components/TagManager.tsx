@@ -1,3 +1,4 @@
+import { onTag } from '@/lib/tagColor';
 import React, { useState, useMemo } from 'react';
 import { useTags } from '@/contexts/TagContext';
 import { Badge } from '@/components/ui/badge';
@@ -29,34 +30,24 @@ const TYPE_CONFIG: Record<TagType, { label: string; labelSingular: string; icon:
     label: 'Projetos',
     labelSingular: 'Projeto',
     icon: '📁',
-    accentColor: '#ccff00',
-    bgGlow: 'rgba(204, 255, 0, 0.04)',
+    accentColor: '#4f46e5',
+    bgGlow: 'rgba(79, 70, 229, 0.05)',
   },
   context: {
     label: 'Contextos',
     labelSingular: 'Contexto',
     icon: '📍',
-    accentColor: '#22d3ee',
-    bgGlow: 'rgba(34, 211, 238, 0.04)',
+    accentColor: '#0e7490',
+    bgGlow: 'rgba(14, 116, 144, 0.05)',
   },
   lifearea: {
     label: 'Áreas de Vida',
     labelSingular: 'Área de Vida',
     icon: '🎯',
-    accentColor: '#fbbf24',
-    bgGlow: 'rgba(251, 191, 36, 0.04)',
+    accentColor: '#92400e',
+    bgGlow: 'rgba(180, 83, 9, 0.05)',
   },
 };
-
-// Função para calcular cor de contraste
-function getContrastColor(hexColor: string): string {
-  const color = hexColor.charAt(0) === '#' ? hexColor.substring(1) : hexColor;
-  const r = parseInt(color.substr(0, 2), 16);
-  const g = parseInt(color.substr(2, 2), 16);
-  const b = parseInt(color.substr(4, 2), 16);
-  const yiq = ((r * 299) + (g * 587) + (b * 114)) / 1000;
-  return yiq >= 150 ? '#000' : '#fff';
-}
 
 // Variantes de animação
 const containerVariants = {
@@ -93,7 +84,7 @@ const TagManager: React.FC = () => {
   // Estado de adição — por seção
   const [addingInType, setAddingInType] = useState<TagType | null>(null);
   const [newTagName, setNewTagName] = useState('');
-  const [newTagColor, setNewTagColor] = useState('#ccff00');
+  const [newTagColor, setNewTagColor] = useState('#6366F1');
 
   // Estado de edição
   const [editingTagId, setEditingTagId] = useState<string | null>(null);
@@ -180,35 +171,37 @@ const TagManager: React.FC = () => {
           transition={{ type: 'spring', stiffness: 400, damping: 20 }}
           className="absolute left-4 top-1/2 -translate-y-1/2"
         >
-          <Search className={`w-4 h-4 transition-colors duration-300 ${isSearchFocused ? 'text-[#ccff00]' : 'text-zinc-500'}`} />
+          <Search className={`w-4 h-4 transition-colors duration-300 ${isSearchFocused ? 'text-[#4f46e5]' : 'text-[#556478]'}`} />
         </motion.div>
         <input
           type="text"
+          aria-label="Buscar tags"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           onFocus={() => setIsSearchFocused(true)}
           onBlur={() => setIsSearchFocused(false)}
           placeholder="Buscar tags em todas as categorias..."
-          className="w-full border text-zinc-200 pl-11 pr-4 py-3 font-mono text-sm focus:outline-none placeholder:text-zinc-600 transition-all duration-300"
+          className="w-full border text-[#0f172a] pl-11 pr-4 py-3 font-mono text-sm focus:outline-none placeholder:text-[#64748b] transition-all duration-300"
           style={{
-            backgroundColor: 'rgba(20, 20, 24, 0.8)',
+            backgroundColor: '#ffffff',
             backdropFilter: 'blur(12px)',
-            borderColor: isSearchFocused ? 'rgba(204, 255, 0, 0.3)' : 'rgba(63, 63, 70, 0.5)',
-            boxShadow: isSearchFocused ? '0 0 20px rgba(204, 255, 0, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.03)' : 'inset 0 1px 0 rgba(255, 255, 255, 0.02)',
+            borderColor: isSearchFocused ? 'rgba(79, 70, 229, 0.3)' : '#e5e7eb',
+            boxShadow: isSearchFocused ? '0 0 20px rgba(79, 70, 229, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.03)' : 'inset 0 1px 0 rgba(255, 255, 255, 0.02)',
           }}
         />
         {/* Underline animada */}
         <motion.div
           className="absolute bottom-0 left-0 h-[2px]"
-          style={{ backgroundColor: '#ccff00' }}
+          style={{ backgroundColor: '#4f46e5' }}
           initial={{ width: '0%' }}
           animate={{ width: isSearchFocused ? '100%' : '0%' }}
           transition={{ duration: 0.4, ease: 'easeInOut' }}
         />
         {searchQuery && (
           <button
+            aria-label="Limpar busca"
             onClick={() => setSearchQuery('')}
-            className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-zinc-500 hover:text-white transition-colors"
+            className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-[#556478] hover:text-[#0f172a] transition-colors"
           >
             <X size={14} />
           </button>
@@ -231,9 +224,9 @@ const TagManager: React.FC = () => {
             transition={{ delay: sectionIdx * 0.1, duration: 0.4, ease: 'easeOut' }}
             className="border relative overflow-hidden group/section"
             style={{
-              backgroundColor: 'rgba(20, 20, 24, 0.5)',
+              backgroundColor: '#ffffff',
               backdropFilter: 'blur(8px)',
-              borderColor: 'rgba(63, 63, 70, 0.4)',
+              borderColor: '#e5e7eb',
             }}
           >
             {/* Barra lateral colorida com gradiente */}
@@ -255,20 +248,20 @@ const TagManager: React.FC = () => {
               className="px-5 py-4 flex justify-between items-center border-b transition-colors duration-300"
               style={{
                 background: `linear-gradient(135deg, ${config.bgGlow} 0%, transparent 60%)`,
-                borderColor: 'rgba(63, 63, 70, 0.3)',
+                borderColor: '#e5e7eb',
               }}
             >
               <div className="flex items-center gap-3">
                 <span className="text-lg" style={{ filter: `drop-shadow(0 0 6px ${config.accentColor}40)` }}>{config.icon}</span>
                 <h2
                   className="text-sm font-mono uppercase tracking-wider font-semibold"
-                  style={{ color: config.accentColor, textShadow: `0 0 10px ${config.accentColor}30` }}
+                  style={{ color: config.accentColor }}
                 >
                   {config.label}
                 </h2>
                 <Badge
                   variant="outline"
-                  className="text-[10px] rounded-none font-mono font-bold"
+                  className="text-[10px] rounded-lg font-mono font-bold"
                   style={{
                     borderColor: `${config.accentColor}30`,
                     backgroundColor: `${config.accentColor}10`,
@@ -278,7 +271,7 @@ const TagManager: React.FC = () => {
                   {totalCount}
                 </Badge>
                 {searchQuery && typeTags.length !== totalCount && (
-                  <span className="text-[10px] text-zinc-600 font-mono">
+                  <span className="text-[10px] text-[#556478] font-mono">
                     ({typeTags.length} encontrado{typeTags.length !== 1 ? 's' : ''})
                   </span>
                 )}
@@ -293,7 +286,7 @@ const TagManager: React.FC = () => {
                   className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono uppercase tracking-wide border border-dashed transition-all duration-200"
                   style={{
                     borderColor: `${config.accentColor}35`,
-                    color: `${config.accentColor}bb`,
+                    color: config.accentColor,
                   }}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.borderColor = config.accentColor;
@@ -303,7 +296,7 @@ const TagManager: React.FC = () => {
                   }}
                   onMouseLeave={(e) => {
                     e.currentTarget.style.borderColor = `${config.accentColor}35`;
-                    e.currentTarget.style.color = `${config.accentColor}bb`;
+                    e.currentTarget.style.color = config.accentColor;
                     e.currentTarget.style.backgroundColor = 'transparent';
                     e.currentTarget.style.boxShadow = 'none';
                   }}
@@ -334,13 +327,13 @@ const TagManager: React.FC = () => {
                         exit="exit"
                         className="group/item flex items-center justify-between p-3 border relative overflow-hidden transition-all duration-200"
                         style={{
-                          backgroundColor: 'rgba(24, 24, 27, 0.7)',
-                          borderColor: editingTagId === tag.id ? `${tag.color}50` : 'rgba(63, 63, 70, 0.4)',
+                          backgroundColor: '#ffffff',
+                          borderColor: editingTagId === tag.id ? `${tag.color}50` : '#e5e7eb',
                           borderLeft: `3px solid ${tag.color}`,
                         }}
                         whileHover={{
                           y: -1,
-                          boxShadow: `0 4px 16px rgba(0,0,0,0.3), 0 0 12px ${tag.color}18`,
+                          boxShadow: `0 4px 16px rgba(15,23,42,0.08), 0 0 12px ${tag.color}18`,
                           borderColor: `${tag.color}40`,
                         }}
                       >
@@ -355,9 +348,11 @@ const TagManager: React.FC = () => {
                             <div className="relative">
                               <input
                                 type="text"
+                                aria-label="Nome da tag"
+                                maxLength={40}
                                 value={editTagName}
                                 onChange={(e) => setEditTagName(e.target.value)}
-                                className="w-full bg-black/60 border border-zinc-700 text-zinc-200 text-sm p-2 focus:outline-none transition-colors font-mono"
+                                className="w-full bg-white border border-[#e5e7eb] text-[#0f172a] text-sm p-2 focus:outline-none transition-colors font-mono"
                                 style={{
                                   borderColor: `${editTagColor}40`,
                                 }}
@@ -394,27 +389,30 @@ const TagManager: React.FC = () => {
                                     outlineOffset: '2px',
                                     boxShadow: editTagColor === preset.hex ? `0 0 8px ${preset.hex}50` : 'none',
                                   }}
+                                  aria-label={preset.name}
                                   title={preset.name}
                                 />
                               ))}
                               <div className="relative w-5 h-5 flex-shrink-0">
                                 <input
                                   type="color"
+                                  aria-label="Cor personalizada"
                                   value={editTagColor}
                                   onChange={(e) => setEditTagColor(e.target.value)}
                                   className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
                                 />
-                                <div className="w-full h-full rounded-sm border border-zinc-600 flex items-center justify-center bg-zinc-800 hover:border-zinc-500 transition-colors">
-                                  <Palette size={10} className="text-zinc-400" />
+                                <div className="w-full h-full rounded-sm border border-[#e5e7eb] flex items-center justify-center bg-[#f1f5f9] hover:border-[#e5e7eb] transition-colors">
+                                  <Palette size={10} className="text-[#556478]" />
                                 </div>
                               </div>
                             </div>
 
                             {/* Seletor de tipo */}
                             <select
+                              aria-label="Tipo da tag"
                               value={editTagType}
                               onChange={(e) => setEditTagType(e.target.value as TagType)}
-                              className="bg-black/60 border text-zinc-400 text-xs p-1.5 focus:outline-none font-mono transition-colors"
+                              className="bg-white border text-[#556478] text-xs p-1.5 focus:outline-none font-mono transition-colors"
                               style={{ borderColor: `${editTagColor}30` }}
                             >
                               <option value="project">📁 Projeto</option>
@@ -432,7 +430,7 @@ const TagManager: React.FC = () => {
                                 className="px-2.5 py-1 text-xs font-medium rounded-sm flex items-center gap-1.5"
                                 style={{
                                   backgroundColor: editTagColor,
-                                  color: getContrastColor(editTagColor),
+                                  color: onTag(editTagColor),
                                   boxShadow: `0 2px 8px ${editTagColor}30`,
                                 }}
                               >
@@ -444,7 +442,8 @@ const TagManager: React.FC = () => {
                                   whileHover={{ scale: 1.1 }}
                                   whileTap={{ scale: 0.9 }}
                                   onClick={handleCancelEdit}
-                                  className="p-1.5 hover:bg-red-900/30 text-zinc-500 hover:text-red-400 transition-colors border border-transparent hover:border-red-900/50"
+                                  className="p-1.5 hover:bg-red-50 text-[#556478] hover:text-red-600 transition-colors border border-transparent hover:border-red-200"
+                                  aria-label="Cancelar edição"
                                   title="Cancelar"
                                 >
                                   <X size={14} />
@@ -453,7 +452,8 @@ const TagManager: React.FC = () => {
                                   whileHover={{ scale: 1.1 }}
                                   whileTap={{ scale: 0.9 }}
                                   onClick={handleSaveEdit}
-                                  className="p-1.5 hover:bg-[#ccff00]/10 text-zinc-500 hover:text-[#ccff00] transition-colors border border-transparent hover:border-[#ccff00]/30"
+                                  className="p-1.5 hover:bg-[#4f46e5]/10 text-[#556478] hover:text-[#4f46e5] transition-colors border border-transparent hover:border-[#4f46e5]/30"
+                                  aria-label="Salvar tag"
                                   title="Salvar"
                                 >
                                   <Check size={14} />
@@ -473,16 +473,17 @@ const TagManager: React.FC = () => {
                                   animation: 'tag-dot-pulse 3s ease-in-out infinite',
                                 }}
                               />
-                              <span className="text-zinc-200 font-mono text-sm truncate">
+                              <span className="text-[#0f172a] font-mono text-sm truncate">
                                 {tag.name}
                               </span>
                             </div>
-                            <div className="flex gap-1 ml-2 flex-shrink-0 opacity-0 group-hover/item:opacity-100 transition-all duration-200">
+                            <div className="flex gap-1 ml-2 flex-shrink-0 opacity-0 group-hover/item:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-all duration-200">
                               <motion.button
                                 whileHover={{ scale: 1.15 }}
                                 whileTap={{ scale: 0.9 }}
                                 onClick={() => handleEditClick(tag)}
-                                className="p-1.5 hover:bg-zinc-700/80 text-zinc-500 hover:text-white transition-colors rounded-sm"
+                                className="p-1.5 hover:bg-[#f1f5f9] text-[#556478] hover:text-[#0f172a] transition-colors rounded-sm"
+                                aria-label={`Editar tag ${tag.name}`}
                                 title="Editar tag"
                               >
                                 <Edit2 size={13} />
@@ -491,7 +492,8 @@ const TagManager: React.FC = () => {
                                 whileHover={{ scale: 1.15 }}
                                 whileTap={{ scale: 0.9 }}
                                 onClick={() => handleDeleteTag(tag.id)}
-                                className="p-1.5 hover:bg-red-900/30 text-zinc-500 hover:text-red-400 transition-colors rounded-sm"
+                                className="p-1.5 hover:bg-red-50 text-[#556478] hover:text-red-600 transition-colors rounded-sm"
+                                aria-label={`Excluir tag ${tag.name}`}
                                 title="Excluir tag"
                               >
                                 <Trash2 size={13} />
@@ -511,13 +513,13 @@ const TagManager: React.FC = () => {
                   className="text-center py-8 font-mono text-xs border border-dashed rounded-sm relative"
                   style={{
                     borderColor: `${config.accentColor}25`,
-                    color: `${config.accentColor}60`,
+                    color: '#64748b',
                     animation: 'empty-breathe 4s ease-in-out infinite',
                   }}
                 >
                   <span className="text-2xl block mb-2">{config.icon}</span>
                   {searchQuery
-                    ? <span className="text-zinc-600">Nenhuma tag "<span style={{ color: config.accentColor }}>{searchQuery}</span>" encontrada nesta categoria</span>
+                    ? <span className="text-[#556478]">Nenhuma tag "<span style={{ color: config.accentColor }}>{searchQuery}</span>" encontrada nesta categoria</span>
                     : <span>Nenhum {config.labelSingular.toLowerCase()} cadastrado ainda</span>
                   }
                 </motion.div>
@@ -535,7 +537,7 @@ const TagManager: React.FC = () => {
                   >
                     <div className="mt-4 border p-4 space-y-4 relative" style={{
                       borderColor: `${config.accentColor}20`,
-                      backgroundColor: 'rgba(10, 10, 14, 0.6)',
+                      backgroundColor: '#f8fafc',
                       backdropFilter: 'blur(8px)',
                     }}>
                       {/* Corner accents do form */}
@@ -549,8 +551,7 @@ const TagManager: React.FC = () => {
                         className="absolute -top-2.5 left-3 px-2 text-[10px] font-mono uppercase tracking-widest flex items-center gap-1"
                         style={{
                           color: config.accentColor,
-                          backgroundColor: '#0a0a0e',
-                          textShadow: `0 0 8px ${config.accentColor}40`,
+                          backgroundColor: '#ffffff',
                         }}
                       >
                         <Sparkles size={10} style={{ verticalAlign: '-1px' }} />
@@ -559,17 +560,19 @@ const TagManager: React.FC = () => {
 
                       {/* Nome */}
                       <div>
-                        <label className="block text-[10px] font-mono text-zinc-500 uppercase mb-1.5 tracking-wider">
+                        <label className="block text-[10px] font-mono text-[#556478] uppercase mb-1.5 tracking-wider">
                           Nome
                         </label>
                         <div className="relative">
                           <input
                             type="text"
+                            maxLength={40}
+                            aria-label="Nome da tag"
                             value={newTagName}
                             onChange={(e) => setNewTagName(e.target.value)}
-                            className="w-full border text-zinc-200 p-2.5 font-mono text-sm focus:outline-none placeholder:text-zinc-700 transition-all duration-300"
+                            className="w-full border text-[#0f172a] p-2.5 font-mono text-sm focus:outline-none placeholder:text-[#64748b] transition-all duration-300"
                             style={{
-                              backgroundColor: 'rgba(10, 10, 14, 0.8)',
+                              backgroundColor: '#ffffff',
                               borderColor: `${config.accentColor}20`,
                             }}
                             placeholder={`Nome do ${config.labelSingular.toLowerCase()}...`}
@@ -598,7 +601,7 @@ const TagManager: React.FC = () => {
 
                       {/* Cor */}
                       <div>
-                        <label className="block text-[10px] font-mono text-zinc-500 uppercase mb-1.5 tracking-wider">
+                        <label className="block text-[10px] font-mono text-[#556478] uppercase mb-1.5 tracking-wider">
                           Cor
                         </label>
                         <div className="flex flex-wrap gap-2 items-center">
@@ -613,10 +616,11 @@ const TagManager: React.FC = () => {
                                 outlineOffset: '2px',
                                 boxShadow: newTagColor === preset.hex ? `0 0 12px ${preset.hex}40` : 'none',
                               }}
+                              aria-label={preset.name}
                               title={preset.name}
                             >
                               {/* Tooltip */}
-                              <span className="absolute -top-7 left-1/2 -translate-x-1/2 text-[9px] font-mono bg-zinc-800 text-zinc-300 px-1.5 py-0.5 whitespace-nowrap rounded-sm opacity-0 group-hover/color:opacity-100 transition-opacity pointer-events-none border border-zinc-700">
+                              <span className="absolute -top-7 left-1/2 -translate-x-1/2 text-[9px] font-mono bg-[#f1f5f9] text-[#0f172a] px-1.5 py-0.5 whitespace-nowrap rounded-sm opacity-0 group-hover/color:opacity-100 transition-opacity pointer-events-none border border-[#e5e7eb]">
                                 {preset.name}
                               </span>
                             </button>
@@ -625,12 +629,13 @@ const TagManager: React.FC = () => {
                           <div className="relative w-7 h-7 flex-shrink-0 group/picker">
                             <input
                               type="color"
+                              aria-label="Cor personalizada"
                               value={newTagColor}
                               onChange={(e) => setNewTagColor(e.target.value)}
                               className="absolute inset-0 opacity-0 cursor-pointer w-full h-full z-10"
                             />
-                            <div className="w-full h-full rounded-sm border border-zinc-700 flex items-center justify-center bg-zinc-900 group-hover/picker:border-zinc-500 transition-colors">
-                              <Palette size={13} className="text-zinc-400" />
+                            <div className="w-full h-full rounded-sm border border-[#e5e7eb] flex items-center justify-center bg-white group-hover/picker:border-[#e5e7eb] transition-colors">
+                              <Palette size={13} className="text-[#556478]" />
                             </div>
                           </div>
                         </div>
@@ -646,12 +651,12 @@ const TagManager: React.FC = () => {
                             transition={{ type: 'spring', stiffness: 400, damping: 15 }}
                             className="flex items-center gap-2"
                           >
-                            <span className="text-[10px] font-mono text-zinc-600 uppercase">Preview:</span>
+                            <span className="text-[10px] font-mono text-[#556478] uppercase">Preview:</span>
                             <div
                               className="px-3 py-1.5 text-xs font-medium rounded-sm flex items-center gap-1.5"
                               style={{
                                 backgroundColor: newTagColor,
-                                color: getContrastColor(newTagColor),
+                                color: onTag(newTagColor),
                                 boxShadow: `0 2px 10px ${newTagColor}35`,
                               }}
                             >
@@ -663,13 +668,13 @@ const TagManager: React.FC = () => {
                       </AnimatePresence>
 
                       {/* Ações */}
-                      <div className="flex justify-end gap-2 pt-2 border-t" style={{ borderColor: 'rgba(63, 63, 70, 0.3)' }}>
+                      <div className="flex justify-end gap-2 pt-2 border-t" style={{ borderColor: '#e5e7eb' }}>
                         <motion.button
                           whileHover={{ scale: 1.02 }}
                           whileTap={{ scale: 0.98 }}
                           onClick={handleCancelAdd}
-                          className="px-4 py-2 border text-zinc-500 hover:text-white hover:bg-zinc-800/50 transition-all duration-200 font-mono text-xs uppercase"
-                          style={{ borderColor: 'rgba(63, 63, 70, 0.5)' }}
+                          className="px-4 py-2 border text-[#556478] hover:text-[#0f172a] hover:bg-[#f1f5f9] transition-all duration-200 font-mono text-xs uppercase"
+                          style={{ borderColor: '#e5e7eb' }}
                         >
                           Cancelar
                         </motion.button>
@@ -681,7 +686,7 @@ const TagManager: React.FC = () => {
                           className="px-5 py-2 font-bold font-mono text-xs uppercase tracking-wider relative overflow-hidden transition-all disabled:opacity-30 disabled:cursor-not-allowed"
                           style={{
                             backgroundColor: newTagName.trim() ? config.accentColor : undefined,
-                            color: newTagName.trim() ? getContrastColor(config.accentColor) : undefined,
+                            color: newTagName.trim() ? onTag(config.accentColor) : undefined,
                             boxShadow: newTagName.trim() ? `0 2px 12px ${config.accentColor}30` : undefined,
                           }}
                         >
@@ -710,12 +715,12 @@ const TagManager: React.FC = () => {
       {/* Keyframes globais */}
       <style>{`
         @keyframes tag-dot-pulse {
-          0%, 100% { box-shadow: 0 0 10px var(--dot-glow, rgba(204, 255, 0, 0.3)), 0 0 4px var(--dot-glow, rgba(204, 255, 0, 0.2)); }
-          50% { box-shadow: 0 0 6px var(--dot-glow, rgba(204, 255, 0, 0.15)), 0 0 2px var(--dot-glow, rgba(204, 255, 0, 0.1)); }
+          0%, 100% { box-shadow: 0 0 10px var(--dot-glow, rgba(79, 70, 229, 0.3)), 0 0 4px var(--dot-glow, rgba(79, 70, 229, 0.2)); }
+          50% { box-shadow: 0 0 6px var(--dot-glow, rgba(79, 70, 229, 0.15)), 0 0 2px var(--dot-glow, rgba(79, 70, 229, 0.1)); }
         }
         @keyframes empty-breathe {
-          0%, 100% { border-color: rgba(204, 255, 0, 0.15); }
-          50% { border-color: rgba(204, 255, 0, 0.08); }
+          0%, 100% { border-color: rgba(79, 70, 229, 0.15); }
+          50% { border-color: rgba(79, 70, 229, 0.08); }
         }
         @keyframes shimmer {
           0% { transform: translateX(-100%); }

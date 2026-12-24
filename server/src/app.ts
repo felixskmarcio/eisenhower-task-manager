@@ -10,12 +10,13 @@ import { ah, errorHandler, HttpError } from './errors.js';
 import { adminRouter } from './routes/admin.js';
 import { authRouter } from './routes/auth.js';
 import { profileRouter } from './routes/profile.js';
+import { tagsRouter } from './routes/tags.js';
 import { tasksRouter } from './routes/tasks.js';
 import { ensureUploadsDir } from './uploads.js';
 
 export interface AppDeps {
   db: Db;
-  config: Pick<Config, 'CORS_ORIGINS' | 'TRUST_PROXY' | 'JWT_SECRET' | 'JWT_ISSUER' | 'JWT_AUDIENCE' | 'UPLOADS_DIR' | 'GOOGLE_CLIENT_ID'> & { ALLOW_REGISTRATION?: boolean };
+  config: Pick<Config, 'CORS_ORIGINS' | 'TRUST_PROXY' | 'JWT_SECRET' | 'JWT_ISSUER' | 'JWT_AUDIENCE' | 'UPLOADS_DIR' | 'GOOGLE_CLIENT_ID'> & Partial<Pick<Config, 'ALLOW_REGISTRATION'>>;
   /** Desligue só em testes. */
   rateLimit?: boolean;
 }
@@ -101,6 +102,7 @@ export function createApp({ db, config, rateLimit: limitEnabled = true }: AppDep
   );
 
   api.use('/tasks', tasksRouter(db));
+  api.use('/tags', tagsRouter(db));
   api.use('/profile', profileRouter(db, config.UPLOADS_DIR));
   api.use('/admin', requireAdmin(db), adminRouter(db));
 

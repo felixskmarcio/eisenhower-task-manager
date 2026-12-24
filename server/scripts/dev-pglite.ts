@@ -36,6 +36,7 @@ const config = {
   JWT_ISSUER: 'task-eagle-eye',
   JWT_AUDIENCE: 'task-eagle-eye-app',
   UPLOADS_DIR: uploadsDir,
+  GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
 };
 
 const pg = new PGlite();
@@ -59,8 +60,8 @@ root.use((req, res, next) => {
   const origin = req.header('origin');
   if (origin && config.CORS_ORIGINS.includes(origin)) {
     res.setHeader('Access-Control-Allow-Origin', origin);
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-    res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
   }
   if (req.method === 'OPTIONS') return void res.status(204).end();
   next();

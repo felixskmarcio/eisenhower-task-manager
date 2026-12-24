@@ -1,0 +1,1 @@
+Imagens BMP que estavam em public/background (402 MB) e nenhuma tela usa. Saíram de public/ para não irem para o site publicado; apague a pasta quando quiser.

@@ -1,178 +1,109 @@
-# 🦅 Task Eagle Eye
+# Task Eagle Eye
 
 <div align="center">
   <img src=".github/PrintScreens/dashboard.png" alt="Task Eagle Eye - Dashboard" width="800" />
-  
+
   <p><strong>Gerencie suas tarefas com a precisão de uma águia</strong></p>
-  
-  <p>Um gerenciador de tarefas moderno baseado na Matriz de Eisenhower, projetado para maximizar sua produtividade e facilitar a organização pessoal.</p>
+
+  <p>Um gerenciador de tarefas baseado na Matriz de Eisenhower, para decidir o que fazer agora, agendar, delegar ou eliminar.</p>
 
   <p>
-    <a href="#-funcionalidades">Funcionalidades</a> •
-    <a href="#-instalação">Instalação</a> •
-    <a href="#-uso">Uso</a> •
-    <a href="#-contribuição">Contribuição</a> •
-    <a href="#-licença">Licença</a>
-  </p>
-
-  <p>
-    <img src="https://img.shields.io/github/license/OWNER/eisenhower-task-manager" alt="License">
-    <img src="https://img.shields.io/github/stars/OWNER/eisenhower-task-manager" alt="Stars">
-    <img src="https://img.shields.io/github/forks/OWNER/eisenhower-task-manager" alt="Forks">
-    <img src="https://img.shields.io/github/issues/OWNER/eisenhower-task-manager" alt="Issues">
+    <a href="#funcionalidades">Funcionalidades</a> •
+    <a href="#tecnologias">Tecnologias</a> •
+    <a href="#como-rodar">Como rodar</a> •
+    <a href="#testes-e-verificações">Testes</a> •
+    <a href="#contribuição">Contribuição</a> •
+    <a href="#licença">Licença</a>
   </p>
 </div>
 
-## 🚀 Visão Geral
+## Visão geral
 
-Task Eagle Eye é uma aplicação web moderna de gerenciamento de tarefas que implementa a famosa **Matriz de Eisenhower** para ajudar você a priorizar suas atividades de forma eficiente. Com uma interface intuitiva e funcionalidades poderosas, o aplicativo permite organizar tarefas em quatro quadrantes baseados em urgência e importância.
+Task Eagle Eye organiza suas tarefas em quatro quadrantes, conforme a **urgência** e a **importância** de cada uma.
 
-### 🎯 Matriz de Eisenhower
-
-| | **Urgente** | **Não Urgente** |
+| | **Urgente** | **Não urgente** |
 |---|---|---|
-| **Importante** | 🔥 **Faça Agora**<br/>Crises, emergências | 📅 **Agende**<br/>Planejamento, prevenção |
-| **Não Importante** | ⚡ **Delegue**<br/>Interrupções, algumas ligações | 🗑️ **Elimine**<br/>Distrações, atividades desnecessárias |
+| **Importante** | **Faça agora**: crises, emergências | **Agende**: planejamento, prevenção |
+| **Não importante** | **Delegue**: interrupções, algumas ligações | **Elimine**: distrações, atividades desnecessárias |
 
-## ✨ Funcionalidades
+## Funcionalidades
 
-### 🎨 Interface e Experiência
-- **Interface moderna e responsiva** com design limpo
-- **Múltiplos temas visuais** para personalização
-- **Animações suaves** e feedback visual
-- **Modo offline** com sincronização automática
-- **PWA (Progressive Web App)** - instale como app nativo
+- Matriz de Eisenhower interativa, com arrastar e soltar.
+- Criação e edição de tarefas com descrição, prazo, urgência e importância.
+- Tags para categorizar as tarefas.
+- Temporizador de foco (Pomodoro) e registro do tempo gasto.
+- Painel de produtividade com gráficos.
+- Sincronização com o Google Calendar.
+- Login com e-mail e senha, ou com a conta Google.
+- Perfil com nome, foto e troca de senha.
+- Painel de administração (só para administradores): criar, editar, ativar/desativar e excluir usuários.
+- Tema claro único, pensado para leitura (contraste mínimo WCAG AA).
 
-### 📋 Gerenciamento de Tarefas
-- **Matriz de Eisenhower interativa** para priorização
-- **Criação rápida de tarefas** com descrições detalhadas
-- **Sistema de tags** para categorização
-- **Filtros avançados** por status, prioridade e tags
-- **Busca inteligente** em todas as tarefas
-- **Drag & drop** para reorganização
+Se você esquecer a senha, peça a um administrador para redefini-la (não há recuperação por e-mail).
 
-### 🔗 Integrações
-- **Google Calendar** - sincronização bidirecional
-- **Notion** - importação de tarefas
-- **Servidor próprio** (Node + PostgreSQL, pasta `server/`) - armazenamento dos dados
-- **Login com Google** (OAuth, sem Firebase) - além de e-mail e senha
+## Tecnologias
 
-### 🛡️ Segurança e Performance
-- **Autenticação robusta** com múltiplos provedores
-- **Proteção CSRF** e sanitização de entradas
-- **Rate limiting** para prevenir abuso
-- **Criptografia de dados** sensíveis
-- **Carregamento otimizado** e cache inteligente
+- **Front-end**: React 18, TypeScript, Vite, Tailwind CSS, shadcn/ui (Radix UI).
+- **Servidor** (pasta `server/`): Node.js, Express e PostgreSQL.
+- **Autenticação**: login próprio (e-mail e senha, tokens JWT) e Google OAuth.
+- **Integração**: Google Calendar.
+- **Testes**: Vitest + supertest no servidor (`server/test/`).
+- **Qualidade**: ESLint e verificação de tipos com `tsc`.
+- **Publicação**: VPS com Docker Compose (`deploy/vps/` e `server/Dockerfile`).
 
-## 💻 Tecnologias
+## Como rodar
 
-<div align="center">
-  <img src="https://img.shields.io/badge/React-61DAFB?style=for-the-badge&logo=react&logoColor=black" alt="React" />
-  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
-  <img src="https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite" />
-  <img src="https://img.shields.io/badge/Tailwind-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind" />
-  <img src="https://img.shields.io/badge/shadcn/ui-000000?style=for-the-badge&logo=shadcnui&logoColor=white" alt="shadcn/ui" />
-</div>
-
-<div align="center">
-  <img src="https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=node.js&logoColor=white" alt="Node.js" />
-  <img src="https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL" />
-  <img src="https://img.shields.io/badge/Google_Calendar-4285F4?style=for-the-badge&logo=google-calendar&logoColor=white" alt="Google Calendar" />
-  <img src="https://img.shields.io/badge/Notion-000000?style=for-the-badge&logo=notion&logoColor=white" alt="Notion" />
-</div>
-
-### Stack Técnica
-
-- **Frontend**: React 18, TypeScript, Vite
-- **UI/UX**: Tailwind CSS, shadcn/ui, Radix UI
-- **Backend**: servidor próprio (Node.js + Express + PostgreSQL, pasta `server/`)
-- **Autenticação**: login próprio (e-mail e senha, JWT) + Google OAuth (sem Firebase)
-- **Integrações**: Google Calendar API, Notion API
-- **Deploy**: Vercel/Netlify
-- **Testes**: Jest, React Testing Library
-- **Linting**: ESLint, Prettier
-
-## 🔧 Instalação e Uso
-
-### Pré-requisitos
-- Node.js & npm - [instale com nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-### Exemplos de Uso
-
-Veja abaixo como é fácil gerenciar suas tarefas com o Task Eagle Eye:
-
-- **Adicionar Tarefas**: Crie novas tarefas rapidamente com descrições detalhadas e prazos.
-- **Acompanhar Progresso**: Use o dashboard para visualizar o progresso de suas tarefas em tempo real.
-- **Colaboração**: Compartilhe tarefas com sua equipe e acompanhe o progresso coletivo.
-
-### Opções de Desenvolvimento
-
-<details>
-<summary><b>💻 Usar seu IDE Preferido</b></summary>
-<br>
+Pré-requisito: Node.js 20 ou superior e npm.
 
 ```sh
-# Passo 1: Clone o repositório {#passo-1-clone-o-repositório  data-source-line="95"}
-git clone <URL_DO_GIT>
+# 1. Clone o repositório
+git clone https://github.com/felixskmarcio/eisenhower-task-manager.git
+cd eisenhower-task-manager
 
-# Passo 2: Navegue até o diretório do projeto {#passo-2-navegue-até-o-diretório-do-projeto  data-source-line="98"}
-cd task-eagle-eye
+# 2. Instale as dependências do front-end e do servidor
+npm install
+npm --prefix server install
 
-# Passo 3: Instale as dependências {#passo-3-instale-as-dependências  data-source-line="101"}
-npm i
+# 3. Crie o arquivo de configuração do front-end
+cp .env.example .env     # VITE_API_URL já aponta para http://127.0.0.1:3199
 
-# Passo 4: Inicie o servidor de desenvolvimento {#passo-4-inicie-o-servidor-de-desenvolvimento  data-source-line="104"}
+# 4. Em um terminal, suba a API de desenvolvimento (Postgres em memória, nada é salvo)
+npm --prefix server run dev:memory
+
+# 5. Em outro terminal, suba o front-end (porta 5000)
 npm run dev
-```sh
-# Passo 5: Abra o projeto no navegador {#passo-5-abra-o-projeto-no-navegador  data-source-line="106"}
-npm run start
 ```
-</details>
 
-<details>
-<summary><b>🌐 Editar Diretamente no GitHub</b></summary>
-<br>
+Para usar um Postgres de verdade, veja [`server/README.md`](server/README.md). Para o passo a passo completo de configuração (Google, variáveis de ambiente), veja [`CONTRIBUTING.md`](CONTRIBUTING.md) e [`docs/README.md`](docs/README.md).
 
-1. Navegue até o(s) arquivo(s) desejado(s)
-2. Clique no botão "Editar" (ícone de lápis) no canto superior direito
-3. Faça suas alterações e confirme o commit
-</details>
+## Testes e verificações
 
-<details>
-<summary><b>☁️ Usar GitHub Codespaces</b></summary>
-<br>
+```sh
+(cd server && npm test)       # testes da API (Vitest)
+npm run lint                  # ESLint
+npm run build                 # build do front-end
+```
 
-1. Navegue até a página principal do repositório
-2. Clique no botão "Code" (verde)
-3. Selecione a aba "Codespaces"
-4. Clique em "New codespace"
-5. Edite os arquivos e faça commit das alterações quando terminar
-</details>
+O fluxo de CI (`.github/workflows/ci.yml`) roda o build do front-end e os testes do servidor a cada push na `main` e em cada pull request. Não há testes automatizados de interface; a suíte Playwright antiga foi arquivada em `_archive/testes/`.
 
-## 🌟 Funcionalidades
+## Documentação
 
-- ⏱️ **Gerenciamento de tempo** - Acompanhe o tempo gasto em cada tarefa
-- 📊 **Dashboards personalizados** - Visualize seu progresso com gráficos intuitivos
-- 🔔 **Notificações inteligentes** - Receba lembretes no momento certo
-- 🔄 **Sincronização em nuvem** - Acesse suas tarefas em qualquer dispositivo
-- 🤝 **Colaboração em equipe** - Compartilhe projetos e delegue tarefas
+- [`docs/README.md`](docs/README.md): índice técnico (estrutura, fluxo de dados, autenticação, variáveis de ambiente).
+- [`docs/arquitetura.md`](docs/arquitetura.md): estrutura real de `src/` e `server/`.
+- [`docs/paleta-de-cores.md`](docs/paleta-de-cores.md): cores do tema claro.
+- [`server/README.md`](server/README.md): API, autenticação, banco e deploy.
+- [`SECURITY.md`](SECURITY.md): política de segurança e como reportar vulnerabilidades.
+- [`CHANGELOG.md`](CHANGELOG.md): histórico de mudanças.
 
-### 💝 Apoie o Projeto
+## Contribuição
+
+Contribuições são bem-vindas. Leia o [`CONTRIBUTING.md`](CONTRIBUTING.md), faça um fork, crie uma branch e abra um pull request. Para reportar problemas ou sugerir melhorias, abra uma issue no GitHub.
+
+### Apoie o projeto
 
 [![Sponsor](https://img.shields.io/badge/Sponsor-GitHub-pink.svg)](https://github.com/felixskmarcio)
 [![PayPal](https://img.shields.io/badge/PayPal-00457C?style=flat&logo=paypal&logoColor=white)](https://www.paypal.com/invoice/p/#7VXJY445W6S2VG2L)
 
-## 🤝 Contribuição
+## Licença
 
-Contribuições são bem-vindas! Se você deseja contribuir com o projeto, siga estas etapas:
-
-1. Faça um fork do repositório.
-2. Crie uma nova branch para suas alterações.
-3. Envie um pull request com uma descrição detalhada das mudanças.
-
-Para reportar problemas ou sugerir melhorias, abra uma issue no GitHub.
-
-## 📝 Licença
-
-Este projeto está licenciado sob a Licença MIT - veja o arquivo LICENSE para detalhes.
-
+Este projeto está licenciado sob a Licença MIT. Veja o arquivo [`LICENSE`](LICENSE) para detalhes.

@@ -205,7 +205,7 @@ const Landing = () => {
   return (
     <div className="fib-root">
       <div id="fib-track" aria-hidden="true" />
-      <div id="fib-stage" ref={stageRef}>
+      <div id="fib-stage" ref={stageRef} role="main">
         <canvas ref={canvasRef} className="fib-canvas" aria-hidden="true" />
 
         {/* NAV */}

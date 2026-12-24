@@ -6,7 +6,7 @@ A modern task manager based on the Eisenhower Matrix, built with React, TypeScri
 ## Project Structure
 - `src/` - Main source code
   - `components/` - React components including UI components
-  - `contexts/` - React contexts (Auth, Theme, Tag, Loading)
+  - `contexts/` - React contexts (Auth, Tag, Loading)
   - `pages/` - Page components (Dashboard, Landing, Settings, etc.)
   - `services/` - Backend services (apiAuth, database, googleIdentity, googleCalendar)
   - `utils/` - Utility functions
@@ -16,7 +16,7 @@ A modern task manager based on the Eisenhower Matrix, built with React, TypeScri
 
 ## Tech Stack
 - **Frontend**: React 18 + TypeScript + Vite
-- **Styling**: TailwindCSS + DaisyUI
+- **Styling**: TailwindCSS + shadcn/ui (Radix UI) + DaisyUI
 - **Backend**: Node.js + Express + PostgreSQL (`server/`)
 - **Auth**: Own JWT login (email/password) + Google OAuth (Google Identity Services, no Firebase)
 - **State Management**: TanStack Query, React Context
@@ -35,12 +35,12 @@ The app requires the following environment variables to function:
 Run `npm run dev` to start the development server on port 5000.
 
 ## Deployment
-Configured as a static site deployment. Build output goes to `dist/` folder.
+Production runs on a VPS with Docker Compose (`deploy/vps/` and `server/Dockerfile`). The front-end build output goes to `dist/`.
 
 ## Security & Administration
 - **User Roles**: ADM (administrator) and USER (standard)
 - **Admin Panel**: Available at `/admin` for ADM users only
-- **User Management**: Create, edit, activate/deactivate users with audit logging
+- **User Management**: Create, edit, activate/deactivate users (server-side audit trail in `audit_logs`)
 - **Data Isolation**: enforced by the API (`server/`), which identifies the user from the JWT, not by Postgres row-level security
 
 ## Recent Changes

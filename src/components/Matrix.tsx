@@ -1,17 +1,19 @@
+import { useTags } from '@/contexts/TagContext';
+import { onTag, tagEdge, tagInk, tagTint } from '@/lib/tagColor';
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { Card, CardHeader, CardContent } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { useNavigate } from 'react-router-dom';
-import { Clock, CheckCircle, Plus, Trash2, BarChart2, Activity, ChevronLeft, ChevronRight, Volume2, Headphones, X, LayoutGrid, AlertTriangle, Calendar as LucideCalendar, CalendarIcon, GripVertical, Move, Flame, Users, Inbox, PartyPopper, Trophy, ArrowRight } from 'lucide-react';
+import { Clock, CheckCircle, Plus, Trash2, BarChart2, Pencil, ChevronLeft, ChevronRight, Volume2, Headphones, X, LayoutGrid, AlertTriangle, Calendar as LucideCalendar, CalendarIcon, GripVertical, Move, Flame, Users, Inbox, PartyPopper, Trophy, ArrowRight } from 'lucide-react';
+import { Check } from 'lucide-react';
 import AddTaskModal from './AddTaskModal';
 import EditTaskModal from './EditTaskModal';
 import { TimerWidget } from './TimerWidget';
 import { formatDate } from '@/utils/dateUtils';
-import TagFilterSelect from './TagFilterSelect';
 import { useToast } from '@/hooks/use-toast';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useAuth } from '@/contexts/AuthContext';
-import { USE_API } from '@/services/apiClient';
+import { ApiError, USE_API } from '@/services/apiClient';
 import { createTask as dbCreateTask, getTasks as dbGetTasks, updateTask as dbUpdateTask, deleteTask as dbDeleteTask, toggleTaskCompletion as dbToggleTask } from '@/services/database';
 import {
   AlertDialog,
@@ -30,7 +32,7 @@ import {
   DragOverlay,
   closestCenter,
   KeyboardSensor,
-  PointerSensor,
+  MouseSensor,
   TouchSensor,
   useSensor,
   useSensors,
@@ -123,15 +125,6 @@ const QUADRANT_PANELS = [
   },
 ] as const;
 
-// Lista de tags disponíveis
-const availableTags = [
-  { id: '1', name: 'Trabalho', color: '#7c3aed' }, // Roxo violeta moderno
-  { id: '2', name: 'Pessoal', color: '#0ea5e9' }, // Azul vibrante
-  { id: '3', name: 'Saúde', color: '#10b981' }, // Verde esmeralda
-  { id: '4', name: 'Escritório', color: '#8b5cf6' }, // Roxo lavanda
-  { id: '5', name: 'Casa', color: '#f59e0b' } // Âmbar
-];
-
 // Contexto com o estado e as ações que os cards/quadrantes precisam. Eles ficam em
 // nível de módulo (identidade estável) em vez de serem redefinidos a cada render da
 // Matrix, o que desmontava e remontava a árvore a cada tick do timer.
@@ -179,6 +172,35 @@ const QuadrantIcon = ({ quadrantIndex }: { quadrantIndex: number }) => {
     default: return null;
   }
 };
+
+// O cartão inteiro é arrastável, mas quem está num campo de texto está editando, não arrastando.
+// Botões não entram aqui: no toque o navegador puxa o dedo para o botão mais próximo, e
+// toque curto já clica enquanto segurar arrasta. No teclado, só o cartão focado arrasta.
+const fromTextField = (target: EventTarget | null) =>
+  target instanceof Element && !!target.closest('input, textarea, select');
+
+const asSentence = (text: string) => (/[.!?]$/.test(text) ? text : `${text}.`);
+
+class CardMouseSensor extends MouseSensor {
+  static activators: typeof MouseSensor.activators = MouseSensor.activators.map(({ eventName, handler }) => ({
+    eventName,
+    handler: (event, options) => !fromTextField(event.nativeEvent.target) && handler(event, options),
+  }));
+}
+
+class CardTouchSensor extends TouchSensor {
+  static activators: typeof TouchSensor.activators = TouchSensor.activators.map(({ eventName, handler }) => ({
+    eventName,
+    handler: (event, options) => !fromTextField(event.nativeEvent.target) && handler(event, options),
+  }));
+}
+
+class CardKeyboardSensor extends KeyboardSensor {
+  static activators: typeof KeyboardSensor.activators = KeyboardSensor.activators.map(({ eventName, handler }) => ({
+    eventName,
+    handler: (event, options, context) => event.nativeEvent.target === event.currentTarget && handler(event, options, context),
+  }));
+}
 
 // Componente de quadrante responsivo com useDroppable — Redesign Premium
 const QuadrantContainer = ({ title, description, children, urgentLabel, importantLabel, colorClass, quadrantIndex }: {
@@ -281,40 +303,29 @@ const QuadrantContainer = ({ title, description, children, urgentLabel, importan
 // Seletor de tags rápidas como chips
 const QuickTagSelector = () => {
   const { tagFilters, handleTagFilter } = useMatrixCtx();
+  const { tags } = useTags();
+  if (tags.length === 0) return null;
   return (
     <div className="flex flex-col sm:flex-row justify-center items-center gap-3 mt-1 tag-selector w-full">
       <div className="flex items-center justify-center">
-        <span className="text-xs font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap bg-gray-100/50 dark:bg-gray-800/50 px-3 py-1.5 rounded-full">Projeto:</span>
+        <span className="text-xs font-medium text-[#556478] whitespace-nowrap bg-[#f1f5f9] px-3 py-1.5 rounded-full">Tags:</span>
       </div>
       <div className="flex flex-wrap justify-center gap-2 flex-1">
-        {availableTags.map(tag => (
+        {tags.map(tag => (
           <button
             key={tag.id}
+            type="button"
+            aria-pressed={tagFilters.project === tag.id}
             onClick={() => handleTagFilter('project', tagFilters.project === tag.id ? null : tag.id)}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-medium flex items-center gap-2 transition-all duration-200
-              ${tagFilters.project === tag.id
-                ? 'ring-2 ring-offset-2 dark:ring-offset-gray-900 shadow-lg scale-105'
-                : 'opacity-90 hover:opacity-100 hover:shadow-md hover:scale-103'}`}
-            style={{
-              background: tagFilters.project === tag.id
-                ? `linear-gradient(135deg, ${tag.color}30, ${tag.color}60)`
-                : `linear-gradient(135deg, ${tag.color}15, ${tag.color}30)`,
-              color: tagFilters.project === tag.id ? `${tag.color}` : `${tag.color}`,
-              boxShadow: tagFilters.project === tag.id
-                ? `0 4px 12px ${tag.color}30`
-                : `0 2px 6px ${tag.color}20`,
-              borderWidth: '0',
-              backdropFilter: 'blur(8px)'
-            }}
+            className="px-3.5 py-1.5 rounded-full border text-xs font-medium flex items-center gap-2 transition-colors duration-200"
+            style={tagFilters.project === tag.id
+              ? { background: tag.color, color: onTag(tag.color), borderColor: tagEdge(tag.color) }
+              : { background: tagTint(tag.color), color: tagInk(tag.color), borderColor: 'transparent' }}
           >
-            <span
-              className="w-3 h-3 rounded-full flex-shrink-0"
-              style={{
-                background: `linear-gradient(135deg, ${tag.color}, ${tag.color}cc)`,
-                boxShadow: `0 2px 4px ${tag.color}40`
-              }}
-            />
-            <span style={{ fontWeight: 500 }}>{tag.name}</span>
+            {tagFilters.project === tag.id
+              ? <Check className="w-3 h-3 flex-shrink-0" aria-hidden="true" />
+              : <span className="w-3 h-3 rounded-full flex-shrink-0" style={{ background: tagEdge(tag.color) }} />}
+            <span>{tag.name}</span>
           </button>
         ))}
       </div>
@@ -390,6 +401,8 @@ const DraggableTaskCard = React.memo(({ task, isTimerActive, timeLeft, taskTimeS
                   <input
                     type="text"
                     value={inlineEditTitle}
+                    maxLength={100}
+                    aria-label="Título da tarefa"
                     onChange={(e) => setInlineEditTitle(e.target.value)}
                     className="w-full px-2 py-1 text-sm font-bold bg-base-100 border border-primary/50 rounded focus:outline-none focus:ring-1 focus:ring-primary"
                     autoFocus
@@ -400,6 +413,8 @@ const DraggableTaskCard = React.memo(({ task, isTimerActive, timeLeft, taskTimeS
                   />
                   <textarea
                     value={inlineEditDescription}
+                    maxLength={500}
+                    aria-label="Descrição da tarefa"
                     onChange={(e) => setInlineEditDescription(e.target.value)}
                     className="w-full px-2 py-1 text-xs bg-base-100 border border-base-content/20 rounded resize-none focus:outline-none focus:ring-1 focus:ring-primary"
                     rows={2}
@@ -425,9 +440,9 @@ const DraggableTaskCard = React.memo(({ task, isTimerActive, timeLeft, taskTimeS
                 </div>
               ) : (
                 <>
-                  <h4
+                  <h3
                     className={`font-bold text-md tracking-tight truncate cursor-pointer hover:underline ${task.completed
-                      ? 'line-through text-gray-400'
+                      ? 'line-through text-[#556478]'
                       : ''
                       }`}
                     style={{
@@ -440,11 +455,11 @@ const DraggableTaskCard = React.memo(({ task, isTimerActive, timeLeft, taskTimeS
                     title="Duplo clique para edição rápida"
                   >
                     {task.title}
-                  </h4>
+                  </h3>
 
                   {task.description && (
                     <p
-                      className="text-xs mt-1 text-base-content/70 line-clamp-2 leading-snug cursor-pointer"
+                      className="text-xs mt-1 text-base-content/70 line-clamp-2 break-words leading-snug cursor-pointer"
                       onDoubleClick={() => startInlineEdit(task)}
                     >
                       {task.description}
@@ -542,6 +557,7 @@ const SortableTaskCard = ({
   onSelectForTimer: (task: Task) => void;
   isSelectedForTimer: boolean;
 }) => {
+  const { getTagById } = useTags();
   const { toggleTaskCompletion, inlineEditingTaskId, inlineEditTitle, inlineEditDescription, setInlineEditTitle, setInlineEditDescription, startInlineEdit, saveInlineEdit, cancelInlineEdit, handleEditTask, confirmDeleteTask, activeTimer, stopTimer, formatTime } = useMatrixCtx();
   const {
     attributes,
@@ -568,7 +584,7 @@ const SortableTaskCard = ({
     >
       <div className="p-3 matrix-task-card hover:border-industrial-accent/50 transition-all duration-300 group rounded-none">
         {/* Cabeçalho da tarefa */}
-        <div className="flex items-start justify-between">
+        <div className="matrix-card-row flex items-start justify-between">
           {/* Handle de arrastar - sempre visível */}
           <div
             className="matrix-grip-handle flex-shrink-0 mr-1.5 mt-0.5 opacity-50 group-hover:opacity-100 transition-all p-1 rounded hover:bg-[var(--industrial-accent)]/10"
@@ -598,16 +614,16 @@ const SortableTaskCard = ({
               {task.tags && task.tags.length > 0 && (
                 <div className="flex flex-wrap gap-1 mb-0.5">
                   {task.tags.map(tagId => {
-                    const tag = availableTags.find(t => t.id === tagId);
+                    const tag = getTagById(tagId);
                     if (!tag) return null;
                     return (
                       <span
                         key={tag.id}
                         className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium border"
                         style={{
-                          backgroundColor: `${tag.color}10`,
-                          color: tag.color,
-                          borderColor: `${tag.color}20`
+                          backgroundColor: tagTint(tag.color),
+                          color: tagInk(tag.color),
+                          borderColor: tagEdge(tag.color)
                         }}
                       >
                         {tag.name}
@@ -623,6 +639,8 @@ const SortableTaskCard = ({
                   <input
                     type="text"
                     value={inlineEditTitle}
+                    maxLength={100}
+                    aria-label="Título da tarefa"
                     onChange={(e) => setInlineEditTitle(e.target.value)}
                     className="w-full matrix-input text-sm px-2 py-1"
                     placeholder="Título da tarefa"
@@ -634,6 +652,8 @@ const SortableTaskCard = ({
                   />
                   <textarea
                     value={inlineEditDescription}
+                    maxLength={500}
+                    aria-label="Descrição da tarefa"
                     onChange={(e) => setInlineEditDescription(e.target.value)}
                     className="w-full matrix-textarea text-xs px-2 py-1 min-h-[60px]"
                     placeholder="Descrição (opcional)"
@@ -644,7 +664,7 @@ const SortableTaskCard = ({
                   <div className="flex justify-end gap-2 mt-1">
                     <button
                       onClick={cancelInlineEdit}
-                      className="px-2 py-1 text-xs text-gray-400 hover:text-white"
+                      className="px-2 py-1 text-xs text-[var(--industrial-text-muted)] hover:text-[var(--industrial-text)]"
                     >
                       Cancelar
                     </button>
@@ -662,18 +682,18 @@ const SortableTaskCard = ({
                   <div
                     onDoubleClick={() => startInlineEdit(task)}
                   >
-                    <h4
-                      className={`text-sm font-medium text-gray-200 break-words cursor-pointer ${task.completed ? 'line-through text-gray-500' : ''}`}
+                    <h3
+                      className={`text-sm font-medium text-[var(--industrial-text)] break-words cursor-pointer ${task.completed ? 'line-through text-[var(--industrial-text-muted)]' : ''}`}
                       title={task.title}
                     >
                       {task.title}
-                    </h4>
+                    </h3>
                   </div>
 
                   {/* 3. Description Row */}
                   {task.description && (
                     <p
-                      className="text-xs text-gray-500 line-clamp-2 cursor-pointer"
+                      className="text-xs text-[var(--industrial-text-muted)] line-clamp-2 break-words cursor-pointer"
                       onDoubleClick={() => startInlineEdit(task)}
                     >
                       {task.description}
@@ -685,17 +705,17 @@ const SortableTaskCard = ({
           </div>
 
           {/* Actions */}
-          <div className="flex items-center gap-1 ml-2">
+          <div className="matrix-card-actions flex items-center gap-1 ml-2">
             <button
               onClick={() => handleEditTask(task)}
-              className="text-gray-500 hover:text-white transition-colors p-1"
+              className="text-[var(--industrial-text-muted)] hover:text-[var(--industrial-accent)] transition-colors p-1"
               title="Editar"
             >
-              <Activity className="w-3 h-3" />
+              <Pencil className="w-3 h-3" />
             </button>
             <button
               onClick={() => confirmDeleteTask(task.id)}
-              className="text-gray-500 hover:text-red-400 transition-colors p-1"
+              className="text-[var(--industrial-text-muted)] hover:text-red-500 transition-colors p-1"
               title="Excluir"
             >
               <Trash2 className="w-3 h-3" />
@@ -758,9 +778,12 @@ const SortableTaskCard = ({
 };
 
 export const Matrix = () => {
+  const { getTagById } = useTags();
   const { toast } = useToast();
   const { user } = useAuth();
   const [isLoadingTasks, setIsLoadingTasks] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [activeTimer, setActiveTimer] = useState<string | null>(null);
   const [timeLeft, setTimeLeft] = useState<number>(25 * 60); // 25 minutes in seconds
   const [isBreak, setIsBreak] = useState(false);
@@ -778,18 +801,19 @@ export const Matrix = () => {
 
   // Sensores para diferentes tipos de entrada
   const sensors = useSensors(
-    useSensor(PointerSensor, {
+    // Mouse e toque separados: com PointerSensor o dedo iniciava o arraste ao rolar a página.
+    useSensor(CardMouseSensor, {
       activationConstraint: {
         distance: 4, // Reduzido para facilitar o início do drag
       },
     }),
-    useSensor(TouchSensor, {
+    useSensor(CardTouchSensor, {
       activationConstraint: {
-        delay: 150, // Menos delay para resposta mais rápida no touch
+        delay: 200, // Segurar para arrastar; deslizar rola a página
         tolerance: 8, // Mais tolerância para não cancelar acidentalmente
       },
     }),
-    useSensor(KeyboardSensor)
+    useSensor(CardKeyboardSensor)
   );
 
 
@@ -899,56 +923,7 @@ export const Matrix = () => {
     return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
   };
 
-  const [tasks, setTasks] = useState<Task[]>([
-    {
-      id: '1',
-      title: 'Reunião de Equipe',
-      description: 'Alinhamento do projeto',
-      urgency: 8,
-      importance: 9,
-      quadrant: 0,
-      completed: false,
-      createdAt: new Date(Date.now() - 86400000), // 1 dia atrás
-      completedAt: null,
-      tags: ['1', '4'] // Work, Office
-    },
-    {
-      id: '2',
-      title: 'Planejamento Estratégico',
-      description: 'Definir metas para o próximo trimestre',
-      urgency: 6,
-      importance: 9,
-      quadrant: 1,
-      completed: false,
-      createdAt: new Date(Date.now() - 172800000), // 2 dias atrás
-      completedAt: null,
-      tags: ['1'] // Work
-    },
-    {
-      id: '3',
-      title: 'Responder E-mails',
-      description: 'Caixa de entrada',
-      urgency: 7,
-      importance: 4,
-      quadrant: 2,
-      completed: false,
-      createdAt: new Date(Date.now() - 43200000), // 12 horas atrás
-      completedAt: null,
-      tags: ['1', '4'] // Work, Office
-    },
-    {
-      id: '4',
-      title: 'Assistir Netflix',
-      description: 'Série favorita',
-      urgency: 2,
-      importance: 2,
-      quadrant: 3,
-      completed: false,
-      createdAt: new Date(Date.now() - 21600000), // 6 horas atrás
-      completedAt: null,
-      tags: ['2'] // Personal
-    }
-  ]);
+  const [tasks, setTasks] = useState<Task[]>([]);
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -1006,12 +981,10 @@ export const Matrix = () => {
 
     // Atualizar estado local imediatamente
     const updatedTasks = tasks.map(task => task.id === updatedTask.id ? updatedTask : task);
+    const before = tasks.find(t => t.id === updatedTask.id);
     updateTasks(updatedTasks);
 
-    // Sincronizar com banco de dados
-    const userId = user?.uid || (user as any)?.id || 'anonymous-user';
-    try {
-      const { error } = await dbUpdateTask(editedTask.id, {
+    const saved = await persist(() => dbUpdateTask(editedTask.id, {
         title: updatedTask.title,
         description: updatedTask.description,
         urgency: updatedTask.urgency,
@@ -1021,28 +994,9 @@ export const Matrix = () => {
         completed_at: updatedTask.completedAt?.toISOString(),
         tags: updatedTask.tags,
         start_date: updatedTask.start_date
-      }, userId);
+      }), restoreTask(before), 'Não foi possível salvar a tarefa');
 
-      if (error) {
-        console.error('Erro ao atualizar tarefa no banco:', error);
-        toast({
-          title: 'Tarefa atualizada',
-          description: 'Alterações salvas localmente. Sincronização pendente.',
-        });
-      } else {
-        console.log('Tarefa atualizada no banco de dados');
-        toast({
-          title: 'Tarefa atualizada',
-          description: 'As alterações foram salvas e sincronizadas!',
-        });
-      }
-    } catch (err) {
-      console.error('Erro ao sincronizar tarefa:', err);
-      toast({
-        title: 'Tarefa atualizada',
-        description: 'Alterações salvas localmente.',
-      });
-    }
+    if (saved) toast({ title: 'Tarefa atualizada' });
   };
 
   const [selectedDate, setSelectedDate] = useState<number>(14); // Default to day 14
@@ -1060,28 +1014,28 @@ export const Matrix = () => {
     {
       title: 'FAZER_AGORA',
       description: 'URGENTE + IMPORTANTE',
-      color: 'bg-[#18181b]/80 backdrop-blur-sm',
+      color: 'bg-[#1d1916]/80 backdrop-blur-sm',
       borderColor: 'border-[#ff79c6]',
       textColor: 'text-[#ff79c6]'
     },
     {
       title: 'AGENDAR',
       description: '!URGENTE + IMPORTANTE',
-      color: 'bg-[#18181b]/80 backdrop-blur-sm',
+      color: 'bg-[#1d1916]/80 backdrop-blur-sm',
       borderColor: 'border-[#8be9fd]',
       textColor: 'text-[#8be9fd]'
     },
     {
       title: 'DELEGAR',
       description: 'URGENTE + !IMPORTANTE',
-      color: 'bg-[#18181b]/80 backdrop-blur-sm',
+      color: 'bg-[#1d1916]/80 backdrop-blur-sm',
       borderColor: 'border-[#f1fa8c]',
       textColor: 'text-[#f1fa8c]'
     },
     {
       title: 'ELIMINAR',
       description: '!URGENTE + !IMPORTANTE',
-      color: 'bg-[#18181b]/80 backdrop-blur-sm',
+      color: 'bg-[#1d1916]/80 backdrop-blur-sm',
       borderColor: 'border-[#bd93f9]',
       textColor: 'text-[#bd93f9]'
     }
@@ -1099,12 +1053,18 @@ export const Matrix = () => {
     }
   };
 
+  // O alvo pode ser o quadrante ou um cartão dentro dele. Nunca extrair número do id de uma
+  // tarefa: parseInt lê os dígitos iniciais do UUID e inventa um quadrante.
+  const quadrantOf = (overId: string): number | undefined =>
+    overId.startsWith('quadrant-')
+      ? Number(overId.slice('quadrant-'.length))
+      : tasks.find(t => t.id === overId)?.quadrant;
+
   const handleDragOver = (event: DragOverEvent) => {
     const { over } = event;
     if (over) {
-      const quadrantId = over.id as string;
-      const quadrantNumber = parseInt(quadrantId.replace('quadrant-', ''));
-      if (!isNaN(quadrantNumber)) {
+      const quadrantNumber = quadrantOf(over.id as string);
+      if (quadrantNumber !== undefined) {
         setOverQuadrant(quadrantNumber);
       }
     } else {
@@ -1116,10 +1076,9 @@ export const Matrix = () => {
     const { active, over } = event;
 
     if (over && activeTask) {
-      const quadrantId = over.id as string;
-      const newQuadrant = parseInt(quadrantId.replace('quadrant-', ''));
+      const newQuadrant = quadrantOf(over.id as string);
 
-      if (!isNaN(newQuadrant) && activeTask.quadrant !== newQuadrant) {
+      if (newQuadrant !== undefined && activeTask.quadrant !== newQuadrant) {
         // Calcular novos valores de urgência/importância baseado no quadrante
         let newUrgency = activeTask.urgency;
         let newImportance = activeTask.importance;
@@ -1150,6 +1109,7 @@ export const Matrix = () => {
             : task
         );
 
+        const before = activeTask;
         updateTasks(updatedTasks);
 
         const quadrantNames = [
@@ -1159,28 +1119,24 @@ export const Matrix = () => {
           'Eliminar'
         ];
 
-        // Sincronizar com banco de dados
-        const userId = user?.uid || (user as any)?.id || 'anonymous-user';
-        try {
-          const { error } = await dbUpdateTask(activeTask.id, {
-            quadrant: newQuadrant,
-            urgency: newUrgency,
-            importance: newImportance
-          }, userId);
+        // Limpa o arraste antes de esperar o servidor, para o cartão não ficar "em arraste".
+        setActiveId(null);
+        setActiveTask(null);
+        setOverQuadrant(null);
 
-          if (error) {
-            console.error('Erro ao sincronizar movimento:', error);
-          } else {
-            console.log('Movimento sincronizado com o banco');
-          }
-        } catch (err) {
-          console.error('Erro ao sincronizar:', err);
+        const saved = await persist(() => dbUpdateTask(before.id, {
+          quadrant: newQuadrant,
+          urgency: newUrgency,
+          importance: newImportance
+        }), restoreTask(before), 'Não foi possível mover a tarefa');
+
+        if (saved) {
+          toast({
+            title: 'Tarefa movida',
+            description: `"${before.title}" movida para ${quadrantNames[newQuadrant]}`,
+          });
         }
-
-        toast({
-          title: 'Tarefa movida',
-          description: `"${activeTask.title}" movida para ${quadrantNames[newQuadrant]}`,
-        });
+        return;
       }
     }
 
@@ -1219,6 +1175,7 @@ export const Matrix = () => {
     };
 
     // Atualizar estado local imediatamente para UX responsiva
+    const draft = newTask;
     const updatedTasks = [...tasks, createdTask];
     setTasks(updatedTasks);
     saveTasksToLocalStorage(updatedTasks);
@@ -1232,43 +1189,26 @@ export const Matrix = () => {
       start_date: null
     });
 
-    // Salvar no banco de dados em background
-    const userId = user?.uid || (user as any)?.id || 'anonymous-user';
-    try {
-      const { error } = await dbCreateTask({
-        // Mesmo id da tela: sem ele o servidor inventa outro e as próximas atualizações,
-        // conclusões e exclusões desta tarefa não a encontram.
-        id: createdTask.id,
-        title: createdTask.title,
-        description: createdTask.description,
-        urgency: createdTask.urgency,
-        importance: createdTask.importance,
-        quadrant: createdTask.quadrant,
-        completed: createdTask.completed,
-        tags: createdTask.tags,
-        start_date: createdTask.start_date
-      }, userId);
+    // Mesmo id da tela: sem ele o servidor inventa outro e as próximas atualizações,
+    // conclusões e exclusões desta tarefa não a encontram.
+    const saved = await persist(() => dbCreateTask({
+      id: createdTask.id,
+      title: createdTask.title,
+      description: createdTask.description,
+      urgency: createdTask.urgency,
+      importance: createdTask.importance,
+      quadrant: createdTask.quadrant,
+      completed: createdTask.completed,
+      tags: createdTask.tags,
+      start_date: createdTask.start_date
+    }), current => current.filter(t => t.id !== createdTask.id), 'Não foi possível criar a tarefa');
 
-      if (error) {
-        console.error('Erro ao salvar tarefa no banco:', error);
-        toast({
-          title: 'Aviso',
-          description: 'Tarefa criada localmente. Sincronização pendente.',
-          variant: 'destructive'
-        });
-      } else {
-        console.log('Tarefa salva no banco de dados com sucesso');
-        toast({
-          title: 'Tarefa adicionada',
-          description: 'Nova tarefa criada e sincronizada!'
-        });
-      }
-    } catch (err) {
-      console.error('Erro ao criar tarefa:', err);
-      toast({
-        title: 'Tarefa adicionada',
-        description: 'Nova tarefa criada localmente!'
-      });
+    if (saved) {
+      toast({ title: 'Tarefa adicionada' });
+    } else {
+      // devolve o que foi digitado para o usuário tentar de novo
+      setNewTask(draft);
+      setIsAddModalOpen(true);
     }
   };
 
@@ -1307,50 +1247,15 @@ export const Matrix = () => {
 
     saveTasksToLocalStorage(updatedTasks);
 
-    // Sincronizar com banco de dados
-    const userId = user?.uid || (user as any)?.id || 'anonymous-user';
-    try {
-      const { error } = await dbToggleTask(taskId, newCompleted, userId);
-      if (error) {
-        console.error('Erro ao atualizar status no banco:', error);
-      } else {
-        console.log('Status da tarefa sincronizado com o banco');
-      }
-    } catch (err) {
-      console.error('Erro ao sincronizar status:', err);
-    }
+    await persist(() => dbToggleTask(taskId, newCompleted), restoreTask(taskToUpdate), 'Não foi possível atualizar a tarefa');
   };
 
   const deleteTask = async (taskId: string) => {
-    // Atualizar estado local imediatamente
-    const updatedTasks = tasks.filter(task => task.id !== taskId);
-    setTasks(updatedTasks);
-    saveTasksToLocalStorage(updatedTasks);
+    const before = tasks.find(t => t.id === taskId);
+    updateTasks(tasks.filter(task => task.id !== taskId));
 
-    // Sincronizar com banco de dados
-    const userId = user?.uid || (user as any)?.id || 'anonymous-user';
-    try {
-      const { error } = await dbDeleteTask(taskId, userId);
-      if (error) {
-        console.error('Erro ao excluir do banco:', error);
-        toast({
-          title: 'Tarefa excluída',
-          description: 'Removida localmente. Sincronização pendente.'
-        });
-      } else {
-        console.log('Tarefa excluída do banco de dados');
-        toast({
-          title: 'Tarefa excluída',
-          description: 'A tarefa foi removida permanentemente.'
-        });
-      }
-    } catch (err) {
-      console.error('Erro ao excluir tarefa:', err);
-      toast({
-        title: 'Tarefa excluída',
-        description: 'Removida localmente.'
-      });
-    }
+    const saved = await persist(() => dbDeleteTask(taskId), restoreTask(before), 'Não foi possível excluir a tarefa');
+    if (saved) toast({ title: 'Tarefa excluída' });
   };
 
   // Estado para o diálogo de confirmação de exclusão
@@ -1464,16 +1369,14 @@ export const Matrix = () => {
 
   // Função para salvar edição inline
   const saveInlineEdit = (taskId: string) => {
-    if (!inlineEditTitle.trim()) return;
+    const before = tasks.find(t => t.id === taskId);
+    const title = inlineEditTitle.trim();
+    if (!title || !before) return;
+    const description = inlineEditDescription;
 
-    setTasks(prev => prev.map(task =>
-      task.id === taskId
-        ? { ...task, title: inlineEditTitle, description: inlineEditDescription }
-        : task
-    ));
-    setInlineEditingTaskId(null);
-    setInlineEditTitle('');
-    setInlineEditDescription('');
+    applyTasks(current => current.map(task => task.id === taskId ? { ...task, title, description } : task));
+    cancelInlineEdit();
+    void persist(() => dbUpdateTask(taskId, { title, description }), restoreTask(before), 'Não foi possível salvar a edição');
   };
 
   // Função para cancelar edição inline
@@ -1561,11 +1464,11 @@ export const Matrix = () => {
     );
   };
 
-  // Função auxiliar para salvar tarefas no localStorage
+  // O servidor é a fonte da verdade; o localStorage guarda só uma cópia para uso offline.
+  // Função auxiliar para salvar essa cópia
   const saveTasksToLocalStorage = (tasks) => {
     try {
       localStorage.setItem('tasks', JSON.stringify(tasks));
-      console.log(`${tasks.length} tarefas salvas no localStorage`);
     } catch (error) {
       console.error('Erro ao salvar tarefas no localStorage:', error);
     }
@@ -1575,6 +1478,38 @@ export const Matrix = () => {
   const updateTasks = (newTasks) => {
     setTasks(newTasks);
     saveTasksToLocalStorage(newTasks);
+  };
+
+  const applyTasks = (change: (current: Task[]) => Task[]) => {
+    setTasks(current => {
+      const next = change(current);
+      saveTasksToLocalStorage(next);
+      return next;
+    });
+  };
+
+  // Devolve uma tarefa ao estado anterior (ou a recoloca, se tinha sido excluída).
+  const restoreTask = (before: Task | undefined) => (current: Task[]) => {
+    if (!before) return current;
+    return current.some(t => t.id === before.id)
+      ? current.map(t => (t.id === before.id ? before : t))
+      : [...current, before];
+  };
+
+  // O servidor é a fonte da verdade e não há fila de reenvio: se a gravação falhar,
+  // desfaz a mudança e avisa, em vez de mostrar algo que sumiria no próximo carregamento.
+  const persist = async (
+    save: () => Promise<{ error: Error | null }>,
+    undo: (current: Task[]) => Task[],
+    failTitle: string,
+  ): Promise<boolean> => {
+    const { error } = await save();
+    if (!error) return true;
+    console.error(failTitle, error);
+    applyTasks(undo);
+    if (error instanceof ApiError && error.status === 401) return false; // o AuthContext já avisa
+    toast({ title: failTitle, description: `${asSentence(error.message)} A alteração foi desfeita.`, variant: 'destructive' });
+    return false;
   };
 
   // Timer Widget handlers
@@ -1603,20 +1538,14 @@ export const Matrix = () => {
       setTasks(updatedTasks);
       saveTasksToLocalStorage(updatedTasks);
 
-      // Sincronizar com banco de dados
-      const userId = user?.uid || (user as any)?.id || 'anonymous-user';
-      try {
-        await dbUpdateTask(taskId, { time_spent: newTimeSpent }, userId);
-      } catch (err) {
-        console.error('Erro ao sincronizar tempo:', err);
-      }
+      if (!await persist(() => dbUpdateTask(taskId, { time_spent: newTimeSpent }), restoreTask(task), 'Não foi possível registrar o tempo')) return;
 
       toast({
         title: 'Sessão concluída!',
         description: `+${Math.floor(timeSpent / 60)} minutos registrados para "${task.title}"`,
       });
     }
-  }, [tasks, user, toast]);
+  }, [tasks, toast]);
 
   const handleTimerWidgetStop = useCallback(() => {
     setActiveTimer(null);
@@ -1627,8 +1556,10 @@ export const Matrix = () => {
     );
   }, []);
 
+  const [timerOpenSignal, setTimerOpenSignal] = useState(0);
   const handleSelectTaskForTimer = useCallback((task: Task) => {
     setSelectedTimerTask(task);
+    setTimerOpenSignal((n) => n + 1);
   }, []);
 
   // Modo API: o servidor é a fonte da verdade e o localStorage fica só como cache offline.
@@ -1639,12 +1570,14 @@ export const Matrix = () => {
     if (!USE_API || !apiUserId) return;
     let cancelled = false;
     setIsLoadingTasks(true);
+    setLoadError(null);
     (async () => {
       try {
         const { data, error } = await dbGetTasks(apiUserId);
         if (cancelled) return;
         if (error || !data) {
           console.warn('Não foi possível carregar as tarefas do servidor; mantendo o cache local.', error);
+          setLoadError(error?.message ?? 'Erro desconhecido');
           return;
         }
         const loaded: Task[] = data.map(t => ({
@@ -1668,7 +1601,7 @@ export const Matrix = () => {
       }
     })();
     return () => { cancelled = true; };
-  }, [apiUserId]);
+  }, [apiUserId, reloadKey]);
 
   // Carregar tarefas do localStorage ao inicializar
   useEffect(() => {
@@ -1685,7 +1618,6 @@ export const Matrix = () => {
           start_date: task.start_date || null
         }));
         setTasks(formattedTasks);
-        console.log(`${formattedTasks.length} tarefas carregadas do localStorage`);
       }
     } catch (error) {
       console.error('Erro ao carregar tarefas do localStorage:', error);
@@ -1724,7 +1656,7 @@ export const Matrix = () => {
               </p>
 
               {/* Quick Tag Selector */}
-              <div className="text-gray-700 dark:text-gray-300 backdrop-blur-md bg-white/50 dark:bg-gray-800/30 hover:bg-white/60 dark:hover:bg-gray-800/40 border border-gray-200/50 dark:border-gray-700/50 rounded-xl p-4 shadow-lg transition-all duration-200 w-full max-w-3xl mx-auto mb-4">
+              <div className="text-[#0f172a] bg-white hover:bg-[#fbfbfc] border border-[#e5e7eb] rounded-xl p-4 shadow-sm transition-all duration-200 w-full max-w-3xl mx-auto mb-4">
                 <QuickTagSelector />
               </div>
             </div>
@@ -1736,7 +1668,7 @@ export const Matrix = () => {
                     <TooltipTrigger asChild>
                       <button
                         onClick={() => setIsAddModalOpen(true)}
-                        className="p-2.5 bg-primary text-white rounded-lg transition-all duration-300 hover:bg-primary/90 hover:shadow-md shadow-sm flex items-center gap-1.5 w-full sm:w-auto justify-center"
+                        className="p-2.5 bg-primary text-primary-foreground rounded-lg transition-all duration-300 hover:bg-primary/90 hover:shadow-md shadow-sm flex items-center gap-1.5 w-full sm:w-auto justify-center"
                         title="Adicionar nova tarefa"
                       >
                         <Plus className="h-4 w-4" />
@@ -1752,21 +1684,35 @@ export const Matrix = () => {
             </div>
           </div>
 
+          {loadError && (
+            <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#fecaca] bg-[#fef2f2] px-4 py-3 text-sm text-[#991b1b]">
+              <p>Não foi possível carregar suas tarefas. {asSentence(loadError)} O que aparece abaixo pode estar desatualizado.</p>
+              <button
+                type="button"
+                onClick={() => setReloadKey(k => k + 1)}
+                disabled={isLoadingTasks}
+                className="rounded-lg border border-[#991b1b] px-4 py-2 font-medium disabled:opacity-50"
+              >
+                {isLoadingTasks ? 'Carregando...' : 'Tentar novamente'}
+              </button>
+            </div>
+          )}
+
           <Tabs defaultValue="matriz" className="w-full">
             <TabsList className="grid grid-cols-3 w-full max-w-md mx-auto mb-8 border rounded-lg p-1 bg-muted/20 backdrop-blur-sm shadow-sm">
-              <TabsTrigger value="matriz" className="data-[state=active]:bg-background data-[state=active]:shadow-sm rounded-md">
+              <TabsTrigger value="matriz" aria-label="Matriz" className="data-[state=active]:bg-background data-[state=active]:shadow-sm rounded-md">
                 <div className="flex items-center gap-1.5">
                   <LayoutGrid className="h-4 w-4" />
                   <span className="hidden sm:inline">Matriz</span>
                 </div>
               </TabsTrigger>
-              <TabsTrigger value="concluidas" className="data-[state=active]:bg-background data-[state=active]:shadow-sm rounded-md">
+              <TabsTrigger value="concluidas" aria-label="Concluídas" className="data-[state=active]:bg-background data-[state=active]:shadow-sm rounded-md">
                 <div className="flex items-center gap-1.5">
                   <CheckCircle className="h-4 w-4" />
                   <span className="hidden sm:inline">Concluídas</span>
                 </div>
               </TabsTrigger>
-              <TabsTrigger value="todas" className="data-[state=active]:bg-background data-[state=active]:shadow-sm rounded-md">
+              <TabsTrigger value="todas" aria-label="Todas" className="data-[state=active]:bg-background data-[state=active]:shadow-sm rounded-md">
                 <div className="flex items-center gap-1.5">
                   <BarChart2 className="h-4 w-4" />
                   <span className="hidden sm:inline">Todas</span>
@@ -1903,78 +1849,20 @@ export const Matrix = () => {
 
 
         {/* Modal de confirmação de exclusão personalizado */}
-        {isDeleteDialogOpen && taskToDelete && (
-          <div
-            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center"
-            onClick={(e) => {
-              // Fechar o modal quando clicar no backdrop (fora do modal)
-              if (e.target === e.currentTarget) {
-                handleCancelDelete();
-              }
-            }}
-          >
-            <div
-              className="bg-background border border-gray-700 rounded-lg shadow-lg p-6 max-w-md mx-auto relative"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleCancelDelete();
-                }}
-                className="absolute right-4 top-4 text-gray-400 hover:text-gray-100 rounded-full p-1 hover:bg-gray-800/50 transition-colors"
-                title="Fechar"
-                aria-label="Fechar diálogo"
-              >
-                <X size={18} />
-              </button>
-
-              <div className="mb-4">
-                <h2 className="flex items-center gap-2 text-red-400 text-lg font-semibold">
-                  <AlertTriangle size={18} />
-                  Confirmar exclusão
-                </h2>
-
-                {/* Informações da tarefa que será excluída */}
-                <div className="mt-4 mb-3 p-3 border border-gray-700/60 rounded-md bg-gray-800/20">
-                  <p className="font-medium mb-1 text-base">
-                    {tasks.find(t => t.id === taskToDelete)?.title || "Tarefa"}
-                  </p>
-                  {tasks.find(t => t.id === taskToDelete)?.description && (
-                    <p className="text-sm text-muted-foreground line-clamp-2">
-                      {tasks.find(t => t.id === taskToDelete)?.description}
-                    </p>
-                  )}
-                </div>
-
-                <p className="text-sm text-muted-foreground mt-2">
-                  Tem certeza que deseja excluir esta tarefa? Esta ação não poderá ser desfeita.
-                </p>
-              </div>
-
-              <div className="flex sm:justify-end gap-2 mt-6">
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleCancelDelete();
-                  }}
-                  className="px-4 py-2 rounded-md bg-gray-700 hover:bg-gray-600 text-white border-0 focus:ring-1 focus:ring-gray-400 text-sm font-medium"
-                >
-                  Cancelar
-                </button>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleConfirmDelete();
-                  }}
-                  className="px-4 py-2 rounded-md bg-red-500 hover:bg-red-600 text-white border-0 text-sm font-medium"
-                >
-                  Excluir
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+        <AlertDialog open={isDeleteDialogOpen} onOpenChange={(open) => !open && handleCancelDelete()}>
+          <AlertDialogContent className="op-light max-w-md rounded-2xl border-[#e5e7eb] bg-white text-[#0f172a]">
+            <AlertDialogHeader>
+              <AlertDialogTitle>Excluir esta tarefa?</AlertDialogTitle>
+              <AlertDialogDescription className="break-words text-[#475569]">
+                “{tasks.find(t => t.id === taskToDelete)?.title || 'Tarefa'}” será excluída. Esta ação não poderá ser desfeita.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+              <AlertDialogAction className="bg-[#dc2626] text-white hover:bg-[#b91c1c]" onClick={handleConfirmDelete}>Excluir</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
 
         {/* Overlay de arrasto - mostra a tarefa sendo arrastada */}
         <DragOverlay dropAnimation={{
@@ -1982,10 +1870,10 @@ export const Matrix = () => {
           easing: 'cubic-bezier(0.18, 0.67, 0.6, 1.22)',
         }}>
           {activeTask ? (
-            <div className="matrix-drag-overlay p-3 max-w-xs">
+            <div className="op-light matrix-drag-overlay p-3 max-w-xs">
               <div className="flex items-center gap-2">
                 <Move className="h-4 w-4 text-[var(--industrial-accent)]" />
-                <h4 className="font-bold text-sm truncate text-white">{activeTask.title}</h4>
+                <h4 className="font-bold text-sm truncate text-[var(--industrial-text)]">{activeTask.title}</h4>
               </div>
               {activeTask.description && (
                 <p className="text-xs mt-1 text-[var(--industrial-text-muted)] truncate">{activeTask.description}</p>
@@ -1993,9 +1881,9 @@ export const Matrix = () => {
               {activeTask.tags && activeTask.tags.length > 0 && (
                 <div className="flex gap-1 mt-2">
                   {activeTask.tags.slice(0, 3).map(tagId => {
-                    const tag = availableTags.find(t => t.id === tagId);
+                    const tag = getTagById(tagId);
                     return tag ? (
-                      <span key={tagId} className="text-[10px] px-1.5 py-0.5 rounded-sm" style={{ backgroundColor: `${tag.color}30`, color: tag.color }}>
+                      <span key={tagId} className="text-[10px] px-1.5 py-0.5 rounded-sm" style={{ backgroundColor: tagTint(tag.color), color: tagInk(tag.color) }}>
                         {tag.name}
                       </span>
                     ) : null;
@@ -2013,7 +1901,7 @@ export const Matrix = () => {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-md p-4"
+              className="op-light fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/40 p-4"
               onClick={() => setShowCelebration(false)}
             >
               <motion.div
@@ -2021,31 +1909,27 @@ export const Matrix = () => {
                 animate={{ scale: 1, y: 0, opacity: 1 }}
                 exit={{ scale: 0.8, y: 20, opacity: 0 }}
                 transition={{ type: "spring", damping: 15 }}
-                className="max-w-md w-full bg-[#18181b] border border-[#ccff00]/30 p-8 text-center relative overflow-hidden group shadow-[0_0_50px_rgba(204,255,0,0.1)] rounded-none"
+                className="max-w-md w-full bg-white border border-[#e5e7eb] p-8 text-center relative overflow-hidden group shadow-xl rounded-2xl"
                 onClick={(e) => e.stopPropagation()}
               >
-                {/* Background effects */}
-                <div className="absolute -top-24 -right-24 w-48 h-48 bg-[#ccff00]/5 rounded-full blur-3xl group-hover:bg-[#ccff00]/10 transition-colors duration-700"></div>
-                <div className="absolute -bottom-24 -left-24 w-48 h-48 bg-[#ccff00]/5 rounded-full blur-3xl group-hover:bg-[#ccff00]/10 transition-colors duration-700"></div>
-
                 <div className="mb-6 relative">
-                  <div className="w-20 h-20 bg-[#ccff00]/10 rounded-full flex items-center justify-center mx-auto mb-4 border border-[#ccff00]/20">
-                    <Trophy className="h-10 w-10 text-[#ccff00]" />
+                  <div className="w-20 h-20 bg-[#eef2ff] rounded-full flex items-center justify-center mx-auto mb-4 border border-[#e0e7ff]">
+                    <Trophy className="h-10 w-10 text-[#4f46e5]" />
                   </div>
                   <motion.div
                     animate={{ rotate: [0, 10, -10, 10, 0] }}
                     transition={{ repeat: Infinity, duration: 2, delay: 1 }}
                     className="absolute -top-1 -right-1"
                   >
-                    <PartyPopper className="h-6 w-6 text-[#ccff00]" />
+                    <PartyPopper className="h-6 w-6 text-[#4f46e5]" />
                   </motion.div>
                 </div>
 
-                <h2 className="text-3xl font-display font-black text-white mb-2 uppercase tracking-tighter italic">
-                  Missão Concluída!
+                <h2 className="text-2xl font-semibold text-[#0f172a] mb-2">
+                  Missão concluída!
                 </h2>
-                <p className="text-[#a1a1aa] mb-8 text-sm leading-relaxed max-w-[280px] mx-auto">
-                  Todas as tarefas do seu radar foram neutralizadas. Sua eficiência operacional atingiu o nível máximo hoje.
+                <p className="text-[#556478] mb-8 text-sm leading-relaxed max-w-[280px] mx-auto">
+                  Todas as tarefas de hoje foram concluídas. Ótimo trabalho mantendo o foco.
                 </p>
 
                 <div className="flex flex-col gap-3">
@@ -2054,28 +1938,28 @@ export const Matrix = () => {
                       setShowCelebration(false);
                       navigate('/productivity');
                     }}
-                    className="w-full bg-[#ccff00] text-black hover:bg-[#d9ff33] rounded-none py-4 px-6 font-mono font-black uppercase tracking-widest text-xs flex items-center justify-center transition-all duration-300 transform hover:scale-[1.02] active:scale-[0.98] border-0 outline-none"
+                    className="w-full bg-[#4f46e5] text-white hover:bg-[#4338ca] rounded-lg py-3 px-6 font-medium text-sm flex items-center justify-center transition-all duration-200 border-0 outline-none"
                   >
-                    Analisar Produtividade
+                    Analisar produtividade
                     <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
                   </button>
                   <button
                     onClick={() => setShowCelebration(false)}
-                    className="w-full text-[#71717a] hover:text-white hover:bg-white/5 bg-transparent border-0 rounded-none py-2 font-mono uppercase tracking-widest text-[10px] transition-colors outline-none"
+                    className="w-full text-[#556478] hover:text-[#0f172a] hover:bg-slate-50 bg-transparent border-0 rounded-lg py-2 text-sm transition-colors outline-none"
                   >
-                    Continuar na Matriz
+                    Continuar na matriz
                   </button>
                 </div>
 
-                <div className="mt-8 flex justify-center gap-4 border-t border-white/5 pt-6">
+                <div className="mt-8 flex justify-center gap-4 border-t border-[#e5e7eb] pt-6">
                   <div className="text-center">
-                    <p className="text-[10px] font-mono text-[#52525b] uppercase mb-1">Status</p>
-                    <p className="text-xs font-mono text-[#ccff00] font-bold">100% CLEAR</p>
+                    <p className="text-[10px] text-[#556478] uppercase tracking-wide mb-1">Status</p>
+                    <p className="text-xs text-[#4f46e5] font-semibold">100% concluído</p>
                   </div>
-                  <div className="w-px h-8 bg-white/5"></div>
+                  <div className="w-px h-8 bg-[#e5e7eb]"></div>
                   <div className="text-center">
-                    <p className="text-[10px] font-mono text-[#52525b] uppercase mb-1">Impacto</p>
-                    <p className="text-xs font-mono text-white font-bold">HIGH LEVEL</p>
+                    <p className="text-[10px] text-[#556478] uppercase tracking-wide mb-1">Impacto</p>
+                    <p className="text-xs text-[#0f172a] font-semibold">Alto</p>
                   </div>
                 </div>
               </motion.div>
@@ -2090,6 +1974,7 @@ export const Matrix = () => {
           onTimerStart={handleTimerWidgetStart}
           onTimerStop={handleTimerWidgetStop}
           tasks={tasks}
+          openSignal={timerOpenSignal}
         />
       </div>
     </DndContext>

@@ -22,7 +22,7 @@ export interface Task {
 }
 
 // Tipos para erros específicos do Google Calendar
-export interface GoogleCalendarError {
+interface GoogleCalendarError {
   code?: string;
   message: string;
   details?: Record<string, unknown>;
@@ -50,19 +50,40 @@ const isGapiLoaded = (): boolean => {
   return Boolean(window.gapi && window.gapi.client);
 };
 
+// Carrega o script da API do Google só na primeira vez que a agenda é usada
+// (antes ele era baixado em todas as páginas, inclusive na landing).
+let gapiScript: Promise<void> | null = null;
+const loadGapiScript = (): Promise<void> => {
+  if (window.gapi) return Promise.resolve();
+  gapiScript ??= new Promise<void>((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://apis.google.com/js/api.js';
+    script.async = true;
+    script.onload = () => resolve();
+    script.onerror = () => {
+      script.remove();
+      gapiScript = null; // permite tentar de novo
+      reject(new Error('Não foi possível carregar a API do Google. Verifique a conexão.'));
+    };
+    document.head.appendChild(script);
+  });
+  return gapiScript;
+};
+
 // Inicializa a API do Google Calendar
-export const initGoogleCalendarApi = (): Promise<void> => {
+const initGoogleCalendarApi = async (): Promise<void> => {
+  try {
+    await loadGapiScript();
+  } catch (error) {
+    logError(error as Error, {
+      type: ErrorType.API,
+      code: 'gapi_not_loaded',
+      context: { component: 'googleCalendar', action: 'initApi' }
+    });
+    throw error;
+  }
+
   return new Promise((resolve, reject) => {
-    if (!window.gapi) {
-      const error = new Error('API do Google não carregada');
-      logError(error, { 
-        type: ErrorType.API, 
-        code: 'gapi_not_loaded',
-        context: { component: 'googleCalendar', action: 'initApi' }
-      });
-      reject(error);
-      return;
-    }
 
     // Carregar a biblioteca cliente
     window.gapi.load('client', async () => {
@@ -120,7 +141,7 @@ export const checkCalendarAccess = async (): Promise<boolean> => {
 };
 
 // Cria um evento no calendário do Google a partir de uma tarefa
-export const createEventFromTask = async (task: Task): Promise<string | null> => {
+const createEventFromTask = async (task: Task): Promise<string | null> => {
   try {
     if (!isGapiLoaded()) {
       await initGoogleCalendarApi();
@@ -331,8 +352,6 @@ export const syncTasksWithCalendar = async (tasks: Task[]): Promise<{
 
 // Exportar para uso global
 export default {
-  initGoogleCalendarApi,
   checkCalendarAccess,
-  createEventFromTask,
   syncTasksWithCalendar
 };

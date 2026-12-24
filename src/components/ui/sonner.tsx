@@ -1,26 +1,13 @@
 
-import { useTheme } from "../../contexts/ThemeContext"
 import { Toaster as Sonner } from "sonner"
 import { cn } from "../../utils/classNames"
 
 type ToasterProps = React.ComponentProps<typeof Sonner>
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  const { currentTheme } = useTheme()
-  
-  // Mapear o tema da aplicação para o tema do sonner (light ou dark)
-  const sonnerTheme = currentTheme === 'dark' || 
-                      currentTheme === 'dracula' || 
-                      currentTheme === 'night' || 
-                      currentTheme === 'forest' ||
-                      currentTheme === 'halloween' ||
-                      currentTheme === 'luxury' ||
-                      currentTheme === 'black' ||
-                      currentTheme === 'abyss' ? 'dark' : 'light'
-
   return (
     <Sonner
-      theme={sonnerTheme as ToasterProps["theme"]}
+      theme="light"
       className="toaster group"
       toastOptions={{
         classNames: {

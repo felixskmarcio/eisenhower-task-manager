@@ -1,6 +1,5 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
-import { SpeedInsights } from '@vercel/speed-insights/react'
 import App from './App.tsx'
 import './styles/index.css'
 
@@ -8,9 +7,6 @@ import './styles/index.css'
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/security-sw.js')
-      .then(registration => {
-        console.log('Service Worker registrado com sucesso:', registration.scope);
-      })
       .catch(error => {
         console.error('Erro ao registrar Service Worker:', error);
       });
@@ -34,7 +30,6 @@ if (rootElement) {
   ReactDOM.createRoot(rootElement).render(
     <React.StrictMode>
       <App />
-      <SpeedInsights />
     </React.StrictMode>,
   );
 } else {

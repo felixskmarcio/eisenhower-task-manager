@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { toast } from '@/hooks/use-toast';
 import { updateProfileName, updateProfilePhoto, uploadProfilePhoto } from '@/services/profileService';
 import { Button } from '@/components/ui/button';
-import { ApiError, apiRequest } from '@/services/apiClient';
+import { ApiError, apiRequest, UNAUTHORIZED_EVENT } from '@/services/apiClient';
 import { apiLogin, apiRegister, apiLogout, apiVerifyCredentials, apiGoogleLogin, getStoredApiUser, hasApiSession, type ApiUser } from '@/services/apiAuth';
 
 /** Usuário da sessão, no formato que o resto do app já espera (uid, email, displayName). */
@@ -23,7 +23,6 @@ interface AuthContextType {
   signIn: (email: string, password: string) => Promise<void>;
   signInWithGoogle: (idToken: string) => Promise<void>;
   signOut: () => Promise<void>;
-  resetPassword: (email: string) => Promise<void>;
   verifyUserCredentials: (email: string, password: string) => Promise<{ valid: boolean, message: string }>;
   updateProfile: (data: { nome?: string; foto_url?: string | null }) => Promise<{ success: boolean; error?: string }>;
   uploadPhoto: (file: File) => Promise<{ success: boolean; error?: string }>;
@@ -75,6 +74,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       isMounted = false;
     };
   }, []);
+
+  // Sessão encerrada no meio do uso (refresh recusado): volta ao login com aviso.
+  useEffect(() => {
+    if (!user) return;
+    const onUnauthorized = () => {
+      if (hasApiSession()) return;
+      setUser(null);
+      setProfile(null);
+      toast({ title: 'Sua sessão expirou', description: 'Entre novamente para continuar.', variant: 'destructive' });
+      navigate('/login');
+    };
+    window.addEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
+    return () => window.removeEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
+  }, [user, navigate]);
 
   const signUp = async (email: string, password: string, nome: string) => {
     try {
@@ -158,12 +171,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const handleResetPassword = async (_email: string) => {
-    // Precisa de envio de e-mail (SMTP), ainda não configurado no servidor.
-    toast({ title: 'Recuperação de senha', description: 'Ainda não disponível no servidor próprio. Peça a um administrador para redefinir.', variant: 'destructive' });
-    throw new Error('Indisponível no servidor próprio por enquanto.');
-  };
-
   const verifyUserCredentials = async (email: string, password: string) => {
     const valid = await apiVerifyCredentials(email, password);
     return { valid, message: valid ? 'Credenciais válidas' : 'Senha incorreta' };
@@ -171,7 +178,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Atualiza nome e/ou foto do perfil do usuário logado
   const handleUpdateProfile = async (data: { nome?: string; foto_url?: string | null }): Promise<{ success: boolean; error?: string }> => {
-    const userId = user?.uid || (user as any)?.id;
+    const userId = user?.id;
     if (!userId) {
       return { success: false, error: 'Usuário não autenticado.' };
     }
@@ -199,7 +206,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Re-busca o perfil do usuário logado
   const handleRefreshProfile = async () => {
-    const userId = user?.uid || (user as any)?.id;
+    const userId = user?.id;
     if (userId) {
       await fetchProfile(userId);
     }
@@ -208,7 +215,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Envia a foto como arquivo de verdade: o servidor reprocessa (valida, redimensiona,
   // remove metadados) antes de salvar em disco.
   const handleUploadPhoto = async (file: File): Promise<{ success: boolean; error?: string }> => {
-    const userId = user?.uid || (user as any)?.id;
+    const userId = user?.id;
     if (!userId) return { success: false, error: 'Usuário não autenticado.' };
     const result = await uploadProfilePhoto(file);
     if (!result.success) return result;
@@ -223,7 +230,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     signIn,
     signInWithGoogle: handleGoogleSignIn,
     signOut: handleSignOut,
-    resetPassword: handleResetPassword,
     verifyUserCredentials,
     updateProfile: handleUpdateProfile,
     uploadPhoto: handleUploadPhoto,

@@ -106,7 +106,7 @@ class ErrorBoundary extends Component<Props, State> {
                 {error && error.message}
               </p>
               
-              {errorInfo && (
+              {import.meta.env.DEV && errorInfo && (
                 <div className="mt-2">
                   <details className="cursor-pointer">
                     <summary className="text-sm text-red-700 dark:text-red-400 font-medium mb-2">

@@ -13,7 +13,6 @@
     "start": "node dist/index.js",
     "migrate": "tsx src/migrate-cli.ts",
     "dev:memory": "tsx scripts/dev-pglite.ts",
-    "mint-token": "tsx scripts/mint-token.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

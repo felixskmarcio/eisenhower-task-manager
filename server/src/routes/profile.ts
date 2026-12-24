@@ -67,18 +67,5 @@ export function profileRouter(db: Db, uploadsDir: string): Router {
     }),
   );
 
-  r.delete(
-    '/photo',
-    ah(async (req, res) => {
-      const userId = userIdOf(req);
-      const before = await getProfile(db, userId);
-      if (!before) throw notFound('Perfil');
-      const profile = await upsertOwnProfile(db, userId, { foto_url: null });
-      await deletePhotoFile(uploadsDir, before.foto_url);
-      await audit(db, req, { userId, action: 'UPDATE', table: 'profiles', recordId: userId, oldData: slim(before), newData: slim(profile) });
-      res.json(profile);
-    }),
-  );
-
   return r;
 }
