@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Calendar as CalendarIcon, RefreshCw, Check, AlertCircle } from 'lucide-react';
+import { Calendar as CalendarIcon, RefreshCw, Check, AlertTriangle } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { syncTasksWithCalendar, checkCalendarAccess } from '@/services/googleCalendar';
 import { getCalendarAccessToken as getAccessToken } from '@/services/googleIdentity';
@@ -143,7 +143,7 @@ const GoogleCalendarSyncButton: React.FC<GoogleCalendarSyncButtonProps> = ({
           variant: "destructive",
         })}
       >
-        <AlertCircle size={16} />
+        <AlertTriangle size={16} />
         <span>Não conectado</span>
       </Button>
     );

@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   Trash2, X, Save, AlertTriangle, Calendar as CalendarIcon,
   Zap, Star, Target, Clock, FileText, Tag as TagIcon,
-  CheckCircle2, AlertCircle, Loader2, ChevronDown, Info
+  CheckCircle, Loader2, ChevronDown, Info
 } from 'lucide-react';
 import TagSelector from './TagSelector';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { Slider } from '@/components/ui/slider';
+import PriorityChoice from './PriorityChoice';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -131,58 +131,6 @@ const EditTaskModal = ({
     }
   };
 
-  const getQuadrantInfo = () => {
-    const isUrgent = editedTask.urgency > 5;
-    const isImportant = editedTask.importance > 5;
-
-    if (isUrgent && isImportant) return {
-      name: 'Fazer Agora',
-      description: 'Urgente e importante - prioridade máxima',
-      color: 'text-red-400',
-      bg: 'bg-red-500/10 border-red-500/30',
-      icon: Zap
-    };
-    if (!isUrgent && isImportant) return {
-      name: 'Agendar',
-      description: 'Importante mas não urgente - planeje',
-      color: 'text-blue-400',
-      bg: 'bg-blue-500/10 border-blue-500/30',
-      icon: Clock
-    };
-    if (isUrgent && !isImportant) return {
-      name: 'Delegar',
-      description: 'Urgente mas não importante - delegue',
-      color: 'text-amber-400',
-      bg: 'bg-amber-500/10 border-amber-500/30',
-      icon: Target
-    };
-    return {
-      name: 'Eliminar',
-      description: 'Nem urgente nem importante - elimine',
-      color: 'text-gray-400',
-      bg: 'bg-gray-500/10 border-gray-500/30',
-      icon: X
-    };
-  };
-
-  const quadrant = getQuadrantInfo();
-  const QuadrantIcon = quadrant.icon;
-
-  const getUrgencyColor = (value: number) => {
-    if (value > 7) return { text: 'text-red-400', bg: 'bg-red-500/20', bar: '#ef4444' };
-    if (value > 4) return { text: 'text-amber-400', bg: 'bg-amber-500/20', bar: '#f59e0b' };
-    return { text: 'text-emerald-400', bg: 'bg-emerald-500/20', bar: '#10b981' };
-  };
-
-  const getImportanceColor = (value: number) => {
-    if (value > 7) return { text: 'text-violet-400', bg: 'bg-violet-500/20', bar: '#8b5cf6' };
-    if (value > 4) return { text: 'text-blue-400', bg: 'bg-blue-500/20', bar: '#3b82f6' };
-    return { text: 'text-indigo-400', bg: 'bg-indigo-500/20', bar: '#6366f1' };
-  };
-
-  const urgencyColors = getUrgencyColor(editedTask.urgency);
-  const importanceColors = getImportanceColor(editedTask.importance);
-
   if (!isOpen) return null;
 
   return (
@@ -255,7 +203,7 @@ const EditTaskModal = ({
                     animate={{ opacity: 1, y: 0 }}
                     className="text-[#b91c1c] text-[10px] flex items-center gap-1"
                   >
-                    <AlertCircle className="h-3 w-3" />
+                    <AlertTriangle className="h-3 w-3" />
                     {errors.title}
                   </motion.p>
                 ) : null}
@@ -342,7 +290,7 @@ const EditTaskModal = ({
               className="p-4 border bg-[#f8fafc] border-[#e5e7eb] rounded-xl"
             >
               <h3 id="status-heading" className="text-xs font-medium text-[#556478] mb-3 flex items-center gap-2">
-                <CheckCircle2 className="h-3 w-3" />
+                <CheckCircle className="h-3 w-3" />
                 Status
               </h3>
               <div className="flex items-center justify-between p-2 border bg-white border-[#e5e7eb] rounded-lg">
@@ -369,89 +317,16 @@ const EditTaskModal = ({
             aria-labelledby="priority-heading"
             className="p-4 border bg-[#f8fafc] border-[#e5e7eb] rounded-xl"
           >
-            <div className="flex items-center justify-between mb-4">
-              <h3 id="priority-heading" className="text-xs font-medium text-[#556478] flex items-center gap-2">
-                <Target className="h-3 w-3" />
-                Prioridade
-              </h3>
-              <motion.div
-                key={quadrant.name}
-                initial={{ scale: 0.9, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                className={cn(
-                  "px-2 py-1 text-[10px] font-semibold border rounded-full flex items-center gap-1.5",
-                  quadrant.name === 'Fazer Agora' ? 'text-[#b91c1c] border-[#dc2626]/30 bg-[#dc2626]/10' :
-                    quadrant.name === 'Agendar' ? 'text-[#1d4ed8] border-[#2563eb]/30 bg-[#2563eb]/10' :
-                      quadrant.name === 'Delegar' ? 'text-[#92400e] border-[#d97706]/30 bg-[#d97706]/10' :
-                        'text-[#556478] border-[#64748b]/30 bg-[#64748b]/10'
-                )}
-              >
-                {quadrant.name}
-              </motion.div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div role="group" aria-labelledby="urgency-label">
-                <div className="flex items-center justify-between mb-2">
-                  <label id="urgency-label" className="flex items-center gap-2 text-xs font-medium text-[#556478]">
-                    Urgência
-                  </label>
-                  <span className={cn(
-                    "px-2 py-0.5 text-[10px] font-semibold border rounded-full",
-                    editedTask.urgency > 7 ? 'text-[#b91c1c] border-[#dc2626]/30 bg-[#dc2626]/10' :
-                      editedTask.urgency > 4 ? 'text-[#92400e] border-[#d97706]/30 bg-[#d97706]/10' :
-                        'text-[#166534] border-[#16a34a]/30 bg-[#16a34a]/10'
-                  )}>
-                    {editedTask.urgency}
-                  </span>
-                </div>
-                <div className="relative pt-1">
-                  <Slider
-                    min={1}
-                    max={10}
-                    step={1}
-                    value={[editedTask.urgency]}
-                    aria-label="Nível de urgência"
-                    onValueChange={(value) => setEditedTask(prev => ({ ...prev, urgency: value[0] }))}
-                    className="relative z-10 cursor-pointer"
-                  />
-                </div>
-              </div>
-
-              <div role="group" aria-labelledby="importance-label">
-                <div className="flex items-center justify-between mb-2">
-                  <label id="importance-label" className="flex items-center gap-2 text-xs font-medium text-[#556478]">
-                    Importância
-                  </label>
-                  <span className={cn(
-                    "px-2 py-0.5 text-[10px] font-semibold border rounded-full",
-                    editedTask.importance > 7 ? 'text-[#1d4ed8] border-[#2563eb]/30 bg-[#2563eb]/10' :
-                      editedTask.importance > 4 ? 'text-[#4f46e5] border-[#4f46e5]/30 bg-[#4f46e5]/10' :
-                        'text-[#7c3aed] border-[#7c3aed]/30 bg-[#7c3aed]/10'
-                  )}>
-                    {editedTask.importance}
-                  </span>
-                </div>
-                <div className="relative pt-1">
-                  <Slider
-                    min={1}
-                    max={10}
-                    step={1}
-                    value={[editedTask.importance]}
-                    aria-label="Nível de importância"
-                    onValueChange={(value) => setEditedTask(prev => ({ ...prev, importance: value[0] }))}
-                    className="relative z-10 cursor-pointer"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-4 flex items-start gap-2 p-2 border text-[10px] bg-white border-[#e5e7eb] text-[#556478] rounded-lg">
-              <Info className="h-3 w-3 flex-shrink-0 mt-0.5" />
-              <p>
-                {quadrant.description}
-              </p>
-            </div>
+            <h3 id="priority-heading" className="text-xs font-medium text-[#556478] mb-4 flex items-center gap-2">
+              <Target className="h-3 w-3" />
+              Prioridade
+            </h3>
+            <PriorityChoice
+              idPrefix="edit"
+              urgency={editedTask.urgency}
+              importance={editedTask.importance}
+              onChange={v => setEditedTask(prev => ({ ...prev, ...v }))}
+            />
           </section>
 
           <section
@@ -499,7 +374,7 @@ const EditTaskModal = ({
                     onClick={handleDelete}
                     className="rounded-lg bg-[#ef4444] hover:bg-[#dc2626] text-xs"
                   >
-                    <Trash2 className="h-3 w-3 mr-1" />
+                    <Trash2 className="h-4 w-4 mr-1" />
                     Excluir
                   </Button>
                 </div>
@@ -517,14 +392,14 @@ const EditTaskModal = ({
                   onClick={() => setShowDeleteConfirm(true)}
                   className="rounded-lg text-[#b91c1c] hover:text-[#ef4444] hover:bg-[#ef4444]/10 text-xs"
                 >
-                  <Trash2 className="h-3 w-3 mr-1" />
+                  <Trash2 className="h-4 w-4 mr-1" />
                   Excluir
                 </Button>
                 <div className="flex gap-2">
                   <Button
                     variant="outline"
                     onClick={onClose}
-                    className="rounded-lg border-[#e5e7eb] text-[#556478] hover:bg-[#e5e7eb] hover:text-[#0f172a] text-xs px-4"
+                    className="rounded-lg border-[#e5e7eb] text-[#556478] hover:bg-[#e5e7eb] hover:text-[#0f172a] text-sm h-11 px-4"
                   >
                     Cancelar
                   </Button>
@@ -532,19 +407,19 @@ const EditTaskModal = ({
                     onClick={handleSubmit}
                     disabled={!!errors.title || isSubmitting}
                     className={cn(
-                      "min-w-[100px] rounded-lg bg-[#4f46e5] text-white hover:bg-[#4338ca] font-medium text-xs px-6",
+                      "min-w-[100px] rounded-lg bg-[#4f46e5] text-white hover:bg-[#4338ca] font-medium text-sm h-11 px-6",
                       "disabled:opacity-50 disabled:cursor-not-allowed",
                       "transition-all duration-200"
                     )}
                   >
                     {isSubmitting ? (
                       <>
-                        <Loader2 className="h-3 w-3 mr-2 animate-spin" />
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                         Salvando...
                       </>
                     ) : (
                       <>
-                        <Save className="h-3 w-3 mr-2" />
+                        <Save className="h-4 w-4 mr-2" />
                         Salvar
                       </>
                     )}

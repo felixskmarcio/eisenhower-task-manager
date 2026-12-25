@@ -373,7 +373,7 @@ const AdminPage = () => {
             className="btn-industrial btn-industrial-primary text-white rounded-lg h-12 px-6 flex items-center gap-2"
             data-testid="button-create-user"
           >
-            <Plus className="h-4 w-4" strokeWidth={2.5} />
+            <Plus className="h-4 w-4" />
             Novo usuário
           </Button>
         </div>

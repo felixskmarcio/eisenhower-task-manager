@@ -1,13 +1,14 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Tag, AlertTriangle, Calendar as CalendarIcon } from 'lucide-react';
+import PriorityChoice from './PriorityChoice';
+import { QUADRANT_LABELS } from '@/lib/quadrants';
 import TagSelector from './TagSelector';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Slider } from '@/components/ui/slider';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -35,6 +36,7 @@ interface AddTaskModalProps {
   }>>;
   onAddTask: () => void;
   isDarkMode: boolean;
+  presetQuadrant?: number | null;
 }
 
 const AddTaskModal = ({
@@ -43,16 +45,24 @@ const AddTaskModal = ({
   newTask,
   setNewTask,
   onAddTask,
-  isDarkMode
+  isDarkMode,
+  presetQuadrant = null
 }: AddTaskModalProps) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isTitleFocused, setIsTitleFocused] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [submitTried, setSubmitTried] = useState(false);
+  const titleRef = useRef<HTMLInputElement>(null);
 
   if (!isOpen) return null;
 
   const handleSubmit = () => {
-    if (!newTask.title.trim()) return;
+    if (isSubmitting) return;
+    if (!newTask.title.trim()) {
+      setSubmitTried(true);
+      titleRef.current?.focus();
+      return;
+    }
 
     setIsSubmitting(true);
 
@@ -70,17 +80,7 @@ const AddTaskModal = ({
     setTimeout(() => setCalendarOpen(false), 100);
   };
 
-  const getUrgencyColor = (value: number) => {
-    if (value > 7) return 'from-red-500 to-red-600';
-    if (value > 4) return 'from-yellow-400 to-yellow-500';
-    return 'from-green-500 to-green-600';
-  };
-
-  const getImportanceColor = (value: number) => {
-    if (value > 7) return 'from-blue-500 to-blue-600';
-    if (value > 4) return 'from-indigo-400 to-indigo-500';
-    return 'from-purple-500 to-purple-600';
-  };
+  const showTitleError = submitTried && !newTask.title.trim();
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -95,10 +95,10 @@ const AddTaskModal = ({
           <div className="p-6 border-b border-[#e5e7eb] bg-[#f8fafc] flex items-center justify-between">
             <div className="space-y-1">
               <DialogTitle className="text-xl font-semibold flex items-center gap-2">
-                Nova tarefa
+                {presetQuadrant !== null && presetQuadrant !== undefined ? `Nova tarefa em ${QUADRANT_LABELS[presetQuadrant]}` : 'Nova tarefa'}
               </DialogTitle>
               <DialogDescription className="text-xs text-[#556478]">
-                Adicione os detalhes e classifique por urgência e importância.
+                Escreva o que precisa fazer e responda duas perguntas. Assim ela vai para o quadrante certo.
               </DialogDescription>
             </div>
           </div>
@@ -113,9 +113,15 @@ const AddTaskModal = ({
               </div>
               <div className="relative group">
                 <Input
+                  ref={titleRef}
                   id="title"
                   type="text"
                   maxLength={100}
+                  autoFocus
+                  required
+                  aria-invalid={showTitleError}
+                  aria-describedby={showTitleError ? 'title-error' : undefined}
+                  onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleSubmit(); } }}
                   placeholder="Ex: Revisar proposta do cliente"
                   value={newTask.title}
                   onChange={e => setNewTask({
@@ -123,7 +129,7 @@ const AddTaskModal = ({
                     title: e.target.value
                   })}
                   onFocus={() => setIsTitleFocused(true)}
-                  onBlur={() => setIsTitleFocused(false)}
+                  onBlur={() => { setIsTitleFocused(false); }}
                   className={`
                     w-full h-12 bg-white border rounded-lg text-sm transition-all
                     ${isTitleFocused
@@ -133,10 +139,10 @@ const AddTaskModal = ({
                   `}
                 />
               </div>
-              {!newTask.title.trim() && (
-                <p className="text-[#b91c1c] text-[10px] flex items-center gap-1">
-                  <AlertTriangle size={10} />
-                  Título obrigatório
+              {showTitleError && (
+                <p id="title-error" role="alert" className="text-[#b91c1c] text-xs flex items-center gap-1">
+                  <AlertTriangle size={12} />
+                  Escreva um título para adicionar a tarefa.
                 </p>
               )}
             </div>
@@ -206,57 +212,14 @@ const AddTaskModal = ({
               </div>
             </div>
 
-            {/* Sliders Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-4 border border-[#e5e7eb] bg-[#f8fafc] rounded-xl">
-              {/* Urgency */}
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="urgency" className="text-xs font-medium text-[#556478]">
-                    Nível de urgência
-                  </Label>
-                  <span className={`px-2 py-0.5 text-[10px] font-semibold border rounded-full ${newTask.urgency > 7 ? 'text-[#991b1b] border-[#ef4444]/30 bg-[#ef4444]/10' :
-                      newTask.urgency > 4 ? 'text-[#92400e] border-[#d97706]/30 bg-[#d97706]/10' :
-                        'text-[#166534] border-[#16a34a]/30 bg-[#16a34a]/10'
-                    }`}>
-                    {newTask.urgency}
-                  </span>
-                </div>
-                <Slider
-                  id="urgency"
-                  aria-label="Nível de urgência"
-                  min={1}
-                  max={10}
-                  step={1}
-                  value={[newTask.urgency]}
-                  onValueChange={(value) => setNewTask({ ...newTask, urgency: value[0] })}
-                  className="py-1 cursor-pointer"
-                />
-              </div>
-
-              {/* Importance */}
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="importance" className="text-xs font-medium text-[#556478]">
-                    Nível de importância
-                  </Label>
-                  <span className={`px-2 py-0.5 text-[10px] font-semibold border rounded-full ${newTask.importance > 7 ? 'text-[#1d4ed8] border-[#2563eb]/30 bg-[#2563eb]/10' :
-                      newTask.importance > 4 ? 'text-[#4f46e5] border-[#4f46e5]/30 bg-[#4f46e5]/10' :
-                        'text-[#7c3aed] border-[#7c3aed]/30 bg-[#7c3aed]/10'
-                    }`}>
-                    {newTask.importance}
-                  </span>
-                </div>
-                <Slider
-                  id="importance"
-                  aria-label="Nível de importância"
-                  min={1}
-                  max={10}
-                  step={1}
-                  value={[newTask.importance]}
-                  onValueChange={(value) => setNewTask({ ...newTask, importance: value[0] })}
-                  className="py-1 cursor-pointer"
-                />
-              </div>
+            {/* Prioridade: duas perguntas de Sim/Não */}
+            <div className="p-4 border border-[#e5e7eb] bg-[#f8fafc] rounded-xl">
+              <PriorityChoice
+                idPrefix="add"
+                urgency={newTask.urgency}
+                importance={newTask.importance}
+                onChange={v => setNewTask({ ...newTask, ...v })}
+              />
             </div>
 
             {/* Tags */}
@@ -273,19 +236,19 @@ const AddTaskModal = ({
             </div>
           </div>
 
-          <div className="p-4 border-t border-[#e5e7eb] bg-[#f8fafc] flex justify-end gap-3">
+          <div className="sticky bottom-0 z-10 p-4 border-t border-[#e5e7eb] bg-[#f8fafc] flex justify-end gap-3">
             <Button
               variant="outline"
               onClick={onClose}
-              className="rounded-lg border-[#e5e7eb] text-[#556478] hover:bg-[#e5e7eb] hover:text-[#0f172a] text-xs h-10 px-6"
+              className="rounded-lg border-[#e5e7eb] text-[#556478] hover:bg-[#e5e7eb] hover:text-[#0f172a] text-sm h-11 px-6"
             >
               Cancelar
             </Button>
             <Button
               onClick={handleSubmit}
-              disabled={!newTask.title.trim() || isSubmitting}
+              disabled={isSubmitting}
               className={`
-                rounded-lg bg-[#4f46e5] text-white hover:bg-[#4338ca] font-medium text-xs h-10 px-6
+                rounded-lg bg-[#4f46e5] text-white hover:bg-[#4338ca] font-medium text-sm h-11 px-6
                 ${isSubmitting ? 'opacity-50 cursor-wait' : ''}
               `}
             >

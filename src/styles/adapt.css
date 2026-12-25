@@ -29,7 +29,7 @@
     justify-content: center;
     gap: 4px;
     color: #475569;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 500;
     letter-spacing: -0.01em;
     text-decoration: none;
@@ -46,6 +46,10 @@
   body:has(.op-tabbar) [data-sonner-toast][data-y-position="bottom"] {
     bottom: calc(72px + env(safe-area-inset-bottom)) !important;
   }
+  /* faixa do cronômetro (48px) fica acima da barra: os avisos sobem junto */
+  body:has(.op-timer-strip) [data-sonner-toast][data-y-position="bottom"] {
+    bottom: calc(124px + env(safe-area-inset-bottom)) !important;
+  }
 }
 
 @media (max-width: 359px) {
@@ -54,20 +58,13 @@
 
 .op-shell-logo { white-space: nowrap; }
 
-@media (pointer: coarse) {
+@media (pointer: coarse), (max-width: 767px) {
   :is(.op-light, .op-shell-header, .op-auth-page)
     :is(button:not([role="checkbox"], [role="switch"], [role="slider"], .task-complete-btn),
         [role="tab"], [role="combobox"],
         input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="file"])) {
     min-height: 44px;
     min-width: 44px;
-  }
-
-  /* cartão estreito: as ações descem para não espremer o título */
-  .op-light .matrix-card { container-type: inline-size; }
-  @container (max-width: 420px) {
-    .op-light .matrix-card-row { flex-wrap: wrap; }
-    .op-light .matrix-card-actions { flex-basis: 100%; justify-content: flex-end; }
   }
 
   .op-light [role="tablist"] { height: auto; }
@@ -84,9 +81,17 @@
 
   .op-light [role="menuitem"], [role="menu"].op-light [role="menuitem"] { min-height: 44px; }
 
-  /* controles pequenos por desenho: amplia só a área de toque */
+  /* controles pequenos por desenho: amplia só a área de toque (círculo de 24px, área de 48px) */
   .op-light :is(.task-complete-btn, [role="slider"]) { position: relative; }
   .op-light :is(.task-complete-btn, [role="slider"])::after { content: ''; position: absolute; inset: -12px; }
+
+  .op-light .task-icon-btn { width: 44px; height: 44px; }
+}
+
+/* mouse: círculo de concluir de 24px com área clicável de 32px */
+@media (pointer: fine) and (min-width: 768px) {
+  .op-light .task-complete-btn { position: relative; }
+  .op-light .task-complete-btn::after { content: ''; position: absolute; inset: -4px; }
 }
 
 /* no celular, os nomes dos quadrantes quebram linha em vez de cortar */

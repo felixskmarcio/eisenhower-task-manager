@@ -112,10 +112,12 @@ const Layout = ({
                   </div>
 
                   <div className={`flex items-center gap-3 pl-3 border-l ml-2 ${isLightShell ? 'border-[#e5e7eb]' : 'border-[rgba(231,189,100,0.16)]'}`}>
-                    <div className={`${isLightShell ? 'op-shell-pill' : 'fib-shell-pill'} hidden sm:flex lg:hidden xl:flex`}>
-                      <i style={online ? undefined : { background: '#dc2626' }} />
-                      <span role="status">{online ? 'Online' : 'Sem conexão'}</span>
-                    </div>
+                    {!online && (
+                      <div role="status" className={`${isLightShell ? 'op-shell-pill' : 'fib-shell-pill'} flex`}>
+                        <i style={{ background: '#dc2626' }} />
+                        <span>Sem conexão</span>
+                      </div>
+                    )}
 
                     <button onClick={signOut} className={isLightShell ? 'op-shell-cta' : 'fib-shell-cta'}>
                       <LogOut className="h-4 w-4" />

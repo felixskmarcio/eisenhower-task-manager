@@ -117,7 +117,7 @@ const TagSelector: React.FC<TagSelectorProps> = ({
           )}
           onClick={() => setIsAddingTag(true)}
         >
-          <Plus className="w-3.5 h-3.5" />
+          <Plus className="w-4 h-4" />
           <span className="text-xs font-medium">Adicionar Tag</span>
         </Button>
       </div>

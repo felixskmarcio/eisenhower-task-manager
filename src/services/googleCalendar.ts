@@ -173,7 +173,7 @@ const createEventFromTask = async (task: Task): Promise<string | null> => {
     }
 
     // Descrição padrão incluindo informações da matriz de Eisenhower
-    const quadrantNames = ['', 'Fazer', 'Agendar', 'Delegar', 'Eliminar'];
+    const quadrantNames = ['', 'Fazer agora', 'Agendar', 'Delegar', 'Eliminar'];
     const description = task.description || '';
     const enhancedDescription = `${description}\n\n--\nMatriz de Eisenhower: ${quadrantNames[task.quadrant]}${task.tags?.length ? `\nTags: ${task.tags.join(', ')}` : ''}`;
 

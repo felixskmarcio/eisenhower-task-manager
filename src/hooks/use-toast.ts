@@ -5,20 +5,25 @@ import { toast as sonnerToast } from "sonner"
 export type ToastProps = {
   title?: React.ReactNode
   description?: React.ReactNode
-  action?: React.ReactNode
+  action?: React.ReactNode | { label: string; onClick: () => void }
+  duration?: number
   variant?: "default" | "destructive"
 }
 
 // Wrapper para a função toast do sonner
 export function toast(props: ToastProps) {
-  const { title, description, action, variant } = props
+  const { title, description, action, variant, duration } = props
+  const isButton = !!action && typeof action === 'object' && 'label' in (action as object) && 'onClick' in (action as object)
   
   return sonnerToast(title as string, {
     description: description,
-    action: action ? {
-      label: typeof action === 'string' ? action : 'Action',
-      onClick: () => {}
-    } : undefined,
+    duration,
+    action: isButton
+      ? { label: (action as { label: string }).label, onClick: (action as { onClick: () => void }).onClick }
+      : action ? {
+        label: typeof action === 'string' ? action : 'Ok',
+        onClick: () => {}
+      } : undefined,
     className: variant === "destructive" ? "destructive" : undefined
   })
 }

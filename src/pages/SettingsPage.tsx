@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { PageHeader } from '@/components/PageHeader';
 import { Card } from "../components/ui/card";
 import { Separator } from "../components/ui/separator";
 import { Settings, Moon, Sun, Palette, Calendar as CalendarIcon, Save, User, Key, Bell, ChevronRight, Eye, EyeOff } from "lucide-react";
@@ -67,16 +68,9 @@ const SettingsPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-transparent text-[#0f172a] font-sans selection:bg-[#4f46e5] selection:text-[#0f172a] py-8 px-4 sm:px-6 md:px-8 relative">
-      <div className="container mx-auto max-w-2xl pt-4 animate-in fade-in duration-500">
-        <div className="flex items-center gap-3 mb-8 border-b border-[#e5e7eb] pb-4">
-          <div className="p-2 bg-[#4f46e5]/10 rounded-lg border border-[#4f46e5]/20">
-            <Settings className="h-6 w-6 text-[#4f46e5]" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-[#0f172a] tracking-tight uppercase">Configurações</h1>
-          </div>
-        </div>
+    <div className="min-h-screen bg-transparent text-[#0f172a] font-sans selection:bg-[#4f46e5] selection:text-[#0f172a] pb-8 px-4 sm:px-6 md:px-8 relative">
+      <div className="container mx-auto max-w-2xl animate-in fade-in duration-500">
+        <PageHeader title="Configurações" subtitle="Perfil, conta e integrações." />
 
         <UserProfileCard />
 
@@ -151,7 +145,7 @@ const SettingsPage = () => {
             Versão 1.3.0
           </p>
           <p className="text-sm text-[#556478] leading-relaxed max-w-prose">
-            Um sistema de gerenciamento de tarefas tático baseado na Matriz de Eisenhower para priorização de alta eficiência.
+            Organize suas tarefas pela Matriz de Eisenhower: o que fazer agora, agendar, delegar ou eliminar.
           </p>
         </Card>
       </div>

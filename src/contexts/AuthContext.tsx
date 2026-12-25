@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from '@/hooks/use-toast';
 import { updateProfileName, updateProfilePhoto, uploadProfilePhoto } from '@/services/profileService';
-import { Button } from '@/components/ui/button';
 import { ApiError, apiRequest, UNAUTHORIZED_EVENT } from '@/services/apiClient';
 import { apiLogin, apiRegister, apiLogout, apiVerifyCredentials, apiGoogleLogin, getStoredApiUser, hasApiSession, type ApiUser } from '@/services/apiAuth';
 
@@ -103,11 +102,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           title: 'Email já cadastrado',
           description: 'Este email já está sendo usado. Tente fazer login.',
           variant: 'destructive',
-          action: (
-            <Button variant="outline" onClick={() => navigate('/login', { state: { defaultValues: { email } } })}>
-              Ir para login
-            </Button>
-          ),
+          action: {
+            label: 'Ir para login',
+            onClick: () => navigate('/login', { state: { defaultValues: { email } } }),
+          },
         });
       } else {
         toast({ title: 'Erro no cadastro', description: error instanceof Error ? error.message : 'Não foi possível criar a conta.', variant: 'destructive' });
