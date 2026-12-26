@@ -1,0 +1,228 @@
+/* Login/cadastro com painel deslizante. Adaptado de "Auth Switch" (@appvibed01, 21st.dev).
+   Classes com prefixo próprio: o original usava .container, .btn, .title e `form` soltos,
+   que vazariam para o resto do app. */
+.auth-switch {
+  /* dourado da landing (fibres.css); sobre ele o texto é escuro, branco não teria contraste */
+  --as-from: #f0cf85;
+  --as-to: #c8913f;
+  --as-gold: #e7bd64;
+  --as-ink: #1b1206;
+  --as-accent: #855316; /* dourado escuro, legível sobre branco */
+  --as-move: 0.9s cubic-bezier(0.65, 0, 0.35, 1);
+
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 1fr;
+  width: 100%;
+  max-width: 480px;
+  background: #fff;
+  border-radius: 20px;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.5);
+}
+
+/* ---------- formulários ---------- */
+.auth-switch__form { padding: 28px 24px 32px; }
+.auth-switch__form[data-active='false'],
+.auth-switch__panel[data-active='false'] { display: none; }
+
+.auth-switch__form form { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+
+.auth-switch .auth-switch__title {
+  margin: 0 0 18px;
+  color: #1d1916;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  outline: none;
+}
+
+.auth-switch__item { width: 100%; max-width: 380px; }
+
+.auth-switch__field {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  align-items: center;
+  height: 52px;
+  overflow: hidden;
+  border-radius: 52px;
+  background: #f5f1ea;
+  color: #6b6155;
+  transition: background-color 0.2s, box-shadow 0.2s;
+}
+
+.auth-switch__field > svg { width: 18px; height: 18px; justify-self: center; }
+.auth-switch__field:focus-within { background: #f0e9dd; box-shadow: 0 0 0 2px var(--as-accent); }
+.auth-switch__field:has([aria-invalid='true']) { box-shadow: 0 0 0 2px #dc2626; }
+
+.auth-switch .auth-switch__input {
+  height: 100%;
+  padding: 0 20px 0 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  outline: none;
+  color: #333;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.auth-switch .auth-switch__input::placeholder { color: #6b6155; font-weight: 400; }
+.auth-switch .auth-switch__input:-webkit-autofill {
+  -webkit-text-fill-color: #333;
+  transition: background-color 99999s;
+}
+
+.auth-switch__error { margin: 6px 20px 0; color: #dc2626; font-size: 0.8rem; font-weight: 500; }
+
+.auth-switch__alert {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 380px;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 0.85rem;
+}
+
+.auth-switch__alert svg { flex-shrink: 0; }
+
+.auth-switch .auth-switch__link {
+  padding: 2px 6px;
+  border: 0;
+  background: none;
+  color: var(--as-accent);
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.auth-switch .auth-switch__link:hover { text-decoration: underline; }
+
+.auth-switch .auth-switch__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 160px;
+  height: 48px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: 48px;
+  background: var(--as-gold);
+  color: var(--as-ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 0.2s, transform 0.2s, box-shadow 0.2s;
+}
+
+.auth-switch .auth-switch__btn:hover {
+  background: #dcab4a;
+  transform: translateY(-2px);
+  box-shadow: 0 5px 15px rgba(200, 145, 63, 0.4);
+}
+
+.auth-switch .auth-switch__btn:disabled { opacity: 0.6; cursor: wait; transform: none; box-shadow: none; }
+
+.auth-switch .auth-switch__btn--ghost { height: 44px; border: 2px solid var(--as-ink); background: none; font-size: 0.8rem; }
+.auth-switch .auth-switch__btn--ghost:hover { background: rgba(27, 18, 6, 0.1); box-shadow: none; }
+
+.auth-switch :is(.auth-switch__btn, .auth-switch__link):focus-visible { outline: 2px solid var(--as-accent); outline-offset: 3px; }
+.auth-switch .auth-switch__btn--ghost:focus-visible { outline-color: var(--as-ink); }
+
+.auth-switch__social-text { margin: 18px 0 12px; color: #666; font-size: 0.9rem; text-align: center; }
+.auth-switch__google { position: relative; display: flex; justify-content: center; width: 100%; max-width: 320px; min-height: 44px; margin: 0 auto; }
+.auth-switch__google-slot { width: 100%; display: flex; justify-content: center; color-scheme: light; }
+.auth-switch__google-spin { position: absolute; right: -24px; top: 12px; color: #666; }
+
+/* ---------- painéis coloridos ---------- */
+.auth-switch__panel {
+  padding: 28px 24px 32px;
+  border-radius: 0 0 50% 50% / 0 0 32px 32px;
+  background: linear-gradient(-45deg, var(--as-from), var(--as-to));
+  color: var(--as-ink);
+  text-align: center;
+}
+
+.auth-switch .auth-switch__panel h2 { margin: 0; color: var(--as-ink); font-size: 1.5rem; font-weight: 600; line-height: 1.2; }
+.auth-switch__panel p { max-width: 34ch; margin: 8px auto 18px; font-size: 0.95rem; line-height: 1.5; }
+
+/* ---------- duas colunas: o círculo atravessa o cartão ---------- */
+@media (min-width: 871px) {
+  .auth-switch { grid-template-columns: 1fr 1fr; max-width: 940px; min-height: 600px; }
+
+  .auth-switch__forms {
+    grid-area: 1 / 2;
+    z-index: 1;
+    display: grid;
+    align-items: center;
+    transition: transform var(--as-move) 0.25s;
+  }
+
+  .auth-switch[data-mode='signup'] .auth-switch__forms { transform: translateX(-100%); }
+
+  .auth-switch__form {
+    grid-area: 1 / 1;
+    padding: 36px 56px;
+    transition: opacity 0.2s 0.6s, visibility 0s;
+  }
+
+  /* visibility (e não só opacity) tira o formulário escondido do Tab e dos leitores de tela */
+  .auth-switch__form[data-active='false'] {
+    display: block;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s 0.5s, visibility 0s 0.7s;
+  }
+
+  .auth-switch::before {
+    content: '';
+    position: absolute;
+    z-index: 2;
+    top: 10%;
+    right: 48%;
+    width: 2000px;
+    height: 2000px;
+    border-radius: 50%;
+    background: linear-gradient(-45deg, var(--as-from), var(--as-to));
+    transform: translateY(-50%);
+    transition: transform 1.3s ease-in-out, right 1.3s ease-in-out;
+    pointer-events: none;
+  }
+
+  .auth-switch[data-mode='signup']::before { right: 52%; transform: translate(100%, -50%); }
+
+  .auth-switch__panel {
+    grid-row: 1;
+    z-index: 3;
+    align-self: center;
+    border-radius: 0;
+    background: none;
+    transition: transform var(--as-move) 0.3s, visibility 0s;
+  }
+
+  .auth-switch__panel--left { grid-column: 1; padding: 32px 22% 32px 12%; }
+  .auth-switch__panel--right { grid-column: 2; padding: 32px 12% 32px 22%; }
+
+  .auth-switch__panel[data-active='false'] {
+    display: block;
+    visibility: hidden;
+    transition: transform var(--as-move) 0.3s, visibility 0s 1.2s;
+  }
+
+  .auth-switch__panel--left[data-active='false'] { transform: translateX(-800px); }
+  .auth-switch__panel--right[data-active='false'] { transform: translateX(800px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-switch,
+  .auth-switch::before,
+  .auth-switch * { transition: none !important; }
+}

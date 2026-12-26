@@ -1,15 +1,15 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { useForm } from 'react-hook-form';
+import { useForm, type Control, type FieldPath, type FieldValues } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { ArrowLeft, ArrowRight, Loader2, AlertTriangle } from 'lucide-react';
+import { ArrowLeft, Loader2, AlertTriangle, Lock, Mail, User, type LucideIcon } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '../components/ui/form';
 import { toast } from '../hooks/use-toast';
-import { motion, AnimatePresence } from 'framer-motion';
+import AuthSwitch, { type AuthMode } from '../components/ui/auth-switch';
 import {
   Dialog,
   DialogContent,
@@ -43,9 +43,37 @@ const signupSchema = z.object({
 type LoginFormValues = z.infer<typeof loginSchema>;
 type SignupFormValues = z.infer<typeof signupSchema>;
 
+interface AuthFieldProps<T extends FieldValues> extends Omit<React.ComponentProps<typeof Input>, 'name'> {
+  control: Control<T>;
+  name: FieldPath<T>;
+  label: string;
+  icon: LucideIcon;
+}
+
+function AuthField<T extends FieldValues>({ control, name, label, icon: Icon, ...inputProps }: AuthFieldProps<T>) {
+  return (
+    <FormField
+      control={control}
+      name={name}
+      render={({ field }) => (
+        <FormItem className="auth-switch__item space-y-0">
+          <FormLabel className="sr-only">{label}</FormLabel>
+          <div className="auth-switch__field">
+            <Icon aria-hidden="true" />
+            <FormControl>
+              <Input placeholder={label} className="auth-switch__input focus-visible:ring-0 focus-visible:ring-offset-0" {...inputProps} {...field} />
+            </FormControl>
+          </div>
+          <FormMessage className="auth-switch__error" />
+        </FormItem>
+      )}
+    />
+  );
+}
+
 const AuthPage: React.FC = () => {
   const { signIn, signUp, signInWithGoogle, loading } = useAuth();
-  const [activeTab, setActiveTab] = useState<'login' | 'signup'>('login');
+  const [mode, setMode] = useState<AuthMode>('login');
   const [googleLoading, setGoogleLoading] = useState(false);
   const [resetPasswordOpen, setResetPasswordOpen] = useState(false);
   const [loginError, setLoginError] = useState<{ email: string, code?: string, message?: string } | null>(null);
@@ -62,9 +90,14 @@ const AuthPage: React.FC = () => {
   });
 
   useEffect(() => {
-    const state = location.state as { activateSignup?: boolean } | null;
-    if (state?.activateSignup) setActiveTab('signup');
-  }, [location]);
+    const state = location.state as { activateSignup?: boolean; defaultValues?: { email?: string } } | null;
+    if (state?.activateSignup) setMode('signup');
+    // "Ir para login" do aviso de e-mail já cadastrado
+    if (state?.defaultValues?.email) {
+      setMode('login');
+      loginForm.setValue('email', state.defaultValues.email);
+    }
+  }, [location, loginForm]);
 
   const onLoginSubmit = async (values: LoginFormValues) => {
     setLoginError(null);
@@ -84,7 +117,7 @@ const AuthPage: React.FC = () => {
   signInWithGoogleRef.current = signInWithGoogle;
 
   // Botão oficial do Google (GIS): só ele abre a seleção de conta de forma confiável.
-  // Callback ref porque o contêiner é remontado a cada troca de aba.
+  // Há um em cada formulário; o que está oculto no celular mede 0, daí a largura estimada pela tela.
   const googleButtonRef = useCallback((node: HTMLDivElement | null) => {
     if (!node) return;
     node.innerHTML = '';
@@ -106,7 +139,7 @@ const AuthPage: React.FC = () => {
           setGoogleLoading(false);
         }
       },
-      { theme: 'filled_black', size: 'large', shape: 'pill', text: 'continue_with', locale: 'pt-BR', width: Math.min(360, Math.max(240, node.clientWidth || 320)) },
+      { theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', locale: 'pt-BR', width: Math.min(320, Math.max(200, node.clientWidth || window.innerWidth - 80)) },
     ).catch((error) => {
       console.error(error);
       toast({
@@ -117,15 +150,28 @@ const AuthPage: React.FC = () => {
     });
   }, []);
 
+  const submitLabel = (text: string) =>
+    loading ? <Loader2 className="w-5 h-5 animate-spin" aria-label="Carregando" /> : text;
+
+  const googleSection = (
+    <>
+      <p className="auth-switch__social-text">ou continue com</p>
+      <div className="auth-switch__google" aria-busy={googleLoading}>
+        <div ref={googleButtonRef} className="auth-switch__google-slot" />
+        {googleLoading && <Loader2 className="w-4 h-4 animate-spin auth-switch__google-spin" />}
+      </div>
+    </>
+  );
+
   return (
     <div className="op-auth-page op-light">
       <div className="op-auth-top">
         <Link to="/" className="op-auth-logo" aria-label="Task Eagle Eye">
-          <svg width="26" height="22" viewBox="0 0 26 22" aria-hidden="true">
-            <defs><linearGradient id="opLogoA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#818cf8" /><stop offset="1" stopColor="#4f46e5" /></linearGradient></defs>
-            <path d="M2 21 L8 1 H12 L6 21Z" fill="url(#opLogoA)" />
-            <path d="M9 21 L15 1 H19 L13 21Z" fill="url(#opLogoA)" />
-            <path d="M16 21 L22 1 H26 L20 21Z" fill="url(#opLogoA)" opacity=".8" />
+          <svg width="26" height="22" viewBox="0 0 26 22" fill="url(#authLogo)" aria-hidden="true">
+            <defs><linearGradient id="authLogo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#f4d898" /><stop offset="1" stopColor="#c8913f" /></linearGradient></defs>
+            <path d="M2 21 L8 1 H12 L6 21Z" />
+            <path d="M9 21 L15 1 H19 L13 21Z" />
+            <path d="M16 21 L22 1 H26 L20 21Z" opacity=".8" />
           </svg>
           <span>Task Eagle Eye</span>
         </Link>
@@ -133,106 +179,43 @@ const AuthPage: React.FC = () => {
       </div>
 
       <div className="op-auth-main" role="main">
-        <div className="op-auth-card">
-          <h1>{activeTab === 'login' ? 'Bem-vindo de volta' : 'Crie sua conta'}</h1>
-          <p className="op-auth-sub">
-            {activeTab === 'login' ? 'Entre para continuar organizando suas prioridades.' : 'Comece a decidir o que fazer agora, agendar, delegar ou eliminar.'}
-          </p>
-
-          <div className="op-auth-tabs" role="tablist">
-            <button type="button" role="tab" aria-selected={activeTab === 'login'} className={activeTab === 'login' ? 'on' : ''} onClick={() => setActiveTab('login')}>Entrar</button>
-            <button type="button" role="tab" aria-selected={activeTab === 'signup'} className={activeTab === 'signup' ? 'on' : ''} onClick={() => setActiveTab('signup')}>Criar conta</button>
-          </div>
-
-          <AnimatePresence mode="wait">
-            <motion.div key={activeTab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.25 }}>
-              {loginError && (
-                <div className="op-auth-alert" role="alert">
-                  <AlertTriangle className="w-4 h-4" />
-                  <span>{loginError.message || 'Falha na autenticação'}</span>
-                </div>
-              )}
-              <Form {...(activeTab === 'login' ? loginForm : signupForm)}>
-                <form onSubmit={activeTab === 'login' ? loginForm.handleSubmit(onLoginSubmit) : signupForm.handleSubmit(onSignupSubmit)} className="op-auth-form">
-                  {activeTab === 'signup' && (
-                  <FormField
-                    control={signupForm.control}
-                    name="nome"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="op-auth-label">Nome completo</FormLabel>
-                        <FormControl>
-                          <Input placeholder="Seu nome" className="op-auth-input" {...field} />
-                        </FormControl>
-                        <FormMessage className="op-auth-err" />
-                      </FormItem>
-                    )}
-                  />
+        <AuthSwitch
+          mode={mode}
+          onModeChange={setMode}
+          signIn={
+            <>
+              <Form {...loginForm}>
+                <form onSubmit={loginForm.handleSubmit(onLoginSubmit)} noValidate>
+                  {loginError && (
+                    <div className="auth-switch__alert" role="alert">
+                      <AlertTriangle className="w-4 h-4" />
+                      <span>{loginError.message || 'Falha na autenticação'}</span>
+                    </div>
                   )}
-                  <FormField
-                    control={activeTab === 'login' ? loginForm.control : signupForm.control}
-                    name="email"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="op-auth-label">E-mail</FormLabel>
-                        <FormControl>
-                          <Input placeholder="voce@exemplo.com" className="op-auth-input" {...field} />
-                        </FormControl>
-                        <FormMessage className="op-auth-err" />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={activeTab === 'login' ? loginForm.control : signupForm.control}
-                    name="password"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="op-auth-label">Senha</FormLabel>
-                        <FormControl>
-                          <Input type="password" placeholder="••••••••" className="op-auth-input" {...field} />
-                        </FormControl>
-                        {activeTab === 'login' && (
-                          <button type="button" className="op-auth-link" onClick={() => setResetPasswordOpen(true)}>Esqueceu a senha?</button>
-                        )}
-                        <FormMessage className="op-auth-err" />
-                      </FormItem>
-                    )}
-                  />
-                  {activeTab === 'signup' && (
-                  <FormField
-                    control={signupForm.control}
-                    name="confirmPassword"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="op-auth-label">Confirmar senha</FormLabel>
-                        <FormControl>
-                          <Input type="password" placeholder="••••••••" className="op-auth-input" {...field} />
-                        </FormControl>
-                        <FormMessage className="op-auth-err" />
-                      </FormItem>
-                    )}
-                  />
-                  )}
-                  <Button type="submit" className="op-auth-submit" disabled={loading}>
-                    {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : (
-                      <>
-                        <span>{activeTab === 'login' ? 'Entrar' : 'Criar conta'}</span>
-                        <ArrowRight className="w-4 h-4" />
-                      </>
-                    )}
-                  </Button>
+                  <AuthField control={loginForm.control} name="email" label="E-mail" icon={Mail} type="email" autoComplete="username" spellCheck={false} />
+                  <AuthField control={loginForm.control} name="password" label="Senha" icon={Lock} type="password" autoComplete="current-password" />
+                  <button type="button" className="auth-switch__link" onClick={() => setResetPasswordOpen(true)}>Esqueceu a senha?</button>
+                  <button type="submit" className="auth-switch__btn" disabled={loading}>{submitLabel('Entrar')}</button>
                 </form>
               </Form>
-
-              <div className="op-auth-or"><span>ou</span></div>
-
-              <div className="op-auth-google-wrap" aria-busy={googleLoading}>
-                <div ref={googleButtonRef} className="op-auth-google-btn" />
-                {googleLoading && <Loader2 className="w-4 h-4 animate-spin op-auth-google-spin" />}
-              </div>
-            </motion.div>
-          </AnimatePresence>
-        </div>
+              {googleSection}
+            </>
+          }
+          signUp={
+            <>
+              <Form {...signupForm}>
+                <form onSubmit={signupForm.handleSubmit(onSignupSubmit)} noValidate>
+                  <AuthField control={signupForm.control} name="nome" label="Nome completo" icon={User} autoComplete="name" />
+                  <AuthField control={signupForm.control} name="email" label="E-mail" icon={Mail} type="email" autoComplete="username" spellCheck={false} />
+                  <AuthField control={signupForm.control} name="password" label="Senha (mínimo 8 caracteres)" icon={Lock} type="password" autoComplete="new-password" />
+                  <AuthField control={signupForm.control} name="confirmPassword" label="Confirmar senha" icon={Lock} type="password" autoComplete="new-password" />
+                  <button type="submit" className="auth-switch__btn" disabled={loading}>{submitLabel('Criar conta')}</button>
+                </form>
+              </Form>
+              {googleSection}
+            </>
+          }
+        />
       </div>
 
       <Dialog open={resetPasswordOpen} onOpenChange={setResetPasswordOpen}>

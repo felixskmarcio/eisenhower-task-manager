@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLoading } from '@/contexts/LoadingContext';
@@ -13,8 +14,12 @@ export const PublicRoute: React.FC<PublicRouteProps> = ({ children, allowAuthent
   const { isLoading } = useLoading();
   const location = useLocation();
   
-  // Se estiver carregando a autenticação, mostre o componente de carregamento
-  if (authLoading) {
+  const sessionChecked = useRef(false);
+  if (!authLoading) sessionChecked.current = true;
+
+  // Tela de carregamento só ao checar a sessão ou já entrando. Durante o envio do login ou
+  // cadastro a página fica montada; desmontá-la apagava os campos e a mensagem de erro.
+  if (authLoading && (!sessionChecked.current || user)) {
     return <LoadingScreen />;
   }
 
