@@ -15,7 +15,8 @@ interface LoadingProviderProps {
 }
 
 export const LoadingProvider: React.FC<LoadingProviderProps> = ({ children }) => {
-  const [isLoading, setIsLoading] = useState(true);
+  // Quem já visitou não vê a tela de carregamento: a página aparece assim que o código chega.
+  const [isLoading, setIsLoading] = useState(() => !localStorage.getItem('hasVisitedBefore'));
   const [pageVisited, setPageVisited] = useState(false);
   const [isPageTransition, setIsPageTransition] = useState(false);
 
@@ -39,12 +40,7 @@ export const LoadingProvider: React.FC<LoadingProviderProps> = ({ children }) =>
 
     if (hasVisited) {
       setPageVisited(true);
-
-      // Se já visitou, podemos mostrar o loader por menos tempo ou não mostrar
-      // Aqui optamos por mostrar um loader rápido mesmo para usuários recorrentes
-      setTimeout(() => {
-        setIsLoading(false);
-      }, 800);
+      setIsLoading(false);
     } else {
       // Se é a primeira visita, mostramos o loader por mais tempo
       setPageVisited(false);
@@ -52,10 +48,10 @@ export const LoadingProvider: React.FC<LoadingProviderProps> = ({ children }) =>
       // Após a primeira visita, marcamos que o usuário já visitou
       localStorage.setItem('hasVisitedBefore', 'true');
 
-      // Deixamos o loader visível por um tempo maior na primeira visita
+      // Primeira visita: o tempo da animação da marca, não mais que isso.
       setTimeout(() => {
         setIsLoading(false);
-      }, 2500);
+      }, 900);
     }
   }, []);
 

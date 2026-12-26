@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Calendar as CalendarIcon, RefreshCw, Check, AlertCircle } from 'lucide-react';
+import { Calendar as CalendarIcon, RefreshCw, Check, AlertTriangle } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
+import { useTags } from '@/contexts/TagContext';
 import { syncTasksWithCalendar, checkCalendarAccess } from '@/services/googleCalendar';
-import { getAccessToken } from '@/services/auth';
+import { getCalendarAccessToken as getAccessToken } from '@/services/googleIdentity';
 import GoogleCalendarErrorDisplay from './GoogleCalendarErrorDisplay';
 
 interface GoogleCalendarSyncButtonProps {
@@ -12,19 +13,18 @@ interface GoogleCalendarSyncButtonProps {
     title: string;
     description?: string;
     quadrant: number;
-    dueDate?: string;
+    start_date?: string | null;
     completed: boolean;
     tags?: string[];
   }>;
   className?: string;
-  onlySyncNew?: boolean;
 }
 
 const GoogleCalendarSyncButton: React.FC<GoogleCalendarSyncButtonProps> = ({
   tasks,
-  className = '',
-  onlySyncNew = true
+  className = ''
 }) => {
+  const { getTagById } = useTags();
   const [isLoading, setIsLoading] = useState(false);
   const [isConnected, setIsConnected] = useState<boolean | null>(null);
   const [syncError, setSyncError] = useState<{
@@ -56,13 +56,8 @@ const GoogleCalendarSyncButton: React.FC<GoogleCalendarSyncButtonProps> = ({
     }
   };
   
-  // Filtrar apenas tarefas não sincronizadas
-  const getTasksToSync = () => {
-    if (!onlySyncNew) return tasks;
-    
-    // Se for onlySyncNew, filtramos para pegar apenas tasks sem o campo googleCalendarId
-    return tasks.filter(task => !('googleCalendarId' in task));
-  };
+  // Só as pendentes; as já sincronizadas são atualizadas, não duplicadas.
+  const getTasksToSync = () => tasks.filter(task => !task.completed);
 
   // Sincronizar tarefas com o Google Calendar
   const handleSync = async () => {
@@ -83,7 +78,9 @@ const GoogleCalendarSyncButton: React.FC<GoogleCalendarSyncButtonProps> = ({
     
     try {
       // Sincronizar tarefas
-      const result = await syncTasksWithCalendar(tasksToSync);
+      const result = await syncTasksWithCalendar(
+        tasksToSync.map(task => ({ ...task, tags: task.tags?.map(id => getTagById(id)?.name ?? id) })),
+      );
       
       if (!result.success && result.errors?.length) {
         setSyncError(result.errors[0]);
@@ -143,7 +140,7 @@ const GoogleCalendarSyncButton: React.FC<GoogleCalendarSyncButtonProps> = ({
           variant: "destructive",
         })}
       >
-        <AlertCircle size={16} />
+        <AlertTriangle size={16} />
         <span>Não conectado</span>
       </Button>
     );

@@ -1,21 +1,10 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
-import { SpeedInsights } from '@vercel/speed-insights/react'
 import App from './App.tsx'
 import './styles/index.css'
 
-// Registrar o service worker para segurança
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/security-sw.js')
-      .then(registration => {
-        console.log('Service Worker registrado com sucesso:', registration.scope);
-      })
-      .catch(error => {
-        console.error('Erro ao registrar Service Worker:', error);
-      });
-  });
-}
+// O antigo service worker de segurança foi aposentado: ele injetava uma CSP que bloqueava o
+// login do Google e as fontes. public/security-sw.js agora só se desregistra nos clientes antigos.
 
 // Tratamento de erro global
 window.onerror = (msg, url, lineNo, columnNo, error) => {
@@ -34,7 +23,6 @@ if (rootElement) {
   ReactDOM.createRoot(rootElement).render(
     <React.StrictMode>
       <App />
-      <SpeedInsights />
     </React.StrictMode>,
   );
 } else {

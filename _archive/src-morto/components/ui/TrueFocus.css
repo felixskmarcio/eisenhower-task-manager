@@ -1,0 +1,231 @@
+.true-focus {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 20px;
+  cursor: pointer;
+  text-decoration: none;
+  font-family: 'Syne', sans-serif;
+  --bg: #080c0a;
+  --acid: #ccff00;
+  --acid-dim: rgba(204,255,0,0.15);
+  --acid-glow: rgba(204,255,0,0.5);
+  --white: #f0f4ee;
+  --muted: rgba(240,244,238,0.35);
+}
+
+/* ── The text ── */
+.true-focus__text {
+  position: relative;
+  font-size: clamp(20px, 4vw, 32px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  color: var(--white);
+  z-index: 10;
+  transition: color 0.3s ease;
+}
+
+/* ── Scanner line that sweeps on hover ── */
+.true-focus__scanner {
+  position: absolute;
+  top: 0; left: 0;
+  width: 3px;
+  height: 100%;
+  background: linear-gradient(to bottom,
+    transparent 0%,
+    var(--acid) 40%,
+    var(--acid) 60%,
+    transparent 100%
+  );
+  filter: blur(1px);
+  opacity: 0;
+  z-index: 5;
+  pointer-events: none;
+  transition: opacity 0.1s;
+}
+
+/* ── Glow blob behind text ── */
+.true-focus__glow {
+  position: absolute;
+  inset: -8px;
+  border-radius: 10px;
+  background: var(--acid-dim);
+  filter: blur(18px);
+  opacity: 0;
+  z-index: 1;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+
+/* ── Four corner brackets ── */
+.true-focus__corners {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 8;
+}
+
+.true-focus__corner {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-color: var(--acid);
+  border-style: solid;
+  opacity: 0;
+  transition: opacity 0.3s ease, transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+}
+.true-focus__corner--tl { top: -2px;    left: -2px;   border-width: 2px 0 0 2px; border-radius: 3px 0 0 0;    transform: translate(6px, 6px); }
+.true-focus__corner--tr { top: -2px;    right: -2px;  border-width: 2px 2px 0 0; border-radius: 0 3px 0 0;    transform: translate(-6px, 6px); }
+.true-focus__corner--bl { bottom: -2px; left: -2px;   border-width: 0 0 2px 2px; border-radius: 0 0 0 3px;    transform: translate(6px, -6px); }
+.true-focus__corner--br { bottom: -2px; right: -2px;  border-width: 0 2px 2px 0; border-radius: 0 0 3px 0;    transform: translate(-6px, -6px); }
+
+/* ── Active / hover state ── */
+.true-focus:hover .true-focus__corner,
+.true-focus.active .true-focus__corner {
+  opacity: 1;
+  transform: translate(0, 0);
+}
+
+.true-focus:hover .true-focus__glow,
+.true-focus.active .true-focus__glow {
+  opacity: 1;
+}
+
+/* ── Letter-level styles (set via JS) ── */
+.tf-letter {
+  display: inline-block;
+  position: relative;
+  transition:
+    color 0.15s ease,
+    transform 0.3s cubic-bezier(0.34,1.56,0.64,1),
+    filter 0.2s ease;
+}
+
+/* ── Glitch effect on active ── */
+@keyframes glitch-1 {
+  0%,100% { clip-path: inset(0 0 85% 0); transform: translateX(0); }
+  20%      { clip-path: inset(10% 0 70% 0); transform: translateX(-3px); }
+  40%      { clip-path: inset(50% 0 30% 0); transform: translateX(3px); }
+  60%      { clip-path: inset(30% 0 50% 0); transform: translateX(-2px); }
+  80%      { clip-path: inset(70% 0 10% 0); transform: translateX(2px); }
+}
+
+@keyframes glitch-2 {
+  0%,100% { clip-path: inset(85% 0 0 0); transform: translateX(0); }
+  20%      { clip-path: inset(70% 0 10% 0); transform: translateX(3px); }
+  40%      { clip-path: inset(30% 0 50% 0); transform: translateX(-2px); }
+  60%      { clip-path: inset(50% 0 30% 0); transform: translateX(2px); }
+  80%      { clip-path: inset(10% 0 70% 0); transform: translateX(-3px); }
+}
+
+.true-focus__glitch-1,
+.true-focus__glitch-2 {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-size: inherit;
+  font-weight: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  opacity: 0;
+  z-index: 9;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  padding: 10px 20px;
+}
+
+.true-focus__glitch-1 { color: #ff4060; }
+.true-focus__glitch-2 { color: var(--acid); }
+
+.true-focus.glitching .true-focus__glitch-1 {
+  opacity: 0.7;
+  animation: glitch-1 0.3s steps(1) forwards;
+}
+.true-focus.glitching .true-focus__glitch-2 {
+  opacity: 0.7;
+  animation: glitch-2 0.3s steps(1) forwards;
+}
+
+/* ── IDLE ambient animations ── */
+
+@keyframes idle-shimmer {
+  0%   { background-position: -200% center; }
+  100% { background-position: 200% center; }
+}
+
+@keyframes idle-breathe {
+  0%, 100% { opacity: 0.18; transform: scale(1); }
+  50%       { opacity: 0.32; transform: scale(1.06); }
+}
+
+@keyframes corner-pulse {
+  0%, 100% { opacity: 0.2; }
+  50%       { opacity: 0.55; }
+}
+
+@keyframes idle-scan {
+  0%   { left: -4px; opacity: 0;    }
+  4%   { opacity: 0.3; }
+  96%  { opacity: 0.15; }
+  100% { left: 105%; opacity: 0; }
+}
+
+.true-focus__glow.idle {
+  opacity: 0.18 !important;
+  animation: idle-breathe 3.8s ease-in-out infinite;
+}
+
+.true-focus.idle-active .true-focus__corner {
+  opacity: 0.2;
+  transform: translate(0, 0);
+  animation: corner-pulse 3s ease-in-out infinite;
+}
+.true-focus.idle-active .true-focus__corner--tl { animation-delay: 0s; }
+.true-focus.idle-active .true-focus__corner--tr { animation-delay: 0.75s; }
+.true-focus.idle-active .true-focus__corner--bl { animation-delay: 1.5s; }
+.true-focus.idle-active .true-focus__corner--br { animation-delay: 2.25s; }
+
+.true-focus__scanner.idle {
+  animation: idle-scan 4.5s linear infinite;
+  opacity: 0;
+  width: 2px;
+  filter: blur(1.5px);
+  background: linear-gradient(to bottom,
+    transparent 0%,
+    rgba(204,255,0,0.5) 40%,
+    rgba(204,255,0,0.5) 60%,
+    transparent 100%
+  );
+}
+
+.true-focus__text.idle .tf-letter {
+  background: linear-gradient(
+    90deg,
+    var(--white) 0%,
+    var(--white) 30%,
+    #ccff00 50%,
+    var(--white) 70%,
+    var(--white) 100%
+  );
+  background-size: 400% auto;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  color: transparent !important;
+  animation: idle-shimmer 5.5s linear infinite;
+}
+
+/* stagger each letter so the shimmer ripples across */
+.true-focus__text.idle .tf-letter:nth-child(1)  { animation-delay: 0s; }
+.true-focus__text.idle .tf-letter:nth-child(2)  { animation-delay: 0.18s; }
+.true-focus__text.idle .tf-letter:nth-child(3)  { animation-delay: 0.36s; }
+.true-focus__text.idle .tf-letter:nth-child(4)  { animation-delay: 0.54s; }
+.true-focus__text.idle .tf-letter:nth-child(5)  { animation-delay: 0.72s; }
+.true-focus__text.idle .tf-letter:nth-child(6)  { animation-delay: 0.90s; }
+.true-focus__text.idle .tf-letter:nth-child(7)  { animation-delay: 1.08s; }
+.true-focus__text.idle .tf-letter:nth-child(8)  { animation-delay: 1.26s; }
+.true-focus__text.idle .tf-letter:nth-child(9)  { animation-delay: 1.44s; }
+.true-focus__text.idle .tf-letter:nth-child(10) { animation-delay: 1.62s; }

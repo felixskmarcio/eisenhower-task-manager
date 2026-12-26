@@ -1,14 +1,14 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Tag, AlertTriangle, Calendar as CalendarIcon } from 'lucide-react';
-import { TaskIcon } from '@/components/ui/task-icon';
+import PriorityChoice from './PriorityChoice';
+import { QUADRANT_LABELS } from '@/lib/quadrants';
 import TagSelector from './TagSelector';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Slider } from '@/components/ui/slider';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -36,6 +36,7 @@ interface AddTaskModalProps {
   }>>;
   onAddTask: () => void;
   isDarkMode: boolean;
+  presetQuadrant?: number | null;
 }
 
 const AddTaskModal = ({
@@ -44,16 +45,24 @@ const AddTaskModal = ({
   newTask,
   setNewTask,
   onAddTask,
-  isDarkMode
+  isDarkMode,
+  presetQuadrant = null
 }: AddTaskModalProps) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isTitleFocused, setIsTitleFocused] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [submitTried, setSubmitTried] = useState(false);
+  const titleRef = useRef<HTMLInputElement>(null);
 
   if (!isOpen) return null;
 
   const handleSubmit = () => {
-    if (!newTask.title.trim()) return;
+    if (isSubmitting) return;
+    if (!newTask.title.trim()) {
+      setSubmitTried(true);
+      titleRef.current?.focus();
+      return;
+    }
 
     setIsSubmitting(true);
 
@@ -71,24 +80,11 @@ const AddTaskModal = ({
     setTimeout(() => setCalendarOpen(false), 100);
   };
 
-  const getUrgencyColor = (value: number) => {
-    if (value > 7) return 'from-red-500 to-red-600';
-    if (value > 4) return 'from-yellow-400 to-yellow-500';
-    return 'from-green-500 to-green-600';
-  };
-
-  const getImportanceColor = (value: number) => {
-    if (value > 7) return 'from-blue-500 to-blue-600';
-    if (value > 4) return 'from-indigo-400 to-indigo-500';
-    return 'from-purple-500 to-purple-600';
-  };
+  const showTitleError = submitTried && !newTask.title.trim();
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className={`sm:max-w-[95%] md:max-w-[600px] lg:max-w-[700px] h-auto max-h-[90vh] overflow-y-auto p-0 gap-0 border-[1px] ${isDarkMode
-          ? 'bg-[#09090b] text-[#f4f4f5] border-[#27272a]'
-          : 'bg-[#f4f4f5] text-[#09090b] border-[#e4e4e7]' // Fallback not really used if always dark mode preferred
-        } rounded-none shadow-2xl`}>
+      <DialogContent className="op-light sm:max-w-[95%] md:max-w-[600px] lg:max-w-[700px] h-auto max-h-[90vh] overflow-y-auto p-0 gap-0 border-[1px] bg-white text-[#0f172a] border-[#e5e7eb] rounded-2xl shadow-xl">
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -96,75 +92,83 @@ const AddTaskModal = ({
           transition={{ duration: 0.2 }}
           className="flex flex-col h-full"
         >
-          <div className="p-6 border-b border-[#27272a] bg-[#18181b] flex items-center justify-between">
+          <div className="p-6 border-b border-[#e5e7eb] bg-[#f8fafc] flex items-center justify-between">
             <div className="space-y-1">
-              <DialogTitle className="text-xl font-display font-bold uppercase tracking-wider flex items-center gap-2">
-                <span className="text-[#ccff00]">Nova Tarefa</span>
+              <DialogTitle className="text-xl font-semibold flex items-center gap-2">
+                {presetQuadrant !== null && presetQuadrant !== undefined ? `Nova tarefa em ${QUADRANT_LABELS[presetQuadrant]}` : 'Nova tarefa'}
               </DialogTitle>
-              <DialogDescription className="text-xs font-mono text-[#a1a1aa] uppercase tracking-wide">
-                INITIALIZING NEW TASK SEQUENCE...
+              <DialogDescription className="text-xs text-[#556478]">
+                Escreva o que precisa fazer e responda duas perguntas. Assim ela vai para o quadrante certo.
               </DialogDescription>
             </div>
           </div>
 
-          <div className="p-6 space-y-6 bg-[#09090b]">
+          <div className="p-6 space-y-6 bg-white">
             {/* Title Input */}
             <div className="space-y-2">
               <div className="flex items-center gap-2">
-                <Label htmlFor="title" className="text-xs font-mono uppercase text-[#a1a1aa]">
-                  Identificador da Tarefa (Título) <span className="text-[#ccff00]">*</span>
+                <Label htmlFor="title" className="text-xs font-medium text-[#556478]">
+                  Título <span className="text-[#b91c1c]">*</span>
                 </Label>
               </div>
               <div className="relative group">
                 <Input
+                  ref={titleRef}
                   id="title"
                   type="text"
-                  placeholder="EX: IMPLEMENTAR PROTOCOLO DE SEGURANÇA..."
+                  maxLength={100}
+                  autoFocus
+                  required
+                  aria-invalid={showTitleError}
+                  aria-describedby={showTitleError ? 'title-error' : undefined}
+                  onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleSubmit(); } }}
+                  placeholder="Ex: Revisar proposta do cliente"
                   value={newTask.title}
                   onChange={e => setNewTask({
                     ...newTask,
                     title: e.target.value
                   })}
                   onFocus={() => setIsTitleFocused(true)}
-                  onBlur={() => setIsTitleFocused(false)}
+                  onBlur={() => { setIsTitleFocused(false); }}
                   className={`
-                    w-full h-12 bg-transparent border rounded-none font-mono text-sm transition-all
+                    w-full h-12 bg-white border rounded-lg text-sm transition-all
                     ${isTitleFocused
-                      ? 'border-[#ccff00] text-white shadow-[0_0_10px_rgba(204,255,0,0.1)]'
-                      : 'border-[#27272a] text-[#d4d4d8] hover:border-[#3f3f46]'
-                    } focus:ring-0 focus:ring-offset-0 placeholder:text-[#52525b]
+                      ? 'border-[#4f46e5] text-[#0f172a] shadow-[0_0_0_3px_rgba(79,70,229,0.1)]'
+                      : 'border-[#e5e7eb] text-[#0f172a] hover:border-[#cbd5e1]'
+                    } focus:ring-0 focus:ring-offset-0 placeholder:text-[#64748b]
                   `}
                 />
               </div>
-              {!newTask.title.trim() && (
-                <p className="text-[#ef4444] text-[10px] font-mono flex items-center gap-1 uppercase">
-                  <AlertTriangle size={10} />
-                  Input Requerido
+              {showTitleError && (
+                <p id="title-error" role="alert" className="text-[#b91c1c] text-xs flex items-center gap-1">
+                  <AlertTriangle size={12} />
+                  Escreva um título para adicionar a tarefa.
                 </p>
               )}
             </div>
 
             {/* Description Input */}
             <div className="space-y-2">
-              <Label htmlFor="description" className="text-xs font-mono uppercase text-[#a1a1aa]">
-                Parâmetros (Descrição)
+              <Label htmlFor="description" className="text-xs font-medium text-[#556478]">
+                Descrição
               </Label>
               <Textarea
                 id="description"
-                placeholder="Detalhes operacionais..."
+                maxLength={500}
+                placeholder="Detalhes adicionais (opcional)..."
                 value={newTask.description || ''}
                 onChange={e => setNewTask({
                   ...newTask,
                   description: e.target.value
                 })}
-                className="w-full min-h-[100px] bg-transparent border border-[#27272a] rounded-none font-mono text-sm text-[#d4d4d8] placeholder:text-[#52525b] focus:border-[#ccff00] focus:ring-0 resize-none rounded-none"
+                className="w-full min-h-[100px] bg-white border border-[#e5e7eb] rounded-lg text-sm text-[#0f172a] placeholder:text-[#64748b] focus:border-[#4f46e5] focus:ring-0 resize-none"
               />
             </div>
 
             {/* Date Input */}
             <div className="space-y-2">
-              <Label htmlFor="start-date" className="text-xs font-mono uppercase text-[#a1a1aa]">
-                Data de Início
+              <Label htmlFor="start-date" className="text-xs font-medium text-[#556478]">
+                Data de início
               </Label>
               <div className="flex gap-2">
                 <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
@@ -173,33 +177,34 @@ const AddTaskModal = ({
                       id="start-date"
                       variant="outline"
                       className={`
-                        w-full justify-start text-left font-mono text-sm h-10 rounded-none border-[#27272a] bg-transparent hover:bg-[#27272a] hover:text-[#ccff00]
-                        ${!newTask.start_date && "text-[#52525b]"}
+                        w-full justify-start text-left text-sm h-10 rounded-lg border-[#e5e7eb] bg-white hover:bg-[#f1f5f9] hover:text-[#4f46e5]
+                        ${!newTask.start_date && "text-[#556478]"}
                         `}
                     >
                       <CalendarIcon className="mr-2 h-4 w-4" />
                       {newTask.start_date ? (
                         format(new Date(newTask.start_date), "PPP", { locale: ptBR })
                       ) : (
-                        <span>SELECIONAR DATA</span>
+                        <span>Selecionar data</span>
                       )}
                     </Button>
                   </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0 border-[#27272a] bg-[#09090b] rounded-none" align="start">
+                  <PopoverContent className="w-auto p-0 border-[#e5e7eb] bg-white rounded-lg" align="start">
                     <Calendar
                       mode="single"
                       selected={newTask.start_date ? new Date(newTask.start_date) : undefined}
                       onSelect={handleDateSelect}
                       initialFocus
-                      className="p-3 bg-[#09090b] text-[#d4d4d8] border-[#27272a] font-mono"
+                      className="p-3 bg-white text-[#0f172a] border-[#e5e7eb]"
                     />
                   </PopoverContent>
                 </Popover>
                 {newTask.start_date && (
                   <Button
                     variant="ghost"
-                    className="h-10 px-3 rounded-none text-[#ef4444] hover:bg-[#ef4444]/10 hover:text-[#ef4444] font-mono text-xs uppercase border border-[#27272a]"
+                    className="h-10 px-3 rounded-lg text-[#b91c1c] hover:bg-[#ef4444]/10 hover:text-[#ef4444] text-xs border border-[#e5e7eb]"
                     onClick={() => setNewTask({ ...newTask, start_date: null })}
+                    aria-label="Limpar data de início"
                   >
                     <X className="h-4 w-4" />
                   </Button>
@@ -207,88 +212,47 @@ const AddTaskModal = ({
               </div>
             </div>
 
-            {/* Sliders Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-4 border border-[#27272a] bg-[#18181b]/50">
-              {/* Urgency */}
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="urgency" className="text-xs font-mono uppercase text-[#a1a1aa]">
-                    Nível de Urgência
-                  </Label>
-                  <span className={`px-2 py-0.5 text-[10px] font-mono font-bold border ${newTask.urgency > 7 ? 'text-[#ef4444] border-[#ef4444] bg-[#ef4444]/10' :
-                      newTask.urgency > 4 ? 'text-[#eab308] border-[#eab308] bg-[#eab308]/10' :
-                        'text-[#22c55e] border-[#22c55e] bg-[#22c55e]/10'
-                    }`}>
-                    VAL: {newTask.urgency}
-                  </span>
-                </div>
-                <Slider
-                  id="urgency"
-                  min={1}
-                  max={10}
-                  step={1}
-                  value={[newTask.urgency]}
-                  onValueChange={(value) => setNewTask({ ...newTask, urgency: value[0] })}
-                  className="py-1 cursor-pointer"
-                />
-              </div>
-
-              {/* Importance */}
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="importance" className="text-xs font-mono uppercase text-[#a1a1aa]">
-                    Nível de Importância
-                  </Label>
-                  <span className={`px-2 py-0.5 text-[10px] font-mono font-bold border ${newTask.importance > 7 ? 'text-[#3b82f6] border-[#3b82f6] bg-[#3b82f6]/10' :
-                      newTask.importance > 4 ? 'text-[#6366f1] border-[#6366f1] bg-[#6366f1]/10' :
-                        'text-[#a855f7] border-[#a855f7] bg-[#a855f7]/10'
-                    }`}>
-                    VAL: {newTask.importance}
-                  </span>
-                </div>
-                <Slider
-                  id="importance"
-                  min={1}
-                  max={10}
-                  step={1}
-                  value={[newTask.importance]}
-                  onValueChange={(value) => setNewTask({ ...newTask, importance: value[0] })}
-                  className="py-1 cursor-pointer"
-                />
-              </div>
+            {/* Prioridade: duas perguntas de Sim/Não */}
+            <div className="p-4 border border-[#e5e7eb] bg-[#f8fafc] rounded-xl">
+              <PriorityChoice
+                idPrefix="add"
+                urgency={newTask.urgency}
+                importance={newTask.importance}
+                onChange={v => setNewTask({ ...newTask, ...v })}
+              />
             </div>
 
             {/* Tags */}
             <div className="space-y-2">
-              <Label className="text-xs font-mono uppercase text-[#a1a1aa] flex items-center gap-2">
+              <Label className="text-xs font-medium text-[#556478] flex items-center gap-2">
                 <Tag size={12} />
-                Tags de Classificação
+                Tags
               </Label>
               <TagSelector
                 selectedTags={newTask.tags || []}
                 onTagsChange={(tags) => setNewTask({ ...newTask, tags })}
-                isDarkMode={true} // Force dark mode for consistency
+                isDarkMode={false}
               />
             </div>
           </div>
 
-          <div className="p-4 border-t border-[#27272a] bg-[#18181b] flex justify-end gap-3">
+          <div className="sticky bottom-0 z-10 p-4 border-t border-[#e5e7eb] bg-[#f8fafc] flex justify-end gap-3">
             <Button
               variant="outline"
               onClick={onClose}
-              className="rounded-none border-[#27272a] text-[#a1a1aa] hover:bg-[#27272a] hover:text-white font-mono uppercase tracking-wider text-xs h-10 px-6"
+              className="rounded-lg border-[#e5e7eb] text-[#556478] hover:bg-[#e5e7eb] hover:text-[#0f172a] text-sm h-11 px-6"
             >
               Cancelar
             </Button>
             <Button
               onClick={handleSubmit}
-              disabled={!newTask.title.trim() || isSubmitting}
+              disabled={isSubmitting}
               className={`
-                rounded-none bg-[#ccff00] text-black hover:bg-[#bbe600] font-mono font-bold uppercase tracking-wider text-xs h-10 px-6
+                rounded-lg bg-[#4f46e5] text-white hover:bg-[#4338ca] font-medium text-sm h-11 px-6
                 ${isSubmitting ? 'opacity-50 cursor-wait' : ''}
               `}
             >
-              {isSubmitting ? 'PROCESSANDO...' : 'ADICIONAR TAREFA'}
+              {isSubmitting ? 'Adicionando...' : 'Adicionar tarefa'}
             </Button>
           </div>
         </motion.div>

@@ -94,35 +94,35 @@ const GoogleCalendarErrorDisplay: React.FC<GoogleCalendarErrorProps> = ({
   };
 
   return (
-    <Card className={`border-red-900/50 bg-red-950/20 shadow-none rounded-none ${className}`}>
+    <Card className={`border-red-200 bg-red-50 shadow-none rounded-lg ${className}`}>
       <div className="p-4">
         <div className="flex flex-col space-y-3">
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-2">
-              <AlertTriangle size={20} className="text-red-500 flex-shrink-0" />
-              <h3 className="text-red-500 font-bold uppercase tracking-wider text-sm">
+              <AlertTriangle size={20} className="text-red-600 flex-shrink-0" />
+              <h3 className="text-red-600 font-bold uppercase tracking-wider text-sm">
                 Erro na Conexão
               </h3>
             </div>
 
             {error.code && (
-              <span className="bg-red-900/50 text-red-400 text-[10px] px-2 py-1 font-mono uppercase tracking-widest border border-red-900/50">
+              <span className="bg-red-50 text-red-600 text-[10px] px-2 py-1 font-mono uppercase tracking-widest border border-red-200">
                 {error.code}
               </span>
             )}
           </div>
 
-          <p className="text-sm text-red-400 font-mono">
+          <p className="text-sm text-red-600 font-mono">
             &gt; {getErrorMessage()}
           </p>
 
           {getTroubleshootingTips() && (
             <div className="mt-1">
-              <details className="text-xs text-red-400/80 font-mono">
-                <summary className="cursor-pointer font-bold uppercase tracking-wide hover:text-red-300">
+              <details className="text-xs text-red-600 font-mono">
+                <summary className="cursor-pointer font-bold uppercase tracking-wide hover:text-red-600">
                   Sugestões para resolver
                 </summary>
-                <div className="mt-2 pl-2 border-l-2 border-red-900/50">
+                <div className="mt-2 pl-2 border-l-2 border-red-200">
                   {getTroubleshootingTips()}
                 </div>
               </details>
@@ -134,7 +134,7 @@ const GoogleCalendarErrorDisplay: React.FC<GoogleCalendarErrorProps> = ({
               variant="outline"
               size="sm"
               onClick={handleCopyError}
-              className="text-red-500 border-red-900/50 hover:bg-red-950/30 rounded-none uppercase text-[10px] font-bold tracking-wider flex items-center gap-1"
+              className="text-red-600 border-red-200 hover:bg-red-50 rounded-lg uppercase text-[10px] font-bold tracking-wider flex items-center gap-1"
             >
               {copied ? (
                 <>
@@ -154,7 +154,7 @@ const GoogleCalendarErrorDisplay: React.FC<GoogleCalendarErrorProps> = ({
                 variant="default"
                 size="sm"
                 onClick={onRetry}
-                className="bg-red-600 hover:bg-red-700 text-white rounded-none uppercase text-[10px] font-bold tracking-wider flex items-center gap-1 border-none"
+                className="bg-red-600 hover:bg-red-700 text-[#0f172a] rounded-lg uppercase text-[10px] font-bold tracking-wider flex items-center gap-1 border-none"
               >
                 <RefreshCw size={14} />
                 <span>Tentar novamente</span>
@@ -162,12 +162,12 @@ const GoogleCalendarErrorDisplay: React.FC<GoogleCalendarErrorProps> = ({
             )}
           </div>
 
-          <div className="mt-1 pt-2 border-t border-red-900/30">
+          <div className="mt-1 pt-2 border-t border-red-200">
             <a
               href="https://support.google.com/calendar/answer/2917929?hl=pt-BR"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[10px] text-red-500 hover:text-red-400 flex items-center gap-1 font-mono uppercase tracking-wider"
+              className="text-[10px] text-red-600 hover:text-red-600 flex items-center gap-1 font-mono uppercase tracking-wider"
             >
               <ExternalLink size={10} />
               <span>Ver soluções na Ajuda do Google Calendar</span>

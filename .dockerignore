@@ -1,0 +1,10 @@
+.git
+.env
+.env.*
+node_modules
+server/node_modules
+dist
+_archive
+.agent
+.claude
+.impeccable

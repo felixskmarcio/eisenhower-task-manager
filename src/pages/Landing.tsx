@@ -1,697 +1,321 @@
-import React, { useState } from 'react';
-import { motion } from 'framer-motion';
+import React, { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Mail, Phone, MapPin, Github, Linkedin, Twitter, Send, MessageSquare, Terminal, ShieldCheck, Database, LayoutGrid, Zap, Target, Clock, ChevronDown, Star, Users, TrendingUp } from 'lucide-react';
-import { Button } from '../components/ui/button';
-import { Card, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
-import { SpiralAnimation } from '../components/ui/spiral-animation';
-import './Landing.css';
+import { useLenis } from '@studio-freight/react-lenis';
+import '@fontsource/geist/400.css';
+import '@fontsource/geist/500.css';
+import '@fontsource/geist/600.css';
+import '@/styles/fibres.css';
+import { FibreEngine } from '@/components/landing/fibres/engine';
+import { STORY_UNITS, sToTau, tauToS, tracks as T, ss } from '@/components/landing/fibres/story';
+
+/* ───────────────────────── scramble de texto ───────────────────────── */
+
+const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789#%&*+=<>/';
+const PER_CHAR = 0.028;
+const LINE_DELAY = 0.27;
+
+class Scramble {
+  private start: number | null = null;
+  private done = false;
+  private last = 0;
+  constructor(private el: HTMLElement, private lines: string[], private delay = 0, private instant = false) {}
+
+  reset() {
+    this.start = null;
+    this.done = false;
+    this.el.innerHTML = '';
+  }
+  trigger(now: number) {
+    if (this.start === null) { this.start = now + this.delay; this.done = false; }
+  }
+  get active() { return this.start !== null; }
+  tick(now: number) {
+    if (this.start === null || this.done) return;
+    const e = now - this.start;
+    if (e < 0) return;
+    const total = this.lines.reduce((a, l, i) => Math.max(a, i * LINE_DELAY + l.length * PER_CHAR), 0);
+    if (this.instant || e >= total) {
+      this.el.innerHTML = this.lines.map(escapeHtml).join('<br>');
+      this.done = true;
+      return;
+    }
+    if (now - this.last < 0.03) return;
+    this.last = now;
+    this.el.innerHTML = this.lines.map((l, li) => {
+      const n = Math.floor((e - li * LINE_DELAY) / PER_CHAR);
+      if (n <= 0 && e < li * LINE_DELAY) return '<span class="fib-u">' + rnd(l) + '</span>';
+      const k = Math.max(0, Math.min(l.length, n));
+      return escapeHtml(l.slice(0, k)) + '<span class="fib-u">' + rnd(l.slice(k)) + '</span>';
+    }).join('<br>');
+  }
+}
+function rnd(s: string) {
+  let o = '';
+  for (const ch of s) o += ch === ' ' ? ' ' : escapeHtml(GLYPHS[(Math.random() * GLYPHS.length) | 0]);
+  return o;
+}
+function escapeHtml(s: string) {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+/* ───────────────────────── página ───────────────────────── */
+
+const HERO_H1 = ['Prioridades claras,', 'foco de águia'];
+const B_H2 = ['Uma matriz.', 'Todas as decisões.'];
+const C_H2 = ['O futuro da sua rotina', 'começa aqui'];
 
 const Landing = () => {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [hoveredFeature, setHoveredFeature] = useState<number | null>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const lenis = useLenis();
 
-  const smoothScroll = (e: React.MouseEvent<HTMLAnchorElement>, targetId: string) => {
-    e.preventDefault();
-    const el = document.getElementById(targetId);
-    if (el) {
-      el.scrollIntoView({
-        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-        block: 'start'
-      });
-    }
-    setMobileMenuOpen(false);
+  // Lenis (global no app) duplicaria a suavização exponencial desta página.
+  useEffect(() => {
+    if (!lenis) return;
+    // O tipo do Lenis não declara `options`, mas a instância tem.
+    const { options } = lenis as unknown as { options: { smoothWheel?: boolean } };
+    const prev = options.smoothWheel;
+    options.smoothWheel = false;
+    return () => { options.smoothWheel = prev; };
+  }, [lenis]);
+
+  useEffect(() => {
+    const stage = stageRef.current!;
+    const canvas = canvasRef.current!;
+    const q = <E extends HTMLElement>(s: string) => stage.querySelector(s) as E;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const qs = import.meta.env.DEV ? new URLSearchParams(location.search) : null;
+    const forced = qs?.get('tau') ?? null;
+    const forcedIntro = qs?.get('intro');
+
+    const engine = new FibreEngine(canvas);
+    const track = document.getElementById('fib-track')!;
+
+    // elementos
+    const nav = q('.fib-nav');
+    const heroEl = q('.fib-hero');
+    const heroEyebrow = q('.fib-hero .fib-eyebrow-t');
+    const heroH1 = q('.fib-hero h1');
+    const heroP = q('.fib-hero p');
+    const heroPill = q('.fib-btn-primary');
+    const heroDemo = q('.fib-btn-ghost');
+    const bEl = q('.fib-b');
+    const bEy = q('.fib-b .fib-eyebrow-t');
+    const bH = q('.fib-b h2');
+    const bP = q('.fib-b p');
+    const cEl = q('.fib-c');
+    const cEy = q('.fib-c .fib-eyebrow-t');
+    const cH = q('.fib-c h2');
+    const dash = q('.fib-dash');
+
+    const sc = {
+      heroEy: new Scramble(heroEyebrow, ['MATRIZ DE EISENHOWER'], 0.13, reduce),
+      heroH: new Scramble(heroH1, HERO_H1, 0.13, reduce),
+      bEy: new Scramble(bEy, ['SOBRE A PLATAFORMA'], 0, reduce),
+      bH: new Scramble(bH, B_H2, 0, reduce),
+      cEy: new Scramble(cEy, ['A SOLUÇÃO'], 0, reduce),
+      cH: new Scramble(cH, C_H2, 0, reduce),
+    };
+
+    let K = 0.22 * window.innerHeight;
+    const setSize = () => {
+      K = 0.22 * window.innerHeight;
+      track.style.height = `${STORY_UNITS * K + window.innerHeight}px`;
+    };
+    setSize();
+    const onResize = () => { setSize(); engine.resize(); };
+    window.addEventListener('resize', onResize);
+
+    const t0 = performance.now() / 1000;
+    let last = t0;
+    let sSm = window.scrollY / K;
+    let raf = 0;
+    let bOn = false, cOn = false;
+    let bAt = 0, cAt = 0;
+
+    const frame = () => {
+      raf = requestAnimationFrame(frame);
+      const now = performance.now() / 1000;
+      const dt = Math.min(0.1, now - last);
+      last = now;
+      const time = now - t0;
+      const intro = reduce ? 99 : forcedIntro ? parseFloat(forcedIntro) : time;
+      const portrait = window.innerWidth <= 820 || window.innerWidth / window.innerHeight < 1;
+
+      const target = window.scrollY / K;
+      sSm = reduce ? target : target + (sSm - target) * Math.exp(-dt / 0.15);
+      const tau = forced ? parseFloat(forced) : sToTau(sSm);
+
+      // intro do hero (relógio)
+      const fade = (a: number, b: number) => (reduce ? 1 : ss(a, b, time));
+      nav.style.opacity = String(fade(0.067, 0.13));
+      sc.heroEy.trigger(now - (reduce ? 99 : 0));
+      sc.heroH.trigger(now);
+      heroP.style.opacity = String(fade(0.97, 1.3));
+      heroDemo.style.opacity = String(fade(1.17, 1.3));
+      const wipe = reduce ? 1 : 1 - Math.pow(1 - ss(0.83, 1.13, time) , 3);
+      heroPill.style.clipPath = `inset(0 ${(1 - wipe) * 100}% 0 0 round 999px)`;
+
+      // hero sobe e some
+      const ho = ss(3.6, 3.95, tau);
+      heroEl.style.transform = `translate3d(0, ${-75 * ho}vh, 0)`;
+      heroEl.style.opacity = String(1 - ho);
+      heroEl.style.pointerEvents = ho > 0.5 ? 'none' : 'auto';
+
+      // seção B
+      if (tau >= 4.8 && !bOn) { bOn = true; bAt = now; sc.bEy.trigger(now); sc.bH.trigger(now); }
+      if (tau < 4.8 && bOn) { bOn = false; sc.bEy.reset(); sc.bH.reset(); }
+      const bo = ss(7.0, 7.9, tau);
+      bEl.style.opacity = bOn ? String(1 - bo) : '0';
+      bEl.style.transform = `translate3d(0, ${-bo * 30}vh, 0)`;
+      bP.style.opacity = bOn ? String(reduce ? 1 : ss(0, 0.35, now - bAt)) : '0';
+
+      // seção C
+      if (tau >= 14.0 && !cOn) { cOn = true; cAt = now; sc.cEy.trigger(now); sc.cH.trigger(now); }
+      if (tau < 14.0 && cOn) { cOn = false; sc.cEy.reset(); sc.cH.reset(); }
+      const co = ss(15.75, 16.45, tau);
+      cEl.style.opacity = cOn ? String(1 - co) : '0';
+      cEl.style.transform = `translate3d(0, ${-co * 30}vh, 0)`;
+      void cAt;
+
+      Object.values(sc).forEach((s) => s.tick(now));
+
+      // dashboard
+      const df = T.dashFade(tau);
+      dash.style.opacity = String(df);
+      dash.style.visibility = df < 0.005 ? 'hidden' : 'visible';
+      dash.style.pointerEvents = df > 0.9 ? 'auto' : 'none';
+      dash.style.setProperty('--rise', String(1 - T.dashRise(tau)));
+      dash.style.setProperty('--tilt', `${48 * (1 - T.dashTilt(tau))}deg`);
+
+      engine.frame({ tau, time, intro, portrait });
+    };
+    raf = requestAnimationFrame(frame);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', onResize);
+      engine.dispose();
+    };
+  }, []);
+
+  const goTau = (tau: number) => {
+    const K = 0.22 * window.innerHeight;
+    window.scrollTo({ top: tauToS(tau) * K, behavior: 'smooth' });
   };
 
-  const features = [
-    {
-      icon: <LayoutGrid className="w-7 h-7" />,
-      title: "Matriz Tática",
-      desc: "Visualização em quatro quadrantes para tomada de decisão imediata sobre prioridades.",
-      detail: "Organize suas tarefas por urgência e importância com drag & drop intuitivo."
-    },
-    {
-      icon: <ShieldCheck className="w-7 h-7" />,
-      title: "Autenticação Segura",
-      desc: "Proteção de dados com criptografia de ponta e login via provedores confiáveis.",
-      detail: "Firebase Auth com suporte a Google, email e recuperação de senha."
-    },
-    {
-      icon: <Database className="w-7 h-7" />,
-      title: "Sync em Nuvem",
-      desc: "Persistência de dados em tempo real. Acesse suas operações de qualquer terminal.",
-      detail: "Banco de dados Supabase com sincronização automática e backup."
-    }
-  ];
-
-  const stats = [
-    { value: "4", label: "Quadrantes", icon: <Target className="w-5 h-5" /> },
-    { value: "∞", label: "Tarefas", icon: <Zap className="w-5 h-5" /> },
-    { value: "24/7", label: "Acesso", icon: <Clock className="w-5 h-5" /> },
-    { value: "100%", label: "Seguro", icon: <ShieldCheck className="w-5 h-5" /> }
-  ];
-
-  const testimonials = [
-    {
-      quote: "O Eisenhower.SYS transformou minha rotina. Consigo priorizar tarefas em segundos!",
-      author: "Ana Silva",
-      role: "Gerente de Projetos"
-    },
-    {
-      quote: "Interface incrível e funcionalidades poderosas. Recomendo para toda equipe.",
-      author: "Carlos Santos",
-      role: "Desenvolvedor Senior"
-    },
-    {
-      quote: "Finalmente um gerenciador que entende a Matriz de Eisenhower de verdade.",
-      author: "Marina Costa",
-      role: "Product Owner"
-    }
-  ];
-
-  const steps = [
-    { number: "01", title: "Capture", desc: "Adicione todas as suas tarefas rapidamente sem se preocupar com organização.", icon: <Send className="w-6 h-6" /> },
-    { number: "02", title: "Classifique", desc: "Categorize por urgência e importância usando a Matriz de Eisenhower.", icon: <LayoutGrid className="w-6 h-6" /> },
-    { number: "03", title: "Execute", desc: "Foque no que importa com prioridades claras e ação imediata.", icon: <Zap className="w-6 h-6" /> }
-  ];
-
   return (
-    <main className="landing-page min-h-[100dvh] bg-[#09090b] text-white font-sans relative overflow-x-hidden selection:bg-[#ccff00] selection:text-black scroll-smooth">
-      <div className="relative z-10">
-        <header className="border-b border-[#27272a]/50 bg-[#09090b]/60 backdrop-blur-xl fixed top-0 w-full z-50">
-          <div className="container mx-auto px-4 md:px-6 h-16 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 bg-[#ccff00] flex items-center justify-center">
-                <Terminal className="w-5 h-5 text-black" />
-              </div>
-              <span className="font-bold tracking-tight text-white text-lg uppercase font-display">
-                EISENHOWER<span className="text-[#ccff00]">.SYS</span>
-              </span>
+    <div className="fib-root">
+      <div id="fib-track" aria-hidden="true" />
+      <div id="fib-stage" ref={stageRef} role="main">
+        <canvas ref={canvasRef} className="fib-canvas" aria-hidden="true" />
+
+        {/* NAV */}
+        <div className="fib-nav" style={{ opacity: 0 }}>
+          <a className="fib-logo" href="/" aria-label="Task Eagle Eye">
+            <svg width="26" height="22" viewBox="0 0 26 22" aria-hidden="true">
+              <defs>
+                <linearGradient id="fibLogo" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stopColor="#f4d898" />
+                  <stop offset="1" stopColor="#c8913f" />
+                </linearGradient>
+              </defs>
+              <path d="M2 21 L8 1 H12 L6 21Z" fill="url(#fibLogo)" />
+              <path d="M9 21 L15 1 H19 L13 21Z" fill="url(#fibLogo)" />
+              <path d="M16 21 L22 1 H26 L20 21Z" fill="url(#fibLogo)" opacity=".8" />
+            </svg>
+            <span>Task Eagle Eye</span>
+          </a>
+          <div className="fib-links" role="navigation" aria-label="Seções">
+            <button onClick={() => goTau(5.0)}>Matriz</button>
+            <button onClick={() => goTau(10.4)}>Fluxo</button>
+            <button onClick={() => goTau(14.4)}>Foco</button>
+            <button onClick={() => goTau(22.6)}>Painel</button>
+          </div>
+          <Link to="/login" className="fib-cta-nav">Entrar</Link>
+        </div>
+
+        {/* HERO */}
+        <section className="fib-hero" aria-label="Apresentação">
+          <div className="fib-eyebrow"><i /><span className="fib-eyebrow-t" /></div>
+          <h1 aria-label={HERO_H1.join(' ')} />
+          <p style={{ opacity: 0 }}>
+            Classifique cada tarefa por urgência e importância, decida o que fazer agora e execute com foco.
+            Sem improviso, sem ruído.
+          </p>
+          <div className="fib-btns">
+            <Link to="/login" className="fib-btn-primary" style={{ clipPath: 'inset(0 100% 0 0)' }}>
+              <span>Começar agora</span><b>+</b>
+            </Link>
+            <button className="fib-btn-ghost" style={{ opacity: 0 }} onClick={() => goTau(5.0)}>Como funciona</button>
+          </div>
+        </section>
+
+        {/* SEÇÃO B */}
+        <section className="fib-b" style={{ opacity: 0 }}>
+          <div className="fib-eyebrow"><i /><span className="fib-eyebrow-t" /></div>
+          <h2 aria-label={B_H2.join(' ')} />
+          <p style={{ opacity: 0 }}>
+            Cada tarefa ganha um quadrante: fazer agora, agendar, delegar ou eliminar. Você enxerga o que
+            importa e o resto deixa de competir pela sua atenção.
+          </p>
+        </section>
+
+        {/* SEÇÃO C */}
+        <section className="fib-c" style={{ opacity: 0 }}>
+          <div className="fib-eyebrow"><i /><span className="fib-eyebrow-t" /></div>
+          <h2 aria-label={C_H2.join(' ')} />
+        </section>
+
+        {/* DASHBOARD */}
+        <div className="fib-dash" style={{ opacity: 0, visibility: 'hidden' }} aria-label="Prévia do painel (dados ilustrativos)">
+          <div className="fib-side">
+            <div className="fib-side-i on">Painel</div>
+            <div className="fib-side-i">Matriz</div>
+            <div className="fib-side-i">Produtividade</div>
+            <div className="fib-side-i">Tags</div>
+            <div className="fib-side-i">Configurações</div>
+          </div>
+          <div className="fib-main">
+            <div className="fib-kpis">
+              <div><small>Fazer agora</small><strong>4</strong><em>Hoje</em></div>
+              <div><small>Agendar</small><strong>7</strong></div>
+              <div><small>Delegar</small><strong>3</strong></div>
+              <div><small>Eliminar</small><strong>2</strong><em>Revisar</em></div>
             </div>
-
-            <nav className="hidden md:flex items-center gap-6">
-              <a href="#how-it-works" onClick={(e) => smoothScroll(e, 'how-it-works')} className="font-mono text-xs text-[#a1a1aa] hover:text-[#ccff00] transition-colors uppercase tracking-wider">
-                Como Funciona
-              </a>
-              <a href="#features" onClick={(e) => smoothScroll(e, 'features')} className="font-mono text-xs text-[#a1a1aa] hover:text-[#ccff00] transition-colors uppercase tracking-wider">
-                Recursos
-              </a>
-              <a href="#testimonials" onClick={(e) => smoothScroll(e, 'testimonials')} className="font-mono text-xs text-[#a1a1aa] hover:text-[#ccff00] transition-colors uppercase tracking-wider">
-                Depoimentos
-              </a>
-              <a href="#contact" onClick={(e) => smoothScroll(e, 'contact')} className="font-mono text-xs text-[#a1a1aa] hover:text-[#ccff00] transition-colors uppercase tracking-wider">
-                Contato
-              </a>
-              <Button asChild className="rounded-none bg-[#ccff00] text-black font-mono text-xs uppercase tracking-wider hover:bg-[#b3e600] transition-all border-[#ccff00]">
-                <Link to="/login">Entrar <ArrowRight className="w-3.5 h-3.5 ml-1.5" /></Link>
-              </Button>
-            </nav>
-
-            <button
-              className="md:hidden flex flex-col gap-1.5 p-2"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              data-testid="button-mobile-menu"
-              aria-label={mobileMenuOpen ? 'Fechar menu' : 'Abrir menu'}
-              aria-expanded={mobileMenuOpen}
-            >
-              <span className={`block w-6 h-0.5 bg-white transition-all duration-300 ${mobileMenuOpen ? 'rotate-45 translate-y-2' : ''}`} />
-              <span className={`block w-6 h-0.5 bg-white transition-all duration-300 ${mobileMenuOpen ? 'opacity-0' : ''}`} />
-              <span className={`block w-6 h-0.5 bg-white transition-all duration-300 ${mobileMenuOpen ? '-rotate-45 -translate-y-2' : ''}`} />
-            </button>
-          </div>
-
-          {mobileMenuOpen && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              className="md:hidden bg-[#09090b]/95 backdrop-blur-xl border-t border-[#27272a]/50"
-            >
-              <div className="container mx-auto px-4 py-4 flex flex-col gap-3">
-                <a href="#how-it-works" onClick={(e) => smoothScroll(e, 'how-it-works')} className="font-mono text-sm text-[#a1a1aa] hover:text-[#ccff00] transition-colors uppercase tracking-wider py-2">
-                  Como Funciona
-                </a>
-                <a href="#features" onClick={(e) => smoothScroll(e, 'features')} className="font-mono text-sm text-[#a1a1aa] hover:text-[#ccff00] transition-colors uppercase tracking-wider py-2">
-                  Recursos
-                </a>
-                <a href="#testimonials" onClick={(e) => smoothScroll(e, 'testimonials')} className="font-mono text-sm text-[#a1a1aa] hover:text-[#ccff00] transition-colors uppercase tracking-wider py-2">
-                  Depoimentos
-                </a>
-                <a href="#contact" onClick={(e) => smoothScroll(e, 'contact')} className="font-mono text-sm text-[#a1a1aa] hover:text-[#ccff00] transition-colors uppercase tracking-wider py-2">
-                  Contato
-                </a>
-                <Button asChild className="w-full mt-2 rounded-none bg-[#ccff00] text-black font-mono text-sm uppercase tracking-wider hover:bg-[#b3e600] border-[#ccff00]">
-                  <Link to="/login">Entrar <ArrowRight className="w-3.5 h-3.5 ml-1.5" /></Link>
-                </Button>
-              </div>
-            </motion.div>
-          )}
-        </header>
-
-        <section className="relative min-h-screen flex items-center justify-center overflow-hidden">
-          <div className="absolute inset-0 z-0 opacity-40">
-            <SpiralAnimation />
-          </div>
-
-          <div className="absolute inset-0 z-[1] bg-gradient-to-b from-[#09090b] via-transparent to-[#09090b]" />
-          <div className="absolute inset-0 z-[1] bg-gradient-to-r from-[#09090b]/80 via-transparent to-[#09090b]/80" />
-          <div className="absolute bottom-0 left-0 right-0 h-40 z-[1] bg-gradient-to-t from-[#09090b] to-transparent" />
-
-          <div className="absolute top-1/4 -left-32 w-64 h-64 rounded-full bg-[#ccff00]/5 blur-3xl z-[1]" />
-          <div className="absolute bottom-1/4 -right-32 w-64 h-64 rounded-full bg-[#ccff00]/3 blur-3xl z-[1]" />
-
-          <div className="relative z-10 container mx-auto px-6 lg:px-8 max-w-6xl text-center pt-20">
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 1, ease: "easeOut" }}
-              className="space-y-8"
-            >
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 border border-[#ccff00]/30 bg-[#ccff00]/5 backdrop-blur-sm mx-auto">
-                <div className="w-1.5 h-1.5 rounded-full bg-[#ccff00] animate-pulse" />
-                <span className="font-mono text-[11px] text-[#ccff00] uppercase tracking-[0.2em]">
-                  Sistema de Produtividade v2.4
-                </span>
-              </div>
-
-              <h1 className="text-6xl sm:text-7xl md:text-8xl lg:text-9xl font-bold tracking-tighter leading-[0.85] text-white font-display uppercase">
-                Domine Suas<br />
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#ccff00] via-[#e6ff80] via-[#f0ffb3] to-[#ccff00] bg-[length:200%_auto] animate-gradient-animation">
-                  Prioridades
-                </span>
-              </h1>
-
-              <div className="relative max-w-2xl mx-auto">
-                <p className="text-[#a1a1aa] text-base md:text-lg font-mono leading-relaxed">
-                  Sistema tático baseado na Matriz de Eisenhower. Classifique por urgência
-                  e importância. Maximize sua eficiência operacional
-                  <span className="inline-block w-[2px] h-5 bg-[#ccff00] ml-1 animate-pulse align-middle" />
-                </p>
-              </div>
-
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
-                <Button asChild data-testid="button-hero-cta" className="h-14 px-10 bg-[#ccff00] text-black font-mono text-sm uppercase tracking-wider hover:bg-[#b3e600] transition-all rounded-none group border-[#ccff00]">
-                  <Link to="/login">
-                    <span className="flex items-center gap-2">
-                      Acessar Sistema
-                      <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                    </span>
-                  </Link>
-                </Button>
-                <Button asChild data-testid="button-explore-features" variant="ghost" className="h-14 px-8 font-mono text-sm text-[#a1a1aa] hover:text-white hover:bg-[#18181b] rounded-none border border-[#27272a] uppercase tracking-wider">
-                  <a href="#features" onClick={(e) => smoothScroll(e, 'features')}>Explorar Recursos</a>
-                </Button>
-              </div>
-
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.8, duration: 0.6 }}
-                className="flex items-center justify-center gap-3 pt-6"
-              >
-                <div className="flex -space-x-2">
-                  {[0, 1, 2, 3].map((i) => (
-                    <div key={i} className="w-8 h-8 rounded-full border-2 border-[#09090b] bg-gradient-to-br from-[#ccff00]/60 to-[#18181b] flex items-center justify-center">
-                      <Users className="w-3 h-3 text-[#ccff00]/80" />
-                    </div>
+            <div className="fib-pay">
+              <div><small>Em foco agora</small><strong>Fechar relatório trimestral</strong></div>
+              <Link to="/login">Iniciar foco →</Link>
+            </div>
+            <div className="fib-row">
+              <div className="fib-card">
+                <h4>Carga da semana</h4>
+                <div className="fib-bars">
+                  {[86, 58, 36, 24, 14].map((v, i) => (
+                    <div key={i}><span style={{ height: `${v}%` }} /><small>{['Seg', 'Ter', 'Qua', 'Qui', 'Sex'][i]}</small></div>
                   ))}
                 </div>
-                <span className="font-mono text-xs text-[#71717a]">
-                  Usado por <span className="text-[#ccff00]">+500</span> profissionais
-                </span>
-              </motion.div>
-
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.6, duration: 0.8 }}
-                className="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-3xl mx-auto pt-8"
-              >
-                {stats.map((stat, idx) => (
-                  <div
-                    key={idx}
-                    className="flex flex-col items-center gap-2 p-5 border border-[#27272a]/50 bg-[#09090b]/40 backdrop-blur-xl relative group"
-                  >
-                    <div className="absolute inset-0 bg-gradient-to-b from-[#ccff00]/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-                    <div className="text-[#ccff00] relative z-10">{stat.icon}</div>
-                    <span className="text-2xl md:text-3xl font-bold text-white font-display relative z-10">{stat.value}</span>
-                    <span className="font-mono text-[10px] text-[#71717a] uppercase tracking-widest relative z-10">{stat.label}</span>
-                  </div>
-                ))}
-              </motion.div>
-            </motion.div>
-
-            <motion.div
-              className="absolute bottom-8 left-1/2 -translate-x-1/2"
-              animate={{ y: [0, 8, 0] }}
-              transition={{ repeat: Infinity, duration: 2 }}
-            >
-              <ChevronDown className="w-6 h-6 text-[#52525b]" />
-            </motion.div>
-          </div>
-        </section>
-
-        <section id="how-it-works" className="py-24 md:py-32 bg-[#09090b] border-t border-[#27272a]/30 relative overflow-hidden">
-          <div className="absolute inset-0 industrial-grid opacity-5 pointer-events-none" />
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-[#ccff00]/3 blur-[120px] rounded-full pointer-events-none" />
-          <div className="container mx-auto px-6 lg:px-8 max-w-5xl relative z-10">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="text-center mb-20"
-            >
-              <span className="font-mono text-xs text-[#ccff00] mb-4 block tracking-[0.2em] uppercase">&gt; Processo Simples</span>
-              <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold text-white uppercase font-display tracking-tight leading-tight">
-                Como <span className="text-[#ccff00]">Funciona</span>
-              </h2>
-            </motion.div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 relative">
-              <div className="hidden md:block absolute top-16 left-[20%] right-[20%] h-[2px] bg-gradient-to-r from-transparent via-[#ccff00]/30 to-transparent z-0" />
-
-              {steps.map((step, idx) => (
-                <motion.div
-                  key={idx}
-                  initial={{ opacity: 0, y: 30 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: idx * 0.2 }}
-                  className="relative z-10 flex flex-col items-center text-center"
-                >
-                  <div className="w-16 h-16 border border-[#ccff00]/40 bg-[#ccff00]/10 backdrop-blur-sm flex items-center justify-center mb-6 relative">
-                    <div className="text-[#ccff00]">{step.icon}</div>
-                    <span className="absolute -top-3 -right-3 font-mono text-[10px] text-[#ccff00] bg-[#09090b] border border-[#ccff00]/30 px-2 py-0.5">{step.number}</span>
-                  </div>
-                  <h3 className="font-display text-xl font-bold text-white uppercase mb-3">{step.title}</h3>
-                  <p className="font-mono text-xs text-[#a1a1aa] leading-relaxed max-w-xs">{step.desc}</p>
-                  {idx < 2 && (
-                    <div className="md:hidden flex justify-center my-4">
-                      <ArrowRight className="w-4 h-4 text-[#ccff00]/40 rotate-90" />
-                    </div>
-                  )}
-                </motion.div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="py-24 md:py-32 bg-[#09090b] border-t border-[#27272a]/30 relative overflow-hidden">
-          <div className="absolute inset-0 industrial-grid opacity-10 pointer-events-none" />
-          <div className="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-[#ccff00]/3 blur-[100px] pointer-events-none" />
-          <div className="container mx-auto px-6 lg:px-8 max-w-6xl relative z-10">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
-              <motion.div
-                initial={{ opacity: 0, x: -30 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.8 }}
-                className="space-y-6"
-              >
-                <span className="font-mono text-xs text-[#ccff00] tracking-[0.15em] uppercase">&gt; Visualização Inteligente</span>
-                <h2 className="text-3xl md:text-5xl font-bold text-white uppercase font-display tracking-tight leading-tight">
-                  Quatro Quadrantes.<br />
-                  <span className="text-[#ccff00]">Controle Total.</span>
-                </h2>
-                <p className="font-mono text-sm text-[#a1a1aa] leading-relaxed max-w-lg">
-                  A Matriz de Eisenhower divide suas tarefas em quatro categorias estratégicas,
-                  permitindo foco no que realmente importa e eliminação do ruído operacional.
-                </p>
-                <div className="space-y-3 pt-4">
-                  {[
-                    { color: "#ff5555", label: "Fazer Agora", desc: "Urgente + Importante" },
-                    { color: "#8be9fd", label: "Agendar", desc: "Importante + Não Urgente" },
-                    { color: "#f1fa8c", label: "Delegar", desc: "Urgente + Não Importante" },
-                    { color: "#bd93f9", label: "Eliminar", desc: "Não Urgente + Não Importante" }
-                  ].map((q, i) => (
-                    <motion.div
-                      key={i}
-                      initial={{ opacity: 0, x: -20 }}
-                      whileInView={{ opacity: 1, x: 0 }}
-                      viewport={{ once: true }}
-                      transition={{ delay: i * 0.1 }}
-                      className="flex items-center gap-4 p-4 border border-[#27272a]/50 bg-[#18181b]/50 hover:border-[#27272a] transition-all duration-300 group"
-                    >
-                      <div
-                        className="w-3 h-3 rounded-sm animate-pulse-soft"
-                        style={{ backgroundColor: q.color, boxShadow: `0 0 8px ${q.color}40` }}
-                      />
-                      <div className="flex-1">
-                        <span className="text-sm font-bold text-white uppercase">{q.label}</span>
-                        <span className="font-mono text-xs text-[#71717a] ml-3">{q.desc}</span>
-                      </div>
-                    </motion.div>
-                  ))}
-                </div>
-              </motion.div>
-
-              <motion.div
-                initial={{ opacity: 0, x: 30 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.8, delay: 0.2 }}
-                className="relative"
-              >
-                <div className="absolute -inset-4 bg-gradient-to-r from-[#ccff00]/5 to-transparent blur-3xl" />
-                <div className="relative grid grid-cols-2 gap-3">
-                  {[
-                    { title: "FAZER", color: "#ff5555", items: ["Relatório urgente", "Bug crítico", "Reunião cliente"] },
-                    { title: "AGENDAR", color: "#8be9fd", items: ["Planejamento Q2", "Curso online", "Revisão código"] },
-                    { title: "DELEGAR", color: "#f1fa8c", items: ["Emails rotina", "Updates docs", "Backup dados"] },
-                    { title: "ELIMINAR", color: "#bd93f9", items: ["Redes sociais", "Reunião vaga", "Notificações"] }
-                  ].map((quad, i) => (
-                    <div
-                      key={i}
-                      className="p-6 border border-[#27272a] bg-[#18181b]/80 backdrop-blur-sm transition-all duration-500 group hover:shadow-lg"
-                      style={{
-                        borderColor: `${quad.color}20`,
-                      }}
-                      onMouseEnter={(e) => {
-                        (e.currentTarget as HTMLElement).style.boxShadow = `0 0 25px ${quad.color}15, inset 0 0 25px ${quad.color}05`;
-                        (e.currentTarget as HTMLElement).style.borderColor = `${quad.color}40`;
-                      }}
-                      onMouseLeave={(e) => {
-                        (e.currentTarget as HTMLElement).style.boxShadow = 'none';
-                        (e.currentTarget as HTMLElement).style.borderColor = `${quad.color}20`;
-                      }}
-                    >
-                      <div className="flex items-center gap-2 mb-4">
-                        <div
-                          className="w-2.5 h-2.5 rounded-full animate-pulse-soft"
-                          style={{ backgroundColor: quad.color, boxShadow: `0 0 6px ${quad.color}60` }}
-                        />
-                        <span className="font-mono text-[10px] uppercase tracking-widest" style={{ color: quad.color }}>
-                          {quad.title}
-                        </span>
-                      </div>
-                      <div className="space-y-2">
-                        {quad.items.map((item, j) => (
-                          <div key={j} className="flex items-center gap-2 py-1.5 px-2 bg-[#09090b]/50 border border-[#27272a]/30">
-                            <div className="w-1 h-1 rounded-full bg-[#52525b]" />
-                            <span className="font-mono text-[11px] text-[#a1a1aa]">{item}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </motion.div>
-            </div>
-          </div>
-        </section>
-
-        <section id="features" className="py-24 md:py-32 bg-[#0c0c0e] border-t border-[#27272a]/30 relative overflow-hidden">
-          <div className="absolute top-0 left-0 w-[400px] h-[400px] bg-[#ccff00]/3 blur-[150px] rounded-full pointer-events-none -translate-x-1/2 -translate-y-1/2" />
-          <div className="container mx-auto px-6 lg:px-8 max-w-6xl relative z-10">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="text-center mb-16"
-            >
-              <span className="font-mono text-xs text-[#ccff00] mb-4 block tracking-[0.2em] uppercase">&gt; Módulos do Sistema</span>
-              <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold text-white uppercase font-display tracking-tight leading-tight mb-6">
-                Funcionalidades
-              </h2>
-              <p className="font-mono text-sm text-[#71717a] max-w-xl mx-auto">
-                Ferramentas projetadas para controle absoluto sobre o fluxo de trabalho.
-              </p>
-            </motion.div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {features.map((feature, idx) => (
-                <motion.div
-                  key={idx}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: idx * 0.15 }}
-                  onMouseEnter={() => setHoveredFeature(idx)}
-                  onMouseLeave={() => setHoveredFeature(null)}
-                >
-                  <Card
-                    className={`bg-[#18181b] border rounded-none transition-all duration-500 group p-8 h-full cursor-default relative ${
-                      hoveredFeature === idx
-                        ? 'border-[#ccff00]/50 shadow-[0_0_30px_rgba(204,255,0,0.08)]'
-                        : 'border-[#27272a] hover:border-[#3f3f46]'
-                    }`}
-                  >
-                    {hoveredFeature === idx && (
-                      <div className="absolute inset-0 bg-gradient-to-b from-[#ccff00]/5 to-transparent pointer-events-none" />
-                    )}
-                    <CardHeader className="p-0 space-y-5 relative z-10">
-                      <div className={`w-16 h-16 flex items-center justify-center transition-all duration-500 ${
-                        hoveredFeature === idx
-                          ? 'bg-gradient-to-br from-[#ccff00] to-[#b3e600] text-black shadow-[0_0_20px_rgba(204,255,0,0.2)]'
-                          : 'bg-[#27272a] text-[#ccff00]'
-                      }`}>
-                        {feature.icon}
-                      </div>
-                      <CardTitle className="text-xl font-bold text-white uppercase font-display tracking-wide">
-                        {feature.title}
-                      </CardTitle>
-                      <CardDescription className="font-mono text-sm text-[#a1a1aa] leading-relaxed">
-                        {feature.desc}
-                      </CardDescription>
-                      <div className={`landing-feature-detail transition-all duration-500 ${
-                        hoveredFeature === idx ? 'max-h-24 opacity-100' : 'max-h-0 opacity-0'
-                      }`} style={{ overflow: 'hidden' }}>
-                        <div className="pt-4 border-t border-[#27272a]">
-                          <p className="font-mono text-xs text-[#ccff00]">{feature.detail}</p>
-                        </div>
-                      </div>
-                      <div className={`landing-feature-more flex items-center gap-1 font-mono text-xs text-[#ccff00] transition-all duration-300 ${hoveredFeature === idx ? 'opacity-100' : 'opacity-0'}`} style={{ visibility: hoveredFeature === idx ? 'visible' : 'hidden' }}>
-                        Saiba mais <ArrowRight className="w-3 h-3" />
-                      </div>
-                    </CardHeader>
-                  </Card>
-                </motion.div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section id="testimonials" className="py-24 md:py-32 border-t border-[#27272a]/30 bg-[#09090b] relative overflow-hidden">
-          <div className="absolute bottom-0 right-0 w-[500px] h-[500px] bg-[#ccff00]/3 blur-[150px] rounded-full pointer-events-none translate-x-1/2 translate-y-1/2" />
-          <div className="container mx-auto px-6 lg:px-8 max-w-6xl relative z-10">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="text-center mb-16"
-            >
-              <span className="font-mono text-xs text-[#ccff00] mb-4 block tracking-[0.2em] uppercase">&gt; Depoimentos</span>
-              <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold text-white uppercase font-display tracking-tight leading-tight mb-6">
-                O que dizem <span className="text-[#ccff00]">nossos usuários</span>
-              </h2>
-            </motion.div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {testimonials.map((t, idx) => (
-                <motion.div
-                  key={idx}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: idx * 0.15 }}
-                >
-                  <Card className="bg-[#18181b]/80 backdrop-blur-xl border border-[#27272a] rounded-none p-8 h-full hover:border-[#ccff00]/20 transition-all duration-500 relative group">
-                    <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-[#ccff00]/20 to-transparent group-hover:via-[#ccff00]/40 transition-all duration-500" />
-                    <div className="flex gap-0.5 mb-6">
-                      {[...Array(5)].map((_, i) => (
-                        <Star key={i} className="w-4 h-4 fill-[#ccff00] text-[#ccff00]" />
-                      ))}
-                    </div>
-                    <p className="font-mono text-sm text-[#a1a1aa] leading-relaxed mb-8 italic">
-                      &ldquo;{t.quote}&rdquo;
-                    </p>
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#ccff00]/30 to-[#18181b] border border-[#ccff00]/20 flex items-center justify-center">
-                        <span className="font-display text-sm font-bold text-[#ccff00]">{t.author[0]}</span>
-                      </div>
-                      <div>
-                        <p className="font-display text-sm font-bold text-white">{t.author}</p>
-                        <p className="font-mono text-[10px] text-[#71717a] uppercase tracking-wider">{t.role}</p>
-                      </div>
-                    </div>
-                  </Card>
-                </motion.div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="py-24 md:py-32 border-t border-[#27272a]/30 bg-[#09090b] relative overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-r from-[#ccff00]/3 via-[#ccff00]/5 to-[#ccff00]/3 animate-gradient-animation bg-[length:200%_100%]" />
-          <div className="absolute inset-0 bg-[#09090b]/60 backdrop-blur-sm" />
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[300px] bg-[#ccff00]/5 blur-[120px] rounded-full pointer-events-none" />
-          <div className="container mx-auto px-6 lg:px-8 max-w-4xl relative z-10 text-center">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="space-y-8"
-            >
-              <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold text-white uppercase font-display tracking-tight leading-tight">
-                Pronto para <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#ccff00] to-[#e6ff80]">otimizar</span> sua produtividade?
-              </h2>
-              <p className="font-mono text-sm text-[#a1a1aa] max-w-lg mx-auto">
-                Comece a organizar suas tarefas com a metodologia mais eficiente do mundo.
-                Grátis para começar, poderoso para escalar.
-              </p>
-              <Button asChild data-testid="button-cta-start" className="h-14 px-12 bg-[#ccff00] text-black font-mono text-sm uppercase tracking-wider hover:bg-[#b3e600] transition-all rounded-none mt-4 group border-[#ccff00] shadow-[0_0_30px_rgba(204,255,0,0.15)]">
-                <Link to="/login">
-                  <span className="flex items-center gap-2">
-                    Começar Agora
-                    <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                  </span>
-                </Link>
-              </Button>
-              <div className="grid grid-cols-3 gap-6 max-w-md mx-auto pt-8">
-                <div className="flex flex-col items-center gap-2">
-                  <Zap className="w-5 h-5 text-[#ccff00]" />
-                  <span className="font-mono text-[10px] text-[#71717a] uppercase tracking-wider">Setup Rápido</span>
-                </div>
-                <div className="flex flex-col items-center gap-2">
-                  <ShieldCheck className="w-5 h-5 text-[#ccff00]" />
-                  <span className="font-mono text-[10px] text-[#71717a] uppercase tracking-wider">100% Seguro</span>
-                </div>
-                <div className="flex flex-col items-center gap-2">
-                  <TrendingUp className="w-5 h-5 text-[#ccff00]" />
-                  <span className="font-mono text-[10px] text-[#71717a] uppercase tracking-wider">Grátis</span>
-                </div>
               </div>
-            </motion.div>
-          </div>
-        </section>
-
-        <section id="contact" className="py-24 md:py-32 border-t border-[#27272a]/30 bg-[#0c0c0e] relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-gradient-to-bl from-[#ccff00]/5 to-transparent blur-[100px] rounded-full pointer-events-none" />
-          <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-gradient-to-tr from-[#ccff00]/3 to-transparent blur-[120px] rounded-full pointer-events-none" />
-          <div className="container mx-auto px-6 lg:px-8 max-w-6xl relative z-10">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16">
-              <motion.div
-                initial={{ opacity: 0, x: -20 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-              >
-                <span className="font-mono text-xs text-[#ccff00] mb-3 block tracking-[0.15em] uppercase">&gt; Canal de Comunicação</span>
-                <h2 className="text-3xl md:text-4xl font-bold text-white uppercase font-display tracking-tight mb-6">
-                  Iniciar Transmissão
-                </h2>
-                <p className="font-mono text-sm text-[#a1a1aa] mb-10 max-w-md leading-relaxed">
-                  Os dados de contato abaixo estão disponíveis para dúvidas e solicitações.
-                  O formulário ainda não está conectado a um serviço de envio.
-                </p>
-
-                <div className="space-y-5">
-                  {[
-                    { icon: <Mail className="w-5 h-5 text-[#ccff00]" />, title: "Contato Eletrônico", value: "felixskmarcio2@gmail.com" },
-                    { icon: <Phone className="w-5 h-5 text-[#ccff00]" />, title: "Linha Direta", value: "+55 82 9.9827-4851" },
-                    { icon: <MapPin className="w-5 h-5 text-[#ccff00]" />, title: "Base de Operações", value: "Penedo, AL - BRASIL" }
-                  ].map((item, i) => (
-                    <div key={i} className="flex items-start gap-4 group">
-                      <div className="bg-[#18181b] p-2.5 border border-[#27272a] group-hover:border-[#ccff00]/30 group-hover:shadow-[0_0_15px_rgba(204,255,0,0.05)] transition-all duration-300">
-                        {item.icon}
-                      </div>
-                      <div>
-                        <h4 className="font-bold text-white uppercase text-sm mb-1">{item.title}</h4>
-                        <p className="font-mono text-xs text-[#a1a1aa]">{item.value}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="flex gap-4 mt-10">
-                  {[
-                    { Icon: Github, label: "GitHub" },
-                    { Icon: Linkedin, label: "LinkedIn" },
-                    { Icon: Twitter, label: "Twitter" }
-                  ].map(({ Icon, label }) => (
-                    <span key={label} className="w-12 h-12 border border-[#27272a] flex items-center justify-center text-[#71717a] cursor-not-allowed" aria-label={`${label}: indisponível`} title={`${label}: link não configurado`}>
-                      <Icon className="w-5 h-5" aria-hidden="true" />
-                    </span>
-                  ))}
-                </div>
-              </motion.div>
-
-              <motion.div
-                initial={{ opacity: 0, x: 20 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: 0.1 }}
-                className="bg-[#18181b]/80 backdrop-blur-xl border border-[#27272a] p-8 relative overflow-hidden"
-              >
-                <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#ccff00] to-transparent" />
-                <div className="absolute -bottom-20 -right-20 w-40 h-40 bg-[#ccff00]/5 blur-[60px] rounded-full pointer-events-none" />
-                <h3 className="text-xl font-bold text-white uppercase font-display mb-5 flex items-center gap-2">
-                  <MessageSquare className="w-5 h-5 text-[#ccff00]" />
-                  Formulário de contato
-                </h3>
-
-                <div className="border border-[#3f3f46] bg-[#09090b]/70 p-5" role="status">
-                  <p className="font-mono text-sm text-[#d4d4d8] leading-relaxed">
-                    O envio por formulário está indisponível no momento: ainda não há um serviço conectado para receber mensagens.
-                  </p>
-                  <p className="font-mono text-xs text-[#a1a1aa] mt-3 leading-relaxed">
-                    Use os dados de contato exibidos ao lado. Nenhuma mensagem será enviada por esta página.
-                  </p>
-                  <Button type="button" disabled className="w-full h-12 bg-[#27272a] text-[#a1a1aa] font-mono text-xs uppercase tracking-wider rounded-none mt-5 border-[#3f3f46]">
-                    Envio indisponível
-                  </Button>
-                </div>
-              </motion.div>
-            </div>
-          </div>
-        </section>
-
-        <footer className="border-t border-transparent bg-[#09090b] py-12 relative">
-          <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-[#ccff00]/20 to-transparent" />
-          <div className="container mx-auto px-6 md:px-8 max-w-6xl">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
-              <div className="space-y-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 bg-[#ccff00] flex items-center justify-center">
-                    <Terminal className="w-4 h-4 text-black" />
-                  </div>
-                  <span className="font-mono text-sm text-white uppercase tracking-wide">
-                    Eisenhower<span className="text-[#ccff00]">.SYS</span>
-                  </span>
-                </div>
-                <p className="font-mono text-xs text-[#52525b] max-w-sm leading-relaxed">
-                  Sistema tático de gerenciamento de tarefas baseado na Matriz de Eisenhower.
-                  Maximize sua produtividade com priorização inteligente.
-                </p>
-              </div>
-              <div className="flex flex-col items-start md:items-end gap-4">
-                <div className="flex flex-wrap gap-4">
-                  <a href="#features" onClick={(e) => smoothScroll(e, 'features')} className="font-mono text-xs text-[#52525b] hover:text-[#ccff00] transition-colors uppercase tracking-wider">
-                    Recursos
-                  </a>
-                  <a href="#contact" onClick={(e) => smoothScroll(e, 'contact')} className="font-mono text-xs text-[#52525b] hover:text-[#ccff00] transition-colors uppercase tracking-wider">
-                    Contato
-                  </a>
-                  <span className="font-mono text-xs text-[#a1a1aa] uppercase tracking-wider cursor-not-allowed" title="Página ainda não disponível">
-                    Termos de Uso
-                  </span>
-                  <span className="font-mono text-xs text-[#a1a1aa] uppercase tracking-wider cursor-not-allowed" title="Página ainda não disponível">
-                    Privacidade
-                  </span>
-                </div>
-                <div className="text-right">
-                  <p className="font-mono text-xs text-[#52525b] uppercase tracking-wider">
-                    &copy; 2026 Eisenhower Task Manager
-                  </p>
-                  <p className="font-mono text-[10px] text-[#3f3f46] uppercase mt-1">
-                    Protocolo Seguro v2.4
-                  </p>
-                </div>
+              <div className="fib-card">
+                <h4>Atividade recente</h4>
+                <ul>
+                  <li><b>Revisar proposta do cliente</b><small>Movida para Fazer agora</small></li>
+                  <li><b>Reunião semanal</b><small>Sincronizada com o Google Calendar</small></li>
+                </ul>
               </div>
             </div>
+            <h4 className="fib-opp-h">Quadrantes</h4>
+            <div className="fib-opps">
+              <div><b>Fazer agora</b><small>Urgente e importante</small><strong>4 tarefas</strong></div>
+              <div><b>Agendar</b><small>Importante, sem urgência</small><strong>7 tarefas</strong></div>
+              <div><b>Delegar</b><small>Urgente, menos importante</small><strong>3 tarefas</strong></div>
+              <div><b>Eliminar</b><small>Nem urgente, nem importante</small><strong>2 tarefas</strong></div>
+            </div>
+            <p className="fib-note">Dados ilustrativos.</p>
           </div>
-        </footer>
+        </div>
       </div>
-    </main>
+    </div>
   );
 };
 

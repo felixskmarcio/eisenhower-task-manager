@@ -5,6 +5,7 @@
 @import './task-title.css';
 @import './loading.css';
 @import './main.css';
+@import './landing.css';
 
 :root {
   --font-display: 'Outfit', sans-serif;

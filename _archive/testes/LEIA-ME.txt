@@ -1,0 +1,3 @@
+Suíte Playwright e restos de teste arquivados com git mv (nada foi apagado do histórico).
+Os testes do servidor continuam em server/test (npm test dentro de server/).
+Para restaurar: git mv de volta para a raiz e recriar os scripts test* no package.json.

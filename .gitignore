@@ -11,6 +11,9 @@ node_modules
 dist
 dist-ssr
 *.local
+.impeccable/hook.cache.json
+.agent/
+.claude/scheduled_tasks.lock
 
 # Environment variables
 .env
@@ -28,11 +31,3 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
-.vercel
-
-# Playwright
-/test-results/
-/playwright-report/
-/blob-report/
-/playwright/.cache/
-/playwright/.auth/
