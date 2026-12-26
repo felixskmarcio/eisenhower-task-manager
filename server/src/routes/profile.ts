@@ -23,7 +23,7 @@ export function profileRouter(db: Db, uploadsDir: string): Router {
     }),
   );
 
-  // Cria o perfil no primeiro acesso ou atualiza nome e/ou e-mail. Idempotente.
+  // Cria o perfil no primeiro acesso ou atualiza o nome. Idempotente.
   // foto_url só aceita null aqui (remover): para trocar a foto, use POST /photo.
   r.put(
     '/',

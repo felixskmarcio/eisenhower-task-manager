@@ -162,7 +162,7 @@ const AdminPage = () => {
     if (formData.senha.length < 8) {
       toast({
         title: 'Senha muito curta',
-        description: 'Use pelo menos 6 caracteres.',
+        description: 'Use pelo menos 8 caracteres.',
         variant: 'destructive',
       });
       return;
@@ -195,9 +195,7 @@ const AdminPage = () => {
     setFormLoading(true);
     const result = await updateUser(selectedUser.id, {
       nome: formData.nome,
-      email: formData.email,
       role: formData.role,
-      ...(formData.senha ? { senha: formData.senha } : {}),
     });
 
     if (result.success) {
@@ -340,7 +338,7 @@ const AdminPage = () => {
 
   const itemVariants = {
     hidden: { y: 20, opacity: 0 },
-    show: { y: 0, opacity: 1, transition: { type: "spring", stiffness: 300, damping: 24 } }
+    show: { y: 0, opacity: 1, transition: { type: "spring" as const, stiffness: 300, damping: 24 } }
   };
 
   return (
@@ -735,21 +733,10 @@ const AdminPage = () => {
                   id="edit-email"
                   type="email"
                   value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="input-industrial h-11 bg-white"
+                  readOnly
+                  aria-readonly="true"
+                  className="input-industrial h-11 bg-[#f1f5f9] text-[#556478]"
                   data-testid="input-edit-email"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="edit-senha" className="text-xs text-[#556478] uppercase tracking-widest">Nova senha</Label>
-                <Input
-                  id="edit-senha"
-                  type="password"
-                  value={formData.senha}
-                  onChange={(e) => setFormData({ ...formData, senha: e.target.value })}
-                  placeholder="Deixe vazio para manter a atual"
-                  className="input-industrial h-11 bg-white"
-                  data-testid="input-edit-senha"
                 />
               </div>
               <div className="space-y-1.5">

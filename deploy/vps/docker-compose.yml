@@ -24,10 +24,12 @@ services:
       DATABASE_URL: postgres://task_eagle:${POSTGRES_PASSWORD}@db:5432/task_eagle_eye
       DATABASE_SSL: "false"
       MIGRATE_ON_START: "true"
-      TRUST_PROXY: "1"
+      # Dois proxies na frente da API (Traefik e o nginx do front): sem isto o limite de login vale para todos juntos.
+      TRUST_PROXY: "2"
+      ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-true}
       UPLOADS_DIR: /app/uploads
       JWT_SECRET: ${JWT_SECRET:?}
-      CORS_ORIGINS: ${PUBLIC_URL}
+      CORS_ORIGINS: ${PUBLIC_URL:?}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     volumes: [uploads:/app/uploads]
   web:
@@ -37,6 +39,7 @@ services:
       args:
         VITE_API_URL: ${PUBLIC_URL}
         VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+        VITE_GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
     restart: unless-stopped
     depends_on: [api]
     ports: ["127.0.0.1:3010:80"]

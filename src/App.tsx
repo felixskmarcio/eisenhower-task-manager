@@ -21,7 +21,6 @@ const TagsPage = lazy(() => import("./pages/TagsPage"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage"));
 const AuthPage = lazy(() => import("./pages/AuthPage"));
 const AdminPage = lazy(() => import("./pages/AdminPage"));
-const Introduction = lazy(() => import("./pages/Introduction"));
 const Landing = lazy(() => import("./pages/Landing"));
 
 // Layout e tela são pedidos juntos: sem isto, a tela só seria pedida depois que o Layout chegasse.
@@ -88,13 +87,6 @@ const AppContent = () => {
               <Route path="/login" element={
                 <PublicRoute>
                   <AuthPage />
-                </PublicRoute>
-              } />
-              <Route path="/introduction" element={
-                <PublicRoute allowAuthenticated={true}>
-                  <Layout>
-                    <Introduction />
-                  </Layout>
                 </PublicRoute>
               } />
 

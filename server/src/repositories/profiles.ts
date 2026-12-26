@@ -18,10 +18,10 @@ export async function getProfile(db: Db, id: string): Promise<ProfileRow | null>
   return rows[0] ?? null;
 }
 
-const SELF_WRITABLE = ['nome', 'email', 'foto_url'] as const;
+const SELF_WRITABLE = ['nome', 'foto_url'] as const;
 
 /**
- * Cria ou atualiza o PRÓPRIO perfil. Só nome, e-mail e foto: role e active não passam
+ * Cria ou atualiza o PRÓPRIO perfil. Só nome e foto: e-mail, role e active não passam
  * por aqui, então ninguém se promove a administrador pela API de perfil.
  * Campo ausente = mantém o valor; null explícito (foto_url) = limpa.
  */

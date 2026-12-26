@@ -75,7 +75,7 @@ export const uuidParam = z.string().uuid('Identificador inválido');
 export const upsertProfileSchema = z
   .object({
     nome: z.string().trim().min(1).max(120),
-    email: z.string().trim().toLowerCase().email().max(254),
+    // Sem e-mail: ele identifica a conta (login e vínculo com o Google) e não é verificado.
     // A foto não se define mais aqui (fase 4): só null, para remover. Para trocar a foto,
     // use POST /api/profile/photo (multipart), que valida e reprocessa a imagem de verdade.
     foto_url: z.null(),

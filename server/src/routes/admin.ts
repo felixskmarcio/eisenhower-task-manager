@@ -103,6 +103,8 @@ export function adminRouter(db: Db): Router {
 
       await db.query('DELETE FROM refresh_tokens WHERE user_id = $1', [targetId]);
       await db.query('DELETE FROM credentials WHERE user_id = $1', [targetId]);
+      // Sem isto, a conta Google ficaria presa a um perfil que não existe e nunca mais entraria.
+      await db.query('DELETE FROM google_identities WHERE user_id = $1', [targetId]);
       await db.query('DELETE FROM profiles WHERE id = $1', [targetId]);
 
       await audit(db, req, { userId: adminId, action: 'DELETE', table: 'profiles', recordId: targetId, oldData: { ...before, foto_url: undefined } });

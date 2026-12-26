@@ -72,9 +72,11 @@ const Landing = () => {
   // Lenis (global no app) duplicaria a suavização exponencial desta página.
   useEffect(() => {
     if (!lenis) return;
-    const prev = lenis.options.smoothWheel;
-    lenis.options.smoothWheel = false;
-    return () => { lenis.options.smoothWheel = prev; };
+    // O tipo do Lenis não declara `options`, mas a instância tem.
+    const { options } = lenis as unknown as { options: { smoothWheel?: boolean } };
+    const prev = options.smoothWheel;
+    options.smoothWheel = false;
+    return () => { options.smoothWheel = prev; };
   }, [lenis]);
 
   useEffect(() => {

@@ -62,7 +62,7 @@ const AuthPage: React.FC = () => {
   });
 
   useEffect(() => {
-    const state = location.state as any;
+    const state = location.state as { activateSignup?: boolean } | null;
     if (state?.activateSignup) setActiveTab('signup');
   }, [location]);
 
@@ -70,7 +70,8 @@ const AuthPage: React.FC = () => {
     setLoginError(null);
     try {
       await signIn(values.email, values.password);
-    } catch (error: any) {
+    } catch (err) {
+      const error = err as Error & { code?: string };
       setLoginError({ email: values.email, code: error.code, message: error.message });
     }
   };

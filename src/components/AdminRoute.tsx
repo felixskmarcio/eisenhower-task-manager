@@ -69,6 +69,16 @@ export const AdminRoute: React.FC<AdminRouteProps> = ({ children }) => {
         };
     }, [user, profile]);
 
+    const denied = !authLoading && !checking && !!user && !isAdmin;
+    useEffect(() => {
+        if (!denied) return;
+        toast({
+            title: 'Acesso Negado',
+            description: 'Somente administradores (ROOT) podem acessar esta área.',
+            variant: 'destructive',
+        });
+    }, [denied]);
+
     // Carregando autenticação
     if (authLoading || checking) {
         return <LoadingScreen />;
@@ -81,11 +91,6 @@ export const AdminRoute: React.FC<AdminRouteProps> = ({ children }) => {
 
     // Usuário não é ADM
     if (!isAdmin) {
-        toast({
-            title: 'Acesso Negado',
-            description: 'Somente administradores (ROOT) podem acessar esta área.',
-            variant: 'destructive',
-        });
         return <Navigate to="/dashboard" replace />;
     }
 

@@ -1,3 +1,5 @@
+import animate from "tailwindcss-animate";
+import daisyui from "daisyui";
 import type { Config } from "tailwindcss";
 
 export default {
@@ -169,7 +171,7 @@ export default {
       },
     },
   },
-  plugins: [require("tailwindcss-animate"), require("daisyui")],
+  plugins: [animate, daisyui],
   // Um tema só (claro). O desenho do app vive em src/styles/op-light.css.
   daisyui: {
     themes: ["light"],

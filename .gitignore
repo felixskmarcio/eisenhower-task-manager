@@ -11,6 +11,9 @@ node_modules
 dist
 dist-ssr
 *.local
+.impeccable/hook.cache.json
+.agent/
+.claude/scheduled_tasks.lock
 
 # Environment variables
 .env

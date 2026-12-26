@@ -3,7 +3,7 @@ import { Subject } from 'rxjs';
 interface Notification {
   type: string;
   message: string;
-  data?: any;
+  data?: unknown;
 }
 
 class NotificationService {

@@ -16,7 +16,7 @@ Task Eagle Eye ("Gerencie suas tarefas com a precisão de uma águia") é um ger
 A Matriz de Eisenhower é o centro do produto (não uma lista com filtros), unida a foco de execução (temporizador Pomodoro) e à integração com o Google Calendar. Em 2026-12-22 o dono decidiu por um tema único (claro); o componente TrueFocus e a importação do Notion ficaram sem tela e foram arquivados em `_archive/src-morto/`.
 
 ## Operating Context
-App web (React, Vite, servidor próprio Node+PostgreSQL em `server/`) com landing page pública, autenticação (e-mail/senha e Google OAuth), matriz de tarefas, tags, temporizador, perfil e configurações. Não é um PWA instalável: não há manifesto do app; existe apenas um service worker simples de cache em `public/security-sw.js` (não verificado se continua em uso). Não prometa instalação nem modo offline em textos de produto.
+App web (React, Vite, servidor próprio Node+PostgreSQL em `server/`) com landing page pública, autenticação (e-mail/senha e Google OAuth), matriz de tarefas, tags, temporizador, perfil e configurações. Não é um PWA instalável: não há manifesto do app; `public/security-sw.js` só existe para desregistrar o service worker antigo de quem já o tinha instalado. Não prometa instalação nem modo offline em textos de produto.
 
 ## Capabilities and Constraints
 - Idioma: português do Brasil em toda a interface e nos textos novos.

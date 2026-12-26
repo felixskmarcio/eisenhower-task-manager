@@ -2,6 +2,7 @@ import React, { createContext, useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from '@/hooks/use-toast';
+import { clearCalendarAccessToken } from '@/services/googleIdentity';
 import { updateProfileName, updateProfilePhoto, uploadProfilePhoto } from '@/services/profileService';
 import { ApiError, apiRequest, UNAUTHORIZED_EVENT } from '@/services/apiClient';
 import { apiLogin, apiRegister, apiLogout, apiVerifyCredentials, apiGoogleLogin, getStoredApiUser, hasApiSession, type ApiUser } from '@/services/apiAuth';
@@ -15,9 +16,18 @@ export interface AppUser {
   photoURL: string | null;
 }
 
+export interface Profile {
+  id: string;
+  nome: string | null;
+  email: string | null;
+  foto_url: string | null;
+  role: string;
+  active: boolean;
+}
+
 interface AuthContextType {
   user: AppUser | null;
-  profile: any | null;
+  profile: Profile | null;
   signUp: (email: string, password: string, nome: string) => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
   signInWithGoogle: (idToken: string) => Promise<void>;
@@ -35,14 +45,14 @@ const toAppUser = (u: ApiUser): AppUser => ({ uid: u.id, id: u.id, email: u.emai
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<AppUser | null>(null);
-  const [profile, setProfile] = useState<any | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   const fetchProfile = async (_userId: string) => {
     try {
-      setProfile(await apiRequest('GET', '/api/profile'));
+      setProfile(await apiRequest<Profile>('GET', '/api/profile'));
     } catch (error) {
       if (!(error instanceof ApiError && error.status === 404)) console.error('Erro ao buscar perfil:', error);
     }
@@ -55,7 +65,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const stored = hasApiSession() ? getStoredApiUser() : null;
     if (stored) {
       setUser(toAppUser(stored));
-      apiRequest('GET', '/api/profile')
+      apiRequest<Profile>('GET', '/api/profile')
         .then((p) => isMounted && setProfile(p))
         .catch((error) => {
           if (!isMounted) return;
@@ -79,6 +89,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!user) return;
     const onUnauthorized = () => {
       if (hasApiSession()) return;
+      clearCalendarAccessToken();
       setUser(null);
       setProfile(null);
       toast({ title: 'Sua sessão expirou', description: 'Entre novamente para continuar.', variant: 'destructive' });
@@ -157,6 +168,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       await apiLogout();
     } finally {
+      clearCalendarAccessToken();
       queryClient.clear();
       const theme = localStorage.getItem('theme');
       const hasVisitedBefore = localStorage.getItem('hasVisitedBefore');

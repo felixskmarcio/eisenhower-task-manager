@@ -66,7 +66,9 @@ const EditTaskModal = ({
     setErrors({});
     setTouched({});
     setShowDeleteConfirm(false);
-  }, [task, isOpen]);
+    // Só reinicia ao abrir ou trocar de tarefa: o objeto `task` muda a cada render do pai.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [task.id, isOpen]);
 
   useEffect(() => {
     if (isOpen && titleInputRef.current) {
@@ -76,7 +78,6 @@ const EditTaskModal = ({
 
   const validateTitle = useCallback((value: string): string | undefined => {
     if (!value.trim()) return 'O título é obrigatório';
-    if (value.trim().length < 3) return 'O título deve ter pelo menos 3 caracteres';
     if (value.trim().length > 100) return 'O título deve ter no máximo 100 caracteres';
     return undefined;
   }, []);
@@ -358,7 +359,7 @@ const EditTaskModal = ({
                 <div className="flex items-center gap-2 p-3 border bg-[#ef4444]/10 border-[#ef4444]/30 rounded-lg">
                   <AlertTriangle className="h-4 w-4 text-[#b91c1c] flex-shrink-0" />
                   <p className="text-xs text-[#dc2626]">
-                    Confirmar exclusão? Essa ação não pode ser desfeita.
+                    Confirmar exclusão? Você poderá desfazer com Ctrl+Z.
                   </p>
                 </div>
                 <div className="flex justify-end gap-2">

@@ -27,7 +27,7 @@ interface GoogleApiEvent {
 }
 
 interface GoogleApiResponse {
-  result: any;
+  result: { id: string };
   body?: string;
   headers?: Record<string, string>;
   status?: number;
@@ -38,23 +38,25 @@ interface GoogleApiCalendar {
   events: {
     insert: (params: { calendarId: string; resource: GoogleApiEvent }) => Promise<GoogleApiResponse>;
     update: (params: { calendarId: string; eventId: string; resource: GoogleApiEvent }) => Promise<GoogleApiResponse>;
+    patch: (params: { calendarId: string; eventId: string; resource: Record<string, unknown> }) => Promise<GoogleApiResponse>;
     delete: (params: { calendarId: string; eventId: string }) => Promise<GoogleApiResponse>;
-    list: (params: { calendarId: string; [key: string]: any }) => Promise<{
+    list: (params: { calendarId: string; [key: string]: unknown }) => Promise<{
       result: {
         items: GoogleApiEvent[];
-        [key: string]: any;
+        [key: string]: unknown;
       };
     }>;
   };
   calendarList: {
-    list: (params?: { maxResults?: number; [key: string]: any }) => Promise<{
+    list: (params?: { maxResults?: number; [key: string]: unknown }) => Promise<{
+      status: number;
       result: {
         items: Array<{
           id: string;
           summary: string;
-          [key: string]: any;
+          [key: string]: unknown;
         }>;
-        [key: string]: any;
+        [key: string]: unknown;
       };
     }>;
   };
@@ -78,8 +80,8 @@ declare namespace gapi {
         get: () => boolean;
         listen: (callback: (isSignedIn: boolean) => void) => void;
       };
-      signIn: () => Promise<any>;
-      signOut: () => Promise<any>;
+      signIn: () => Promise<unknown>;
+      signOut: () => Promise<unknown>;
       currentUser: {
         get: () => {
           getBasicProfile: () => {

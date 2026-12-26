@@ -14,7 +14,7 @@ O front-end nunca acessa o banco: toda leitura e escrita passa pela API, que ide
 | Pasta | O que tem |
 |---|---|
 | `main.tsx`, `App.tsx` | Ponto de entrada, provedores (React Query, contextos) e rotas |
-| `pages/` | Uma página por rota: `Landing`, `AuthPage` (login), `Introduction`, `Index` (matriz), `ProductivityDashboard`, `TagsPage`, `SettingsPage`, `AdminPage`, `NotFound` |
+| `pages/` | Uma página por rota: `Landing`, `AuthPage` (login), `Index` (matriz), `ProductivityDashboard`, `TagsPage`, `SettingsPage`, `AdminPage`, `NotFound` |
 | `components/` | Componentes da aplicação: `Matrix`, `AddTaskModal`, `EditTaskModal`, `TagManager`, `TagSelector`, `TimerWidget`, `Layout`, guardas de rota (`PrivateRoute`, `PublicRoute`, `AdminRoute`), telas de erro e carregamento |
 | `components/ui/` | Componentes base (shadcn/ui sobre Radix UI) |
 | `components/landing/fibres/` | Animação WebGL da landing page |

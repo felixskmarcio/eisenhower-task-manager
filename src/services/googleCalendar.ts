@@ -1,5 +1,6 @@
 import { getCalendarAccessToken as getAccessToken } from './googleIdentity';
 import { logError, ErrorType } from '@/lib/logError';
+import { QUADRANT_LABELS } from '@/lib/quadrants';
 import { toast } from '@/hooks/use-toast';
 
 // Adicionar declaração para o tipo Window global com gapi
@@ -16,7 +17,7 @@ export interface Task {
   title: string;
   description?: string;
   quadrant: number;
-  dueDate?: string;
+  start_date?: string | null;
   completed: boolean;
   tags?: string[];
 }
@@ -140,81 +141,65 @@ export const checkCalendarAccess = async (): Promise<boolean> => {
   }
 };
 
-// Cria um evento no calendário do Google a partir de uma tarefa
-const createEventFromTask = async (task: Task): Promise<string | null> => {
+// O ID do evento vem do ID da tarefa: sincronizar de novo atualiza o mesmo evento em vez de duplicar.
+// O Google só aceita a-v e 0-9 (base32hex); um UUID sem hífens já cabe.
+export const eventIdFor = (taskId: string): string => {
+  const plain = taskId.replace(/-/g, '').toLowerCase();
+  if (/^[a-v0-9]{5,}$/.test(plain)) return plain;
+  return 'task' + Array.from(taskId, c => c.charCodeAt(0).toString(16).padStart(4, '0')).join('');
+};
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const localDay = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+// Data sem hora (meia-noite local ou UTC) vira evento de dia inteiro. Os campos que não se usam vão
+// como null para o patch conseguir trocar entre dia inteiro e horário.
+const eventTimes = (value: string | Date) => {
+  const start = new Date(value);
+  const utcMidnight = start.toISOString().endsWith('T00:00:00.000Z');
+  if (utcMidnight || (start.getHours() === 0 && start.getMinutes() === 0)) {
+    const day = utcMidnight ? start.toISOString().slice(0, 10) : localDay(start);
+    const next = new Date(`${day}T12:00:00Z`);
+    next.setUTCDate(next.getUTCDate() + 1);
+    return { start: { date: day, dateTime: null }, end: { date: next.toISOString().slice(0, 10), dateTime: null } };
+  }
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const end = new Date(start.getTime() + 60 * 60 * 1000);
+  return {
+    start: { dateTime: start.toISOString(), timeZone, date: null },
+    end: { dateTime: end.toISOString(), timeZone, date: null },
+  };
+};
+
+// Cria ou atualiza o evento de uma tarefa no calendário principal.
+const upsertEventFromTask = async (task: Task): Promise<string | null> => {
   try {
-    if (!isGapiLoaded()) {
-      await initGoogleCalendarApi();
-    }
-
-    // Verifica se tem acesso
-    const hasAccess = await checkCalendarAccess();
-    if (!hasAccess) {
-      throw new Error('Sem permissão para acessar o Google Calendar');
-    }
-
-    // Determina a cor do evento baseado no quadrante da matriz
-    let colorId;
-    switch(task.quadrant) {
-      case 1: // Urgente e Importante
-        colorId = '11'; // Vermelho
-        break;
-      case 2: // Importante, Não Urgente
-        colorId = '9'; // Verde
-        break;
-      case 3: // Urgente, Não Importante
-        colorId = '5'; // Amarelo
-        break;
-      case 4: // Não Urgente, Não Importante
-        colorId = '8'; // Cinza
-        break;
-      default:
-        colorId = '1'; // Azul
-    }
-
-    // Descrição padrão incluindo informações da matriz de Eisenhower
-    const quadrantNames = ['', 'Fazer agora', 'Agendar', 'Delegar', 'Eliminar'];
-    const description = task.description || '';
-    const enhancedDescription = `${description}\n\n--\nMatriz de Eisenhower: ${quadrantNames[task.quadrant]}${task.tags?.length ? `\nTags: ${task.tags.join(', ')}` : ''}`;
-
-    // Define data de início e fim (padrão: hora atual + 1h se não especificado)
-    const now = new Date();
-    const oneHourLater = new Date(now.getTime() + 60*60*1000);
-    
-    const startDate = task.dueDate ? new Date(task.dueDate) : now;
-    const endDate = new Date(startDate.getTime() + 60*60*1000); // 1 hora depois
-
-    // Cria o evento
-    const event = {
-      'summary': task.title,
-      'description': enhancedDescription,
-      'start': {
-        'dateTime': startDate.toISOString(),
-        'timeZone': Intl.DateTimeFormat().resolvedOptions().timeZone
-      },
-      'end': {
-        'dateTime': endDate.toISOString(),
-        'timeZone': Intl.DateTimeFormat().resolvedOptions().timeZone
-      },
-      'colorId': colorId,
-      'reminders': {
-        'useDefault': true
-      }
+    // Cor por quadrante (índices 0-3, ver lib/quadrants): vermelho, azul, amarelo, cinza.
+    const colorId = ['11', '9', '5', '8'][task.quadrant] ?? '1';
+    const tags = task.tags?.length ? `\nTags: ${task.tags.join(', ')}` : '';
+    const content = {
+      summary: task.title,
+      description: `${task.description || ''}\n\n--\nMatriz de Eisenhower: ${QUADRANT_LABELS[task.quadrant] ?? ''}${tags}`,
+      colorId,
     };
+    const eventId = eventIdFor(task.id);
 
-    // Adiciona o evento ao calendário
-    const response = await window.gapi.client.calendar.events.insert({
-      'calendarId': 'primary',
-      'resource': event
-    });
-
-    // Retornar o ID do evento criado
-    toast({
-      title: "Evento Criado",
-      description: `Tarefa "${task.title}" sincronizada com o Google Calendar`,
-    });
-    
-    return response.result.id;
+    try {
+      await window.gapi.client.calendar.events.insert({
+        calendarId: 'primary',
+        resource: { id: eventId, ...content, ...eventTimes(task.start_date ?? new Date()), reminders: { useDefault: true } } as never,
+      });
+    } catch (error) {
+      if ((error as { status?: number }).status !== 409) throw error;
+      // Já existe. Sem data na tarefa, o horário do evento fica como a pessoa deixou.
+      // status 'confirmed' traz de volta um evento apagado no calendário.
+      await window.gapi.client.calendar.events.patch({
+        calendarId: 'primary',
+        eventId,
+        resource: { ...content, ...(task.start_date ? eventTimes(task.start_date) : {}), status: 'confirmed' },
+      });
+    }
+    return eventId;
   } catch (error) {
     // Tratamento de erro
     const calendarError: GoogleCalendarError = {
@@ -223,14 +208,14 @@ const createEventFromTask = async (task: Task): Promise<string | null> => {
     
     if (error instanceof Error) {
       const googleError = error as GoogleApiError;
-      calendarError.code = googleError.code || 'calendar_create_event_error';
+      calendarError.code = googleError.code || 'calendar_event_error';
       
       logError(error, {
         type: ErrorType.API,
         code: calendarError.code,
         context: {
           component: 'googleCalendar',
-          action: 'createEventFromTask',
+          action: 'upsertEventFromTask',
           taskInfo: {
             id: task.id,
             title: task.title,
@@ -280,7 +265,7 @@ export const syncTasksWithCalendar = async (tasks: Task[]): Promise<{
     // Para cada tarefa, criar um evento
     for (const task of tasks) {
       try {
-        const eventId = await createEventFromTask(task);
+        const eventId = await upsertEventFromTask(task);
         if (eventId) {
           synced++;
         } else {
@@ -344,7 +329,7 @@ export const syncTasksWithCalendar = async (tasks: Task[]): Promise<{
       failed: tasks.length - synced,
       errors: [{
         message: errorMsg,
-        code: error instanceof Error ? (error as any).code : 'unknown_error'
+        code: error instanceof Error ? (error as GoogleApiError).code : 'unknown_error'
       }]
     };
   }

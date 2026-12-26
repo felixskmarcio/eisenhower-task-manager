@@ -94,11 +94,24 @@ export function authRouter(db: Db, config: AuthConfig): Router {
       if (!link) {
         // Sem vínculo ainda: se já existe um perfil com este e-mail (confirmado pelo Google),
         // associa a conta Google a ele em vez de criar um perfil duplicado.
+        // Nunca vincula a uma conta com senha: o e-mail do cadastro não é verificado, então outra
+        // pessoa pode ter criado a conta com este endereço e continuaria entrando nela.
+        if (identity.emailVerified) {
+          const withPassword = await db.query(
+            `SELECT 1 FROM credentials c LEFT JOIN profiles p ON p.id = c.user_id
+             WHERE lower(c.email) = $1 OR lower(p.email) = $1 LIMIT 1`,
+            [identity.email],
+          );
+          if (withPassword.rows.length) {
+            throw new HttpError(409, 'Já existe uma conta com este e-mail. Entre com e-mail e senha.', 'password_account_exists');
+          }
+        }
         const existing = identity.emailVerified
           ? (await db.query<{ id: string }>('SELECT id FROM profiles WHERE lower(email) = $1 LIMIT 1', [identity.email])).rows[0]
           : undefined;
         const userId = existing?.id ?? randomUUID();
         if (!existing) {
+          if (config.ALLOW_REGISTRATION === false) throw new HttpError(403, 'Cadastro desativado', 'registration_disabled');
           await db.query(`INSERT INTO profiles (id, nome, email, role, active) VALUES ($1, $2, $3, 'USER', true)`, [userId, identity.nome, identity.email]);
         }
         await db.query('INSERT INTO google_identities (user_id, google_sub, email) VALUES ($1, $2, $3)', [userId, identity.sub, identity.email]);
@@ -170,6 +183,8 @@ export function authRouter(db: Db, config: AuthConfig): Router {
     ah(async (req, res) => {
       const userId = userIdOf(req);
       const input = changePasswordSchema.parse(req.body);
+      const user = await getUser(db, userId);
+      if (user && !user.active) throw new HttpError(403, 'Conta desativada', 'forbidden');
       const cred = (await db.query<{ password_hash: string }>('SELECT password_hash FROM credentials WHERE user_id = $1', [userId])).rows[0];
       if (!cred || !(await verifyPassword(input.currentPassword, cred.password_hash))) {
         throw new HttpError(401, 'Senha atual incorreta', 'invalid_credentials');

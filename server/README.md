@@ -12,7 +12,7 @@ API em Node/Express com PostgreSQL. É o único backend do app: tarefas, tags, p
 | `GET /api/tags` | logado | Lista as suas tags e diz se a conta já foi iniciada |
 | `POST /api/tags/init` | logado | Grava a lista inicial, só na primeira vez |
 | `PUT/DELETE /api/tags/:id` | logado | Cria ou altera / apaga uma tag sua (até 200) |
-| `GET/PUT /api/profile` | logado | Lê o seu perfil / cria ou atualiza nome e e-mail |
+| `GET/PUT /api/profile` | logado | Lê o seu perfil / cria ou atualiza o nome (o e-mail não se troca por aqui) |
 | `POST /api/profile/photo` | logado | Envia a foto de perfil (para remover, use `PUT /api/profile` com `foto_url: null`) |
 | `GET /api/admin/users` | ADM | Lista com filtros `role`, `active`, `q` e paginação |
 | `POST /api/admin/users` | ADM | Cria perfil e credencial de uma vez |

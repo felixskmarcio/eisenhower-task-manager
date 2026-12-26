@@ -59,12 +59,21 @@ describe('login com Google', () => {
     expect(rows.length).toBe(1);
   });
 
-  it('e-mail já com conta por senha e verificado pelo Google: vincula à conta existente em vez de duplicar perfil', async () => {
-    const reg = await request(app).post('/api/auth/register').send({ email: 'duda@example.com', password: 'senha-forte-123', nome: 'Duda' });
+  it('e-mail de conta com senha: não vincula (quem cadastrou pode não ser o dono do e-mail)', async () => {
+    await request(app).post('/api/auth/register').send({ email: 'duda@example.com', password: 'senha-forte-123', nome: 'Duda' });
     mockGoogleToken({ sub: 'sub-duda', email: 'duda@example.com', email_verified: true, name: 'Duda' });
     const r = await google();
+    expect(r.status).toBe(409);
+    expect(r.body.error).toBe('password_account_exists');
+    expect((await db.query('SELECT 1 FROM google_identities WHERE google_sub = $1', ['sub-duda'])).rows).toHaveLength(0);
+  });
+
+  it('perfil sem senha (importado) com o mesmo e-mail é vinculado, sem duplicar', async () => {
+    await db.query(`INSERT INTO profiles (id, nome, email, role, active) VALUES ('importado-1', 'Gil', 'gil@example.com', 'USER', true)`);
+    mockGoogleToken({ sub: 'sub-gil', email: 'gil@example.com', email_verified: true, name: 'Gil' });
+    const r = await google();
     expect(r.status).toBe(200);
-    expect(r.body.user.id).toBe(reg.body.user.id);
+    expect(r.body.user.id).toBe('importado-1');
   });
 
   it('e-mail de conta existente mas NÃO verificado pelo Google: não vincula, cria perfil novo', async () => {

@@ -27,7 +27,7 @@ export interface ErrorDetails {
     component?: string;
     action?: string;
     userId?: string;
-    [key: string]: any;
+    [key: string]: unknown;
   };
 }
 
@@ -38,7 +38,7 @@ export function logError(error: Error | string, options: {
   type?: ErrorType;
   code?: string;
   details?: Record<string, unknown>;
-  context?: Record<string, any>;
+  context?: Record<string, unknown>;
 }): ErrorDetails {
   const errorType = options.type || ErrorType.UNKNOWN;
   

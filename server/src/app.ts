@@ -47,7 +47,7 @@ export function createApp({ db, config, rateLimit: limitEnabled = true }: AppDep
   // O nome do arquivo é um UUID aleatório (ver uploads.ts), então não dá para listar ou
   // adivinhar a foto de outra pessoa a partir do id dela.
   void ensureUploadsDir(config.UPLOADS_DIR);
-  app.use('/uploads', express.static(config.UPLOADS_DIR, { maxAge: '7d', index: false, dotfiles: 'ignore' }));
+  app.use('/uploads', express.static(config.UPLOADS_DIR, { maxAge: '7d', index: false, dotfiles: 'ignore', setHeaders: (res) => res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin') }));
 
   app.get(
     '/health',

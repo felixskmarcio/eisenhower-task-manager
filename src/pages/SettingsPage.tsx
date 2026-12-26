@@ -10,6 +10,8 @@ import { requestCalendarAccessToken, getCalendarAccessToken, clearCalendarAccess
 import GoogleCalendarErrorDisplay from '../components/GoogleCalendarErrorDisplay';
 import GoogleCalendarSyncButton from '../components/GoogleCalendarSyncButton';
 import UserProfileCard from '../components/UserProfileCard';
+import { useAuth } from '../contexts/AuthContext';
+import { getTasks } from '../services/database';
 
 interface Task {
   id: string;
@@ -17,32 +19,31 @@ interface Task {
   description?: string;
   quadrant: number;
   completed: boolean;
-  dueDate?: string;
+  start_date?: string | null;
   tags?: string[];
 }
 
 const SettingsPage = () => {
+  const { user } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [calendarConnected, setCalendarConnected] = useState(() => getCalendarAccessToken() !== null);
   const [googleError, setGoogleError] = useState<{ code?: string; message: string; details?: Record<string, unknown> } | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);
 
-  // Lê a cópia offline das tarefas (o servidor é a fonte da verdade; a Matrix mantém essa cópia).
+  // Busca no servidor: a cópia local pode estar vazia ou antiga se a matriz não foi aberta.
   useEffect(() => {
-    const loadTasks = () => {
-      try {
-        const storedTasks = localStorage.getItem('tasks');
-        if (storedTasks) {
-          const parsedTasks = JSON.parse(storedTasks);
-          setTasks(parsedTasks);
-        }
-      } catch (error) {
-        console.error('Erro ao carregar tarefas do localStorage:', error);
+    if (!user?.id || !calendarConnected) return;
+    let cancelled = false;
+    void getTasks(user.id).then(({ data, error }) => {
+      if (cancelled) return;
+      if (error || !data) {
+        toast({ title: 'Não foi possível carregar as tarefas', description: error?.message, variant: 'destructive' });
+        return;
       }
-    };
-
-    loadTasks();
-  }, []);
+      setTasks(data.map(t => ({ ...t, id: t.id as string, description: t.description ?? undefined, tags: t.tags ?? [] })));
+    });
+    return () => { cancelled = true; };
+  }, [user?.id, calendarConnected]);
 
   const handleConnectCalendar = async () => {
     try {

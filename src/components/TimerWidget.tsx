@@ -292,13 +292,6 @@ export function TimerWidget({
     setTotalTime(breakDuration);
     setIsPaused(false);
 
-    // Update session count when starting break (means focus session completed)
-    setStats((prev) => ({
-      ...prev,
-      totalSessions: prev.totalSessions + 1,
-      sessionsToday: prev.sessionsToday + 1,
-    }));
-
     intervalRef.current = setInterval(() => {
       setTimeLeft((prev) => {
         if (prev <= 1) {
@@ -330,6 +323,8 @@ export function TimerWidget({
       if (finished) onTimerComplete(finished.id, elapsedTime);
       setStats((prev) => ({
         ...prev,
+        totalSessions: prev.totalSessions + 1,
+        sessionsToday: prev.sessionsToday + 1,
         totalFocusTime: prev.totalFocusTime + elapsedTime,
         timePerQuadrant: finished
           ? { ...prev.timePerQuadrant, [finished.quadrant]: (prev.timePerQuadrant[finished.quadrant] || 0) + elapsedTime }

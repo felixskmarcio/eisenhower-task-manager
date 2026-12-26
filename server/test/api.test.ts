@@ -245,14 +245,14 @@ describe('perfil', () => {
   it('404 antes de existir, cria no primeiro PUT e atualiza nos seguintes', async () => {
     expect((await request(app).get('/api/profile').set(as(USER_A))).status).toBe(404);
 
-    const created = await request(app).put('/api/profile').set(as(USER_A)).send({ nome: 'Ana', email: 'ANA@Exemplo.com' });
+    const created = await request(app).put('/api/profile').set(as(USER_A)).send({ nome: 'Ana' });
     expect(created.status).toBe(201);
-    expect(created.body).toMatchObject({ id: USER_A, nome: 'Ana', email: 'ana@exemplo.com', role: 'USER', active: true });
+    expect(created.body).toMatchObject({ id: USER_A, nome: 'Ana', email: null, role: 'USER', active: true });
 
     const updated = await request(app).put('/api/profile').set(as(USER_A)).send({ nome: 'Ana Maria' });
     expect(updated.status).toBe(200);
     // campo ausente mantém o valor
-    expect(updated.body).toMatchObject({ nome: 'Ana Maria', email: 'ana@exemplo.com' });
+    expect(updated.body).toMatchObject({ nome: 'Ana Maria', email: null });
   });
 
   it('foto_url só aceita null (string é recusada; o upload é feito por /photo)', async () => {
@@ -270,8 +270,8 @@ describe('perfil', () => {
     expect(rows[0]?.role ?? 'USER').toBe('USER');
   });
 
-  it('e-mail inválido é recusado', async () => {
-    expect((await request(app).put('/api/profile').set(as(USER_A)).send({ email: 'nao-e-email' })).status).toBe(400);
+  it('e-mail não se troca pela API de perfil', async () => {
+    expect((await request(app).put('/api/profile').set(as(USER_A)).send({ email: 'outra@exemplo.com' })).status).toBe(400);
   });
 
 });
@@ -355,7 +355,7 @@ describe('upload de foto de perfil', () => {
 describe('administração', () => {
   beforeAll(async () => {
     await db.query(`INSERT INTO profiles (id, nome, email, role) VALUES ($1, 'Admin', 'admin@exemplo.com', 'ADM') ON CONFLICT (id) DO UPDATE SET role = 'ADM'`, [ADMIN]);
-    await request(app).put('/api/profile').set(as(USER_B)).send({ nome: 'Beto', email: 'beto@exemplo.com' });
+    await request(app).put('/api/profile').set(as(USER_B)).send({ nome: 'Beto' });
   });
 
   it('admin redefine a senha; a antiga deixa de valer e usuário comum não pode', async () => {
@@ -495,12 +495,15 @@ describe('admin: criar e excluir usuário', () => {
     ).body;
     await request(app).post('/api/tasks').set('Authorization', bearer(created.id)).send({ title: 'Tarefa órfã', importance: 5, urgency: 5, quadrant: 0 });
 
+    await db.query('INSERT INTO google_identities (user_id, google_sub, email) VALUES ($1, $2, $3)', [created.id, 'sub-apagar', 'apagar@example.com']);
+
     const del = await request(app).delete(`/api/admin/users/${created.id}`).set('Authorization', bearer(ADMIN));
     expect(del.status).toBe(204);
 
     expect((await db.query('SELECT 1 FROM profiles WHERE id = $1', [created.id])).rows).toHaveLength(0);
     expect((await db.query('SELECT 1 FROM credentials WHERE user_id = $1', [created.id])).rows).toHaveLength(0);
     expect((await request(app).post('/api/auth/login').send({ email: 'apagar@example.com', password: 'senha-forte-123' })).status).toBe(401);
+    expect((await db.query('SELECT 1 FROM google_identities WHERE user_id = $1', [created.id])).rows).toHaveLength(0);
     // a tarefa continua no banco (sem FK), só não tem mais dono com perfil
     const tasks = await request(app).get('/api/tasks').set('Authorization', bearer(created.id));
     expect(tasks.status).toBe(200);

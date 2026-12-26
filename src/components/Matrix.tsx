@@ -9,6 +9,7 @@ import { Check, Search } from 'lucide-react';
 import AddTaskModal from './AddTaskModal';
 import { QUADRANT_LABELS, QUADRANT_LEVELS, QUADRANT_PRESETS, quadrantFor } from '@/lib/quadrants';
 import EditTaskModal from './EditTaskModal';
+import { readTaskCache, writeTaskCache } from '@/lib/taskCache';
 import { TimerWidget } from './TimerWidget';
 import { PageHeader } from './PageHeader';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -101,8 +102,8 @@ const QUADRANT_PANELS = [
   {
     quadrantIndex: 0,
     taskQuadrant: 1,
-    title: 'Urgente e Importante',
-    description: 'Faça primeiro: Crises, problemas urgentes, tarefas com prazo',
+    title: 'Fazer agora',
+    description: 'Crises, problemas urgentes, tarefas com prazo',
     urgentLabel: 'Urgente',
     importantLabel: 'Importante',
     colorClass: 'bg-gradient-to-br from-red-50 to-orange-50 border-red-200/30',
@@ -110,8 +111,8 @@ const QUADRANT_PANELS = [
   {
     quadrantIndex: 1,
     taskQuadrant: 2,
-    title: 'Importante, Não Urgente',
-    description: 'Planeje: Preparação, prevenção, planejamento e relacionamentos',
+    title: 'Agendar',
+    description: 'Preparação, prevenção, planejamento e relacionamentos',
     urgentLabel: 'Não urgente',
     importantLabel: 'Importante',
     colorClass: 'bg-gradient-to-br from-blue-50 to-purple-50 border-blue-200/30',
@@ -119,8 +120,8 @@ const QUADRANT_PANELS = [
   {
     quadrantIndex: 2,
     taskQuadrant: 3,
-    title: 'Urgente, Não Importante',
-    description: 'Delegue: Interrupções, reuniões, e-mails, chamadas',
+    title: 'Delegar',
+    description: 'Interrupções, reuniões, e-mails, chamadas',
     urgentLabel: 'Urgente',
     importantLabel: 'Não importante',
     colorClass: 'bg-gradient-to-br from-yellow-50 to-orange-50 border-yellow-200/30',
@@ -128,8 +129,8 @@ const QUADRANT_PANELS = [
   {
     quadrantIndex: 3,
     taskQuadrant: 4,
-    title: 'Não Urgente, Não Importante',
-    description: 'Elimine: Distrações, tarefas triviais, tempo perdido',
+    title: 'Eliminar',
+    description: 'Distrações, tarefas triviais, tempo perdido',
     urgentLabel: 'Não urgente',
     importantLabel: 'Não importante',
     colorClass: 'bg-gradient-to-br from-green-50 to-teal-50 border-green-200/30',
@@ -426,10 +427,8 @@ const UNDO_LIMIT = 20; // ações guardadas na pilha de desfazer (e na de refaze
 
 // Conteúdo compacto de um cartão de tarefa: usado na matriz (arrastável) e nas listas (uma coluna).
 // Linha divisória e rodapé só existem se houver o que mostrar: tags, prazo e tempo aparecem quando existem.
-const TaskCardBody = ({ task, timeLeft, taskTimeSpent, onSelectForTimer, isSelectedForTimer, showQuadrant }: {
+const TaskCardBody = ({ task, onSelectForTimer, isSelectedForTimer, showQuadrant }: {
   task: Task;
-  timeLeft: number;
-  taskTimeSpent: { [key: string]: number };
   onSelectForTimer: (task: Task) => void;
   isSelectedForTimer: boolean;
   showQuadrant?: boolean;
@@ -439,7 +438,7 @@ const TaskCardBody = ({ task, timeLeft, taskTimeSpent, onSelectForTimer, isSelec
   const { toggleTaskCompletion, inlineEditingTaskId, inlineEditTitle, inlineEditDescription, setInlineEditTitle, setInlineEditDescription, startInlineEdit, saveInlineEdit, cancelInlineEdit, handleEditTask, confirmDeleteTask, activeTimer, stopTimer, formatTime } = useMatrixCtx();
 
   const tags = (task.tags ?? []).map(id => getTagById(id)).filter((t): t is NonNullable<typeof t> => !!t);
-  const spentSeconds = activeTimer === task.id ? (taskTimeSpent[task.id] || 0) : (task.timeSpent || 0);
+  const spentSeconds = task.timeSpent || 0;
   const hasTime = spentSeconds > 0 || activeTimer === task.id;
   const qName = QUADRANT_NAMES[task.quadrant];
   const hasMeta = showQuadrant || tags.length > 0 || !!task.start_date || hasTime;
@@ -650,8 +649,6 @@ const TaskCardBody = ({ task, timeLeft, taskTimeSpent, onSelectForTimer, isSelec
 
 type TaskCardProps = {
   task: Task;
-  timeLeft: number;
-  taskTimeSpent: { [key: string]: number };
   onSelectForTimer: (task: Task) => void;
   isSelectedForTimer: boolean;
   showQuadrant?: boolean;
@@ -705,11 +702,6 @@ export const Matrix = () => {
   const [reloadKey, setReloadKey] = useState(0);
   const [tab, setTab] = useState('matriz');
   const [activeTimer, setActiveTimer] = useState<string | null>(null);
-  const [timeLeft, setTimeLeft] = useState<number>(25 * 60); // 25 minutes in seconds
-  const [isBreak, setIsBreak] = useState(false);
-  const [intervalId, setIntervalId] = useState<NodeJS.Timeout | null>(null);
-  const [timerElapsed, setTimerElapsed] = useState<number>(0);
-  const [taskTimeSpent, setTaskTimeSpent] = useState<{ [key: string]: number }>({});
   const [selectedTimerTask, setSelectedTimerTask] = useState<Task | null>(null);
   const [showCelebration, setShowCelebration] = useState(false);
   const navigate = useNavigate();
@@ -737,106 +729,6 @@ export const Matrix = () => {
   );
 
 
-  // Limpar o intervalo quando o componente for desmontado
-  useEffect(() => {
-    return () => {
-      if (intervalId) {
-        clearInterval(intervalId);
-      }
-    };
-  }, [intervalId]);
-
-  const startTimer = (taskId: string) => {
-    if (activeTimer && activeTimer !== taskId) {
-      stopTimer();
-    }
-
-    setActiveTimer(taskId);
-    setIsBreak(false);
-    setTimeLeft(25 * 60);
-    setTimerElapsed(0);
-
-    // Inicializar ou recuperar o tempo já gasto na tarefa
-    const currentTask = tasks.find(t => t.id === taskId);
-    setTaskTimeSpent(prev => ({
-      ...prev,
-      [taskId]: currentTask?.timeSpent || 0
-    }));
-
-    const newInterval = setInterval(() => {
-      setTimeLeft((prevTime) => {
-        if (prevTime <= 1) {
-          if (!isBreak) {
-            setIsBreak(true);
-            return 5 * 60; // 5 minutes break
-          } else {
-            stopTimer();
-            return 25 * 60;
-          }
-        }
-        return prevTime - 1;
-      });
-
-      // Atualizar apenas o tempo decorrido sem modificar o estado das tarefas a cada segundo
-      setTimerElapsed(prev => prev + 1);
-
-      // Atualiza o tempo gasto na tarefa atual em um objeto separado
-      setTaskTimeSpent(prev => ({
-        ...prev,
-        [taskId]: (prev[taskId] || 0) + 1
-      }));
-    }, 1000);
-
-    setIntervalId(newInterval);
-    setTasks((prevTasks) =>
-      prevTasks.map((task) =>
-        task.id === taskId ? { ...task, isTimerActive: true } : task
-      )
-    );
-    toast({
-      title: 'Timer iniciado',
-      description: `Timer iniciado para a tarefa: ${tasks.find(t => t.id === taskId)?.title}`,
-    });
-  };
-
-  const stopTimer = () => {
-    if (intervalId) {
-      clearInterval(intervalId);
-      setIntervalId(null);
-    }
-
-    if (activeTimer && timerElapsed > 0) {
-      // Atualizar o tempo total gasto na tarefa quando o timer parar
-      const totalTimeSpent = taskTimeSpent[activeTimer] || 0;
-
-      const updatedTasks = tasks.map((task) =>
-        task.id === activeTimer
-          ? { ...task, timeSpent: totalTimeSpent, isTimerActive: false }
-          : task.isTimerActive ? { ...task, isTimerActive: false } : task
-      );
-
-      setTasks(updatedTasks);
-      // Salvar as tarefas atualizadas no localStorage
-      saveTasksToLocalStorage(updatedTasks);
-    } else {
-      const updatedTasks = tasks.map((task) =>
-        task.isTimerActive ? { ...task, isTimerActive: false } : task
-      );
-
-      setTasks(updatedTasks);
-      // Salvar as tarefas atualizadas no localStorage
-      saveTasksToLocalStorage(updatedTasks);
-    }
-
-    setActiveTimer(null);
-    setTimerElapsed(0);
-
-    toast({
-      title: 'Timer parado',
-      description: 'Tempo registrado com sucesso!',
-    });
-  };
-
   const formatTime = (seconds: number): string => {
     const minutes = Math.floor(seconds / 60);
     const remainingSeconds = seconds % 60;
@@ -849,7 +741,6 @@ export const Matrix = () => {
   const [addPreset, setAddPreset] = useState<number | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
-  const [activeView, setActiveView] = useState<'matrix' | 'tasks' | 'completed'>('matrix');
   const [newTask, setNewTask] = useState<NewTask>({
     title: '',
     description: undefined,
@@ -888,12 +779,14 @@ export const Matrix = () => {
     start_date?: string | Date | null;
     tags?: string[];
   }) => {
-    // Converter para o tipo Task
+    // Parte da tarefa atual: o modal não conhece o tempo de foco, que não pode se perder.
+    const before = tasks.find(t => t.id === editedTask.id);
     const updatedTask: Task = {
+      ...before,
       ...editedTask,
       quadrant: calculateQuadrant(editedTask.urgency, editedTask.importance),
-      createdAt: tasks.find(t => t.id === editedTask.id)?.createdAt || new Date(),
-      completedAt: editedTask.completed ? (tasks.find(t => t.id === editedTask.id)?.completedAt || new Date()) : null,
+      createdAt: before?.createdAt || new Date(),
+      completedAt: editedTask.completed ? (before?.completedAt || new Date()) : null,
       start_date: editedTask.start_date ?
         (typeof editedTask.start_date === 'string' ?
           editedTask.start_date :
@@ -903,7 +796,6 @@ export const Matrix = () => {
 
     // Atualizar estado local imediatamente
     const updatedTasks = tasks.map(task => task.id === updatedTask.id ? updatedTask : task);
-    const before = tasks.find(t => t.id === updatedTask.id);
     updateTasks(updatedTasks);
 
     const saved = await persist(() => dbUpdateTask(editedTask.id, {
@@ -920,48 +812,6 @@ export const Matrix = () => {
 
     if (saved && before) recordUndo({ what: 'Tarefa atualizada', from: before, to: updatedTask }, `"${updatedTask.title}".`);
   };
-
-  const [selectedDate, setSelectedDate] = useState<number>(14); // Default to day 14
-  const [salesData, setSalesData] = useState<number[]>([4, 6, 8, 10, 5, 7, 9, 12, 14, 16, 13, 15, 18, 20, 17, 19]);
-  const [pageScore, setPageScore] = useState<number>(91);
-  const [recentOrders, setRecentOrders] = useState([
-    { name: 'Charlie Chapman', status: 'send' },
-    { name: 'Howard Hudson', status: 'failed' },
-    { name: 'Fiona Fisher', status: 'in progress' },
-    { name: 'Nick Nelson', status: 'completed' },
-    { name: 'Amanda Anderson', status: 'completed' },
-  ]);
-
-  const quadrants = [
-    {
-      title: 'FAZER_AGORA',
-      description: 'URGENTE + IMPORTANTE',
-      color: 'bg-[#1d1916]/80 backdrop-blur-sm',
-      borderColor: 'border-[#ff79c6]',
-      textColor: 'text-[#ff79c6]'
-    },
-    {
-      title: 'AGENDAR',
-      description: '!URGENTE + IMPORTANTE',
-      color: 'bg-[#1d1916]/80 backdrop-blur-sm',
-      borderColor: 'border-[#8be9fd]',
-      textColor: 'text-[#8be9fd]'
-    },
-    {
-      title: 'DELEGAR',
-      description: 'URGENTE + !IMPORTANTE',
-      color: 'bg-[#1d1916]/80 backdrop-blur-sm',
-      borderColor: 'border-[#f1fa8c]',
-      textColor: 'text-[#f1fa8c]'
-    },
-    {
-      title: 'ELIMINAR',
-      description: '!URGENTE + !IMPORTANTE',
-      color: 'bg-[#1d1916]/80 backdrop-blur-sm',
-      borderColor: 'border-[#bd93f9]',
-      textColor: 'text-[#bd93f9]'
-    }
-  ];
 
   // Desfazer/refazer: pilhas em memória (máx. UNDO_LIMIT), sem expirar por tempo; valem para mover,
   // concluir/reabrir, editar e excluir. Cada entrada guarda a tarefa antes (from) e depois (to) da ação;
@@ -1352,77 +1202,8 @@ export const Matrix = () => {
     setIsDeleteDialogOpen(false);
   };
 
-  // Prevenir que o diálogo feche ao clicar fora dele
-  const preventDialogClose = (e: React.MouseEvent) => {
-    e.stopPropagation();
-  };
 
 
-
-  const BarChart = () => {
-    const maxValue = Math.max(...salesData);
-
-    return (
-      <div className="flex items-end h-24 gap-1">
-        {salesData.map((value, index) => (
-          <div
-            key={index}
-            className="bg-white w-3 rounded-t-sm"
-            style={{ height: `${(value / maxValue) * 100}%` }}
-          />
-        ))}
-      </div>
-    );
-  };
-
-  const DaySelector = () => {
-    const days = [12, 13, 14, 15, 16, 17, 18];
-    const weekdays = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-
-    return (
-      <div className="flex justify-between">
-        {days.map((day, index) => (
-          <div
-            key={index}
-            onClick={() => setSelectedDate(day)}
-            className={`flex flex-col items-center cursor-pointer ${selectedDate === day ? 'matrix-calendar-selected rounded-md' : ''} p-2`}
-          >
-            <span className="text-xs">{weekdays[index]}</span>
-            <span className="font-medium">{day}</span>
-          </div>
-        ))}
-      </div>
-    );
-  };
-
-  const OrderStatus = ({ status }: { status: string }) => {
-    const getStatusStyles = () => {
-      switch (status) {
-        case 'send':
-          return 'bg-blue-500 text-white';
-        case 'failed':
-          return 'bg-red-500 text-white';
-        case 'in progress':
-          return 'bg-yellow-500 text-black';
-        case 'completed':
-          return 'bg-green-500 text-white';
-        default:
-          return 'bg-gray-500 text-white';
-      }
-    };
-
-    return (
-      <span className={`px-2 py-1 rounded-full text-xs ${getStatusStyles()}`}>
-        {status.charAt(0).toUpperCase() + status.slice(1)}
-      </span>
-    );
-  };
-
-
-
-
-  const [selectedTags, setSelectedTags] = useState<string[]>([]);
-  const [editingTask, setEditingTask] = useState<Task | null>(null);
 
   // Estado para edição inline rápida
   const [inlineEditingTaskId, setInlineEditingTaskId] = useState<string | null>(null);
@@ -1466,28 +1247,10 @@ export const Matrix = () => {
     }));
   };
 
-  // Função para adicionar nova tarefa
-  const handleNewTaskAdded = (task: Omit<Task, 'id' | 'quadrant' | 'completed' | 'createdAt' | 'completedAt'>) => {
-    const newTaskQuadrant = calculateQuadrant(task.urgency, task.importance);
-    const createdTask: Task = {
-      ...task,
-      id: Date.now().toString(),
-      quadrant: newTaskQuadrant,
-      completed: false,
-      createdAt: new Date(),
-      completedAt: null
-    };
-    setTasks([...tasks, createdTask]);
-    toast({
-      title: 'Tarefa adicionada',
-      description: 'Nova tarefa criada com sucesso!'
-    });
-  };
-
   // Função para renderizar tarefas em cada quadrante
   const searchTerms = normalizeText(searchQuery).split(/\s+/).filter(Boolean);
   const searchActive = searchTerms.length > 0;
-  const filterActive = searchActive || selectedTags.length > 0 || !!tagFilters.project || !!tagFilters.context || !!tagFilters.lifearea;
+  const filterActive = searchActive || !!tagFilters.project || !!tagFilters.context || !!tagFilters.lifearea;
 
   // Busca: todas as palavras precisam aparecer no título, na descrição ou no nome de uma tag (sem acento, sem caixa).
   const matchesSearch = (task: Task) => {
@@ -1502,16 +1265,18 @@ export const Matrix = () => {
 
   // Filtros de tag (a seleção por tipo e a lista de tags escolhidas); não olha quadrante nem conclusão.
   const matchesFilters = (task: Task) => {
-    const matchesTags = selectedTags.length === 0 ||
-      (task.tags && task.tags.some(tag => selectedTags.includes(tag)));
     const matchesProjectFilter = !tagFilters.project ||
       (task.tags && task.tags.includes(tagFilters.project));
     const matchesContextFilter = !tagFilters.context ||
       (task.tags && task.tags.includes(tagFilters.context));
     const matchesLifeareaFilter = !tagFilters.lifearea ||
       (task.tags && task.tags.includes(tagFilters.lifearea));
-    return !!(matchesTags && matchesProjectFilter && matchesContextFilter && matchesLifeareaFilter && matchesSearch(task));
+    return !!(matchesProjectFilter && matchesContextFilter && matchesLifeareaFilter && matchesSearch(task));
   };
+
+  // A faixa de filtros só aparece nas listas durante a busca; só então os filtros valem nelas.
+  const matchesList = (task: Task) => (searchActive ? matchesFilters(task) : matchesSearch(task));
+  const loadingEmpty = isLoadingTasks && tasks.length === 0;
 
   const renderTasks = (quadrantNumber: number) => {
     const filteredTasks = tasks.filter(task =>
@@ -1524,14 +1289,12 @@ export const Matrix = () => {
           strategy={verticalListSortingStrategy}
         >
           {filteredTasks.length === 0 ? (
-            <p className="empty-note">{filterActive ? 'Nenhuma tarefa com este filtro.' : 'Nenhuma tarefa aqui.'}</p>
+            <p className="empty-note">{loadingEmpty ? 'Carregando tarefas...' : filterActive ? 'Nenhuma tarefa com este filtro.' : 'Nenhuma tarefa aqui.'}</p>
           ) : (
             filteredTasks.map(task => (
               <SortableTaskCard
                 key={task.id}
                 task={task}
-                timeLeft={timeLeft}
-                taskTimeSpent={taskTimeSpent}
                 onSelectForTimer={handleSelectTaskForTimer}
                 isSelectedForTimer={selectedTimerTask?.id === task.id}
               />
@@ -1546,7 +1309,7 @@ export const Matrix = () => {
   // Função auxiliar para salvar essa cópia
   const saveTasksToLocalStorage = (tasks) => {
     try {
-      localStorage.setItem('tasks', JSON.stringify(tasks));
+      writeTaskCache(apiUserId, tasks);
     } catch (error) {
       console.error('Erro ao salvar tarefas no localStorage:', error);
     }
@@ -1697,7 +1460,8 @@ export const Matrix = () => {
   // Carregar tarefas do localStorage ao inicializar
   useEffect(() => {
     try {
-      const savedTasks = localStorage.getItem('tasks');
+      const savedTasks = readTaskCache(apiUserId);
+      if (!savedTasks) setTasks([]);
       if (savedTasks) {
         const parsedTasks = JSON.parse(savedTasks);
         // Converter strings de data para objetos Date
@@ -1713,7 +1477,7 @@ export const Matrix = () => {
     } catch (error) {
       console.error('Erro ao carregar tarefas do localStorage:', error);
     }
-  }, []);
+  }, [apiUserId]);
 
   const matrixCtx: MatrixCtxValue = {
     tasks, openAddModal, overQuadrant, activeId,
@@ -1825,20 +1589,18 @@ export const Matrix = () => {
               <div className="space-y-2 max-w-3xl">
                 <h2 className="sr-only">Tarefas concluídas</h2>
                 {tasks
-                  .filter(task => task.completed && matchesSearch(task))
+                  .filter(task => task.completed && matchesList(task))
                   .sort((a, b) => (b.completedAt?.getTime() || 0) - (a.completedAt?.getTime() || 0))
                   .map(task => (
                     <ListTaskCard
                       key={task.id}
                       task={task}
-                      timeLeft={timeLeft}
-                      taskTimeSpent={taskTimeSpent}
                       onSelectForTimer={handleSelectTaskForTimer}
                       isSelectedForTimer={selectedTimerTask?.id === task.id}
                     />
                   ))}
-                {tasks.filter(task => task.completed && matchesSearch(task)).length === 0 && (
-                  searchActive ? <SearchEmpty /> : <p className="empty-note">Nenhuma tarefa concluída ainda.</p>
+                {tasks.filter(task => task.completed && matchesList(task)).length === 0 && (
+                  searchActive ? <SearchEmpty /> : <p className="empty-note">{loadingEmpty ? 'Carregando tarefas...' : 'Nenhuma tarefa concluída ainda.'}</p>
                 )}
               </div>
             </TabsContent>
@@ -1847,20 +1609,18 @@ export const Matrix = () => {
               <div className="space-y-2 max-w-3xl">
                 <h2 className="sr-only">Todas as tarefas</h2>
                 {tasks
-                  .filter(matchesSearch)
+                  .filter(matchesList)
                   .sort((a, b) => (b.createdAt.getTime() || 0) - (a.createdAt.getTime() || 0))
                   .map(task => (
                     <ListTaskCard
                       key={task.id}
                       task={task}
-                      timeLeft={timeLeft}
-                      taskTimeSpent={taskTimeSpent}
                       onSelectForTimer={handleSelectTaskForTimer}
                       isSelectedForTimer={selectedTimerTask?.id === task.id}
                     />
                   ))}
-                {tasks.filter(matchesSearch).length === 0 && (
-                  searchActive ? <SearchEmpty /> : <p className="empty-note">Nenhuma tarefa ainda. Use “Nova tarefa” para começar.</p>
+                {tasks.filter(matchesList).length === 0 && (
+                  searchActive ? <SearchEmpty /> : <p className="empty-note">{loadingEmpty ? 'Carregando tarefas...' : 'Nenhuma tarefa ainda. Use “Nova tarefa” para começar.'}</p>
                 )}
               </div>
             </TabsContent>
@@ -1884,6 +1644,7 @@ export const Matrix = () => {
             isOpen={isEditModalOpen}
             onClose={() => setIsEditModalOpen(false)}
             onSave={handleSaveTask}
+            onDelete={deleteTask}
             task={{
               id: selectedTask.id,
               title: selectedTask.title,
@@ -1907,7 +1668,7 @@ export const Matrix = () => {
             <AlertDialogHeader>
               <AlertDialogTitle>Excluir esta tarefa?</AlertDialogTitle>
               <AlertDialogDescription className="break-words text-[#475569]">
-                “{tasks.find(t => t.id === taskToDelete)?.title || 'Tarefa'}” será excluída. Esta ação não poderá ser desfeita.
+                “{tasks.find(t => t.id === taskToDelete)?.title || 'Tarefa'}” será excluída. Você poderá desfazer com Ctrl+Z.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

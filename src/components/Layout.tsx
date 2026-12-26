@@ -1,5 +1,5 @@
 import React from 'react';
-import { Settings, Home, BarChart2, Tag, LogOut, InfoIcon, PlayCircle, Shield } from "lucide-react";
+import { Settings, Home, BarChart2, Tag, LogOut, Shield } from "lucide-react";
 import { useLocation, NavLink } from "react-router-dom";
 import { AnimatedNavigationTabs } from "@/components/ui/animated-navigation-tabs";
 import { useAuth } from '@/contexts/AuthContext';
@@ -26,9 +26,6 @@ const Layout = ({
     user,
     profile
   } = useAuth();
-
-  // Shell claro em todas as telas logadas; só a Introdução (pública) segue escura.
-  const isLightShell = location.pathname !== '/introduction';
 
   // Verifica se o usuário é ADM (ROOT)
   const isAdmin = profile?.role === 'ADM';
@@ -64,37 +61,17 @@ const Layout = ({
   }] : [])
   ];
 
-  // Items públicos
-  const publicItems = [{
-    id: 101,
-    tile: "Início",
-    url: "/",
-    icon: Home
-  }, {
-    id: 102,
-    tile: "Introdução",
-    url: "/introduction",
-    icon: InfoIcon
-  }, {
-    id: 103,
-    tile: "Demonstração",
-    url: "/demo",
-    icon: PlayCircle
-  }];
-
   return (
-    <div className={isLightShell
-      ? "min-h-screen flex flex-col bg-[#f7f8fa] text-[#0f172a] font-sans selection:bg-[#4f46e5] selection:text-white"
-      : "min-h-screen flex flex-col bg-[#0e0904] text-[#f5f4f7] font-sans selection:bg-[#e7bd64] selection:text-[#1b1206]"}>
-      <header className={`${isLightShell ? 'op-shell-header' : 'fib-shell-header'} w-full sticky top-0 z-50`}>
+    <div className="min-h-screen flex flex-col bg-[#f7f8fa] text-[#0f172a] font-sans selection:bg-[#4f46e5] selection:text-white">
+      <header className="op-shell-header w-full sticky top-0 z-50">
         <div className="container mx-auto">
           <div className="flex items-center justify-between h-16 px-4">
-            <NavigationLink to={user ? "/dashboard" : "/"} className={isLightShell ? 'op-shell-logo' : 'fib-shell-logo'} showLoadingScreen={true}>
+            <NavigationLink to={user ? "/dashboard" : "/"} className="op-shell-logo" showLoadingScreen={true}>
               <svg width="24" height="20" viewBox="0 0 26 22" aria-hidden="true">
                 <defs>
                   <linearGradient id="fibLogoShell" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0" stopColor={isLightShell ? '#818cf8' : '#f4d898'} />
-                    <stop offset="1" stopColor={isLightShell ? '#4f46e5' : '#c8913f'} />
+                    <stop offset="0" stopColor="#818cf8" />
+                    <stop offset="1" stopColor="#4f46e5" />
                   </linearGradient>
                 </defs>
                 <path d="M2 21 L8 1 H12 L6 21Z" fill="url(#fibLogoShell)" />
@@ -111,15 +88,15 @@ const Layout = ({
                     <AnimatedNavigationTabs items={navItems} />
                   </div>
 
-                  <div className={`flex items-center gap-3 pl-3 border-l ml-2 ${isLightShell ? 'border-[#e5e7eb]' : 'border-[rgba(231,189,100,0.16)]'}`}>
+                  <div className="flex items-center gap-3 pl-3 border-l ml-2 border-[#e5e7eb]">
                     {!online && (
-                      <div role="status" className={`${isLightShell ? 'op-shell-pill' : 'fib-shell-pill'} flex`}>
+                      <div role="status" className="op-shell-pill flex">
                         <i style={{ background: '#dc2626' }} />
                         <span>Sem conexão</span>
                       </div>
                     )}
 
-                    <button onClick={signOut} className={isLightShell ? 'op-shell-cta' : 'fib-shell-cta'}>
+                    <button onClick={signOut} className="op-shell-cta">
                       <LogOut className="h-4 w-4" />
                       Sair
                     </button>
@@ -127,14 +104,7 @@ const Layout = ({
                 </>
               ) : (
                 <>
-                  <div className="hidden md:block">
-                    <AnimatedNavigationTabs items={publicItems} />
-                  </div>
-                  <NavigationLink
-                    to="/login"
-                    className={isLightShell ? 'op-shell-cta op-shell-cta-primary' : 'fib-shell-cta fib-shell-cta-primary'}
-                    showLoadingScreen={true}
-                  >
+                  <NavigationLink to="/login" className="op-shell-cta op-shell-cta-primary" showLoadingScreen={true}>
                     Entrar
                   </NavigationLink>
                 </>
@@ -150,7 +120,7 @@ const Layout = ({
         </p>
       )}
 
-      <main className={`flex-1 container mx-auto px-4 py-8 mb-16 relative z-10 ${isLightShell ? 'op-light op-light-main' : ''} ${user ? 'op-has-tabbar' : ''}`}>
+      <main className={`flex-1 container mx-auto px-4 py-8 mb-16 relative z-10 op-light op-light-main ${user ? 'op-has-tabbar' : ''}`}>
         {children}
       </main>
 
