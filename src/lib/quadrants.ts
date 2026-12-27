@@ -37,3 +37,6 @@ export const QUADRANT_PRESETS: ReadonlyArray<{ urgency: number; importance: numb
   { urgency: 8, importance: 3 },
   { urgency: 3, importance: 3 },
 ];
+
+// Limite do título, igual no servidor (server/src/schemas.ts), nos modais e na edição rápida.
+export const TITLE_MAX = 200;

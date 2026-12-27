@@ -18,6 +18,7 @@ import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
+import { TITLE_MAX } from '@/lib/quadrants';
 
 interface EditTaskModalProps {
   isOpen: boolean;
@@ -78,14 +79,15 @@ const EditTaskModal = ({
 
   const validateTitle = useCallback((value: string): string | undefined => {
     if (!value.trim()) return 'O título é obrigatório';
-    if (value.trim().length > 100) return 'O título deve ter no máximo 100 caracteres';
+    if (value.trim().length > TITLE_MAX) return `O título pode ter no máximo ${TITLE_MAX} caracteres. Tire ${value.trim().length - TITLE_MAX} para continuar.`;
     return undefined;
   }, []);
 
   const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     setEditedTask(prev => ({ ...prev, title: value }));
-    if (touched.title) {
+    if (touched.title || value.trim().length > TITLE_MAX) {
+      setTouched(prev => ({ ...prev, title: true }));
       setErrors(prev => ({ ...prev, title: validateTitle(value) }));
     }
   };
@@ -142,7 +144,7 @@ const EditTaskModal = ({
         aria-labelledby="edit-task-title"
         aria-describedby="edit-task-description"
       >
-        <div className="sticky top-0 z-10 px-6 py-4 border-b flex items-center justify-between bg-[#f8fafc] border-[#e5e7eb]">
+        <div className="sticky top-0 z-10 px-6 py-4 pr-14 border-b flex items-center justify-between bg-[#f8fafc] border-[#e5e7eb]">
           <div className="space-y-1">
             <DialogTitle
               id="edit-task-title"
@@ -180,34 +182,33 @@ const EditTaskModal = ({
                     value={editedTask.title}
                     onChange={handleTitleChange}
                     onBlur={handleTitleBlur}
-                    maxLength={100}
                     aria-invalid={!!errors.title}
-                    aria-describedby={errors.title ? "title-error" : "title-hint"}
+                    aria-describedby={[errors.title && touched.title ? 'title-error' : null, editedTask.title.trim().length >= TITLE_MAX * 0.8 ? 'title-count' : null].filter(Boolean).join(' ') || undefined}
                     className={cn(
-                      "w-full h-12 bg-white border rounded-lg text-sm transition-all pr-12",
+                      "w-full h-12 bg-white border rounded-lg text-sm transition-all",
                       "border-[#e5e7eb] text-[#0f172a] focus:border-[#4f46e5] focus:ring-0 focus:shadow-[0_0_0_3px_rgba(79,70,229,0.1)]",
                       errors.title && touched.title && "border-[#ef4444] focus:border-[#ef4444] focus:shadow-[0_0_0_3px_rgba(239,68,68,0.1)]"
                     )}
                   />
-                  <span className={cn(
-                    "absolute right-3 top-1/2 -translate-y-1/2 text-[10px] tabular-nums",
-                    editedTask.title.length > 90 ? "text-[#b45309]" : "text-[#556478]"
-                  )}>
-                    {editedTask.title.length}/100
-                  </span>
                 </div>
-                {errors.title && touched.title ? (
-                  <motion.p
-                    id="title-error"
-                    role="alert"
-                    initial={{ opacity: 0, y: -5 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="text-[#b91c1c] text-[10px] flex items-center gap-1"
-                  >
-                    <AlertTriangle className="h-3 w-3" />
-                    {errors.title}
-                  </motion.p>
-                ) : null}
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    {errors.title && touched.title ? (
+                      <p id="title-error" role="alert" className="text-[#b91c1c] text-xs flex items-center gap-1">
+                        <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        {errors.title}
+                      </p>
+                    ) : null}
+                  </div>
+                  {editedTask.title.trim().length >= TITLE_MAX * 0.8 && (
+                    <span id="title-count" className={cn(
+                      "text-xs tabular-nums shrink-0",
+                      editedTask.title.trim().length > TITLE_MAX ? "text-[#b91c1c] font-medium" : "text-[#556478]"
+                    )}>
+                      {editedTask.title.trim().length}/{TITLE_MAX}
+                    </span>
+                  )}
+                </div>
               </div>
 
               <div className="space-y-2">

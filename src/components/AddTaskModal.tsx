@@ -2,7 +2,7 @@ import React, { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Tag, AlertTriangle, Calendar as CalendarIcon } from 'lucide-react';
 import PriorityChoice from './PriorityChoice';
-import { QUADRANT_LABELS } from '@/lib/quadrants';
+import { QUADRANT_LABELS, TITLE_MAX } from '@/lib/quadrants';
 import TagSelector from './TagSelector';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -35,6 +35,9 @@ interface AddTaskModalProps {
     start_date?: string | Date | null;
   }>>;
   onAddTask: () => void;
+  // Respostas de Urgente/Importante: a tarefa só é criada depois das duas.
+  answered: { urgent: boolean; important: boolean };
+  setAnswered: (next: { urgent: boolean; important: boolean }) => void;
   isDarkMode: boolean;
   presetQuadrant?: number | null;
 }
@@ -45,6 +48,8 @@ const AddTaskModal = ({
   newTask,
   setNewTask,
   onAddTask,
+  answered,
+  setAnswered,
   isDarkMode,
   presetQuadrant = null
 }: AddTaskModalProps) => {
@@ -56,11 +61,19 @@ const AddTaskModal = ({
 
   if (!isOpen) return null;
 
+  const titleLength = newTask.title.trim().length;
+  const titleTooLong = titleLength > TITLE_MAX;
+  const missingAnswers = !(answered.urgent && answered.important);
+
   const handleSubmit = () => {
     if (isSubmitting) return;
-    if (!newTask.title.trim()) {
+    if (!newTask.title.trim() || titleTooLong) {
       setSubmitTried(true);
       titleRef.current?.focus();
+      return;
+    }
+    if (missingAnswers) {
+      setSubmitTried(true);
       return;
     }
 
@@ -80,7 +93,12 @@ const AddTaskModal = ({
     setTimeout(() => setCalendarOpen(false), 100);
   };
 
-  const showTitleError = submitTried && !newTask.title.trim();
+  const showTitleError = (submitTried && !newTask.title.trim()) || titleTooLong;
+  const titleErrorText = titleTooLong
+    ? `O título pode ter no máximo ${TITLE_MAX} caracteres. Tire ${titleLength - TITLE_MAX} para continuar.`
+    : 'Escreva um título para adicionar a tarefa.';
+  const showCounter = titleLength >= TITLE_MAX * 0.8;
+  const titleDescribedBy = [showTitleError ? 'title-error' : null, showCounter ? 'title-count' : null].filter(Boolean).join(' ') || undefined;
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -92,7 +110,7 @@ const AddTaskModal = ({
           transition={{ duration: 0.2 }}
           className="flex flex-col h-full"
         >
-          <div className="p-6 border-b border-[#e5e7eb] bg-[#f8fafc] flex items-center justify-between">
+          <div className="p-4 pr-14 sm:p-6 sm:pr-14 border-b border-[#e5e7eb] bg-[#f8fafc] flex items-center justify-between">
             <div className="space-y-1">
               <DialogTitle className="text-xl font-semibold flex items-center gap-2">
                 {presetQuadrant !== null && presetQuadrant !== undefined ? `Nova tarefa em ${QUADRANT_LABELS[presetQuadrant]}` : 'Nova tarefa'}
@@ -103,7 +121,7 @@ const AddTaskModal = ({
             </div>
           </div>
 
-          <div className="p-6 space-y-6 bg-white">
+          <div className="p-4 sm:p-6 space-y-4 sm:space-y-6 bg-white">
             {/* Title Input */}
             <div className="space-y-2">
               <div className="flex items-center gap-2">
@@ -116,11 +134,10 @@ const AddTaskModal = ({
                   ref={titleRef}
                   id="title"
                   type="text"
-                  maxLength={100}
                   autoFocus
                   required
                   aria-invalid={showTitleError}
-                  aria-describedby={showTitleError ? 'title-error' : undefined}
+                  aria-describedby={titleDescribedBy}
                   onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleSubmit(); } }}
                   placeholder="Ex: Revisar proposta do cliente"
                   value={newTask.title}
@@ -139,12 +156,33 @@ const AddTaskModal = ({
                   `}
                 />
               </div>
-              {showTitleError && (
-                <p id="title-error" role="alert" className="text-[#b91c1c] text-xs flex items-center gap-1">
-                  <AlertTriangle size={12} />
-                  Escreva um título para adicionar a tarefa.
-                </p>
-              )}
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  {showTitleError && (
+                    <p id="title-error" role="alert" className="text-[#b91c1c] text-xs flex items-center gap-1">
+                      <AlertTriangle size={12} aria-hidden="true" />
+                      {titleErrorText}
+                    </p>
+                  )}
+                </div>
+                {showCounter && (
+                  <span id="title-count" className={cn('text-xs tabular-nums shrink-0', titleTooLong ? 'text-[#b91c1c] font-medium' : 'text-[#556478]')}>
+                    {titleLength}/{TITLE_MAX}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Prioridade: duas perguntas de Sim/Não, logo depois do título */}
+            <div className="p-4 border border-[#e5e7eb] bg-[#f8fafc] rounded-xl">
+              <PriorityChoice
+                idPrefix="add"
+                urgency={newTask.urgency}
+                importance={newTask.importance}
+                onChange={v => setNewTask({ ...newTask, ...v })}
+                answered={answered}
+                onAnswer={setAnswered}
+              />
             </div>
 
             {/* Description Input */}
@@ -212,16 +250,6 @@ const AddTaskModal = ({
               </div>
             </div>
 
-            {/* Prioridade: duas perguntas de Sim/Não */}
-            <div className="p-4 border border-[#e5e7eb] bg-[#f8fafc] rounded-xl">
-              <PriorityChoice
-                idPrefix="add"
-                urgency={newTask.urgency}
-                importance={newTask.importance}
-                onChange={v => setNewTask({ ...newTask, ...v })}
-              />
-            </div>
-
             {/* Tags */}
             <div className="space-y-2">
               <Label className="text-xs font-medium text-[#556478] flex items-center gap-2">
@@ -236,7 +264,12 @@ const AddTaskModal = ({
             </div>
           </div>
 
-          <div className="sticky bottom-0 z-10 p-4 border-t border-[#e5e7eb] bg-[#f8fafc] flex justify-end gap-3">
+          <div className="sticky bottom-0 z-10 p-4 border-t border-[#e5e7eb] bg-[#f8fafc] flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
+            {missingAnswers && (
+              <p id="add-hint" className={cn('mr-auto text-xs sm:text-sm', submitTried ? 'text-[#b91c1c] font-medium' : 'text-[#556478]')}>
+                Responda Urgente e Importante para adicionar.
+              </p>
+            )}
             <Button
               variant="outline"
               onClick={onClose}
@@ -246,9 +279,10 @@ const AddTaskModal = ({
             </Button>
             <Button
               onClick={handleSubmit}
-              disabled={isSubmitting}
+              disabled={isSubmitting || missingAnswers}
+              aria-describedby={missingAnswers ? 'add-hint' : undefined}
               className={`
-                rounded-lg bg-[#4f46e5] text-white hover:bg-[#4338ca] font-medium text-sm h-11 px-6
+                rounded-lg bg-[#4f46e5] disabled:opacity-50 disabled:cursor-not-allowed text-white hover:bg-[#4338ca] font-medium text-sm h-11 px-6
                 ${isSubmitting ? 'opacity-50 cursor-wait' : ''}
               `}
             >

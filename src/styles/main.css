@@ -3,7 +3,7 @@
 
 /* Estilo base */
 body {
-  background-color: var(--color-primary);
+  background-color: #f7f8fa;
   color: var(--color-light);
   font-family: 'Roboto', Arial, sans-serif;
 }
@@ -101,268 +101,46 @@ button[type="submit"] {
   color: var(--color-light);
 }
 
-/* Quadrantes da Matriz */
-.quadrant,
-.matrix-quadrant {
-  border-radius: 8px;
-  padding: 16px;
-  margin: 8px;
-  box-shadow: var(--shadow-soft);
-}
-
-/* Estilos específicos para cada quadrante */
-.quadrant.fazer,
-.quadrant-fazer,
-.quadrant-important-urgent {
-  background-color: var(--color-fazer);
-  border-left: 4px solid var(--color-accent);
-}
-
-.quadrant.agendar,
-.quadrant-agendar,
-.quadrant-important-not-urgent {
-  background-color: var(--color-agendar);
-  border-left: 4px solid var(--color-blue-mid);
-}
-
-.quadrant.delegar,
-.quadrant-delegar,
-.quadrant-not-important-urgent {
-  background-color: var(--color-delegar);
-  border-left: 4px solid var(--color-gray);
-}
-
-.quadrant.eliminar,
-.quadrant-eliminar,
-.quadrant-not-important-not-urgent {
-  background-color: var(--color-eliminar);
-  border-left: 4px solid var(--color-text-secondary);
-}
-
-/* Título dos quadrantes */
-.quadrant-title,
-.quadrant h3 {
-  color: var(--color-light);
-  font-size: 1.25rem;
-  margin-bottom: 8px;
-}
-
-.quadrant-subtitle,
-.quadrant p {
-  color: var(--color-text-secondary);
-  font-size: 0.9rem;
-}
-
-/* ===== REDESIGN PREMIUM - QUADRANTES ===== */
-
-/* Quadrant Container - Base Premium */
+/* ===== Quadrantes: um único bloco =====
+   Cartão plano e claro. A identidade do quadrante vem do cabeçalho
+   (rótulo, ícone e contador na cor do quadrante), nunca de faixa lateral,
+   brilho ou elevação. As cores vêm das variáveis --quadrant-* do tema. */
 .quadrant-card {
-  border-radius: 12px;
-  border: 1px solid var(--glass-border);
-  background: var(--glass-bg);
-  backdrop-filter: blur(var(--glass-blur));
-  -webkit-backdrop-filter: blur(var(--glass-blur));
-  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-  overflow: hidden;
   position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid var(--industrial-border, #e5e7eb);
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
 }
 
-.quadrant-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--glass-border), transparent);
-  opacity: 0.5;
-}
+.quadrant-card:hover { box-shadow: 0 2px 8px rgba(15, 23, 42, 0.07); }
 
-.quadrant-card:hover {
-  border-color: var(--glass-border);
-  transform: translateY(-2px);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-}
+.quadrant-card.q1 { border-color: var(--quadrant-fazer-border); }
+.quadrant-card.q2 { border-color: var(--quadrant-agendar-border); }
+.quadrant-card.q3 { border-color: var(--quadrant-delegar-border); }
+.quadrant-card.q4 { border-color: var(--quadrant-eliminar-border); }
 
-/* === Quadrante Q1 - Fazer (Urgente+Importante) === */
-.quadrant-card.q1 {
-  border-color: var(--quadrant-fazer-border);
-  box-shadow:
-    0 0 0 1px var(--quadrant-fazer-border),
-    0 4px 24px var(--quadrant-fazer-glow),
-    inset 0 1px 0 rgba(240, 207, 133, 0.08);
-}
+.quadrant-card.q1 .quadrant-header { background: var(--quadrant-fazer-surface); border-bottom-color: var(--quadrant-fazer-border); }
+.quadrant-card.q2 .quadrant-header { background: var(--quadrant-agendar-surface); border-bottom-color: var(--quadrant-agendar-border); }
+.quadrant-card.q3 .quadrant-header { background: var(--quadrant-delegar-surface); border-bottom-color: var(--quadrant-delegar-border); }
+.quadrant-card.q4 .quadrant-header { background: var(--quadrant-eliminar-surface); border-bottom-color: var(--quadrant-eliminar-border); }
 
-.quadrant-card.q1:hover {
-  border-color: rgba(240, 207, 133, 0.4);
-  box-shadow:
-    0 0 0 1px rgba(240, 207, 133, 0.35),
-    0 8px 40px rgba(240, 207, 133, 0.2),
-    inset 0 1px 0 rgba(240, 207, 133, 0.1);
-}
+.quadrant-card.q1 .quadrant-icon { background: #fff; color: var(--quadrant-fazer); }
+.quadrant-card.q2 .quadrant-icon { background: #fff; color: var(--quadrant-agendar); }
+.quadrant-card.q3 .quadrant-icon { background: #fff; color: var(--quadrant-delegar); }
+.quadrant-card.q4 .quadrant-icon { background: #fff; color: var(--quadrant-eliminar); }
 
-.quadrant-card.q1 .quadrant-header {
-  background: linear-gradient(135deg, rgba(240, 207, 133, 0.18) 0%, rgba(240, 207, 133, 0.08) 100%);
-  border-bottom-color: var(--quadrant-fazer-border);
-}
+.quadrant-card.q1 .quadrant-badge { background: #fff; color: var(--quadrant-fazer); border: 1px solid var(--quadrant-fazer-border); }
+.quadrant-card.q2 .quadrant-badge { background: #fff; color: var(--quadrant-agendar); border: 1px solid var(--quadrant-agendar-border); }
+.quadrant-card.q3 .quadrant-badge { background: #fff; color: var(--quadrant-delegar); border: 1px solid var(--quadrant-delegar-border); }
+.quadrant-card.q4 .quadrant-badge { background: #fff; color: var(--quadrant-eliminar); border: 1px solid var(--quadrant-eliminar-border); }
 
-.quadrant-card.q1 .quadrant-indicator {
-  background: var(--quadrant-fazer);
-  box-shadow: 0 0 8px var(--quadrant-fazer-glow), 0 0 20px var(--quadrant-fazer-glow);
-  animation: pulse-fazer 2.5s ease-in-out infinite;
-}
-
-.quadrant-card.q1 .quadrant-icon {
-  background: rgba(240, 207, 133, 0.15);
-  color: var(--quadrant-fazer);
-}
-
-.quadrant-card.q1 .quadrant-badge {
-  background: rgba(240, 207, 133, 0.15);
-  color: var(--quadrant-fazer);
-  border: 1px solid var(--quadrant-fazer-border);
-}
-
-.quadrant-card.q1 .quadrant-add-btn:hover {
-  border-color: var(--quadrant-fazer-border);
-  color: var(--quadrant-fazer);
-  background: rgba(240, 207, 133, 0.08);
-}
-
-/* === Quadrante Q2 - Agendar (Importante) === */
-.quadrant-card.q2 {
-  border-color: var(--quadrant-agendar-border);
-  box-shadow:
-    0 0 0 1px var(--quadrant-agendar-border),
-    0 4px 24px var(--quadrant-agendar-glow),
-    inset 0 1px 0 rgba(231, 189, 100, 0.08);
-}
-
-.quadrant-card.q2:hover {
-  border-color: rgba(231, 189, 100, 0.4);
-  box-shadow:
-    0 0 0 1px rgba(231, 189, 100, 0.35),
-    0 8px 40px rgba(231, 189, 100, 0.2),
-    inset 0 1px 0 rgba(231, 189, 100, 0.1);
-}
-
-.quadrant-card.q2 .quadrant-header {
-  background: linear-gradient(135deg, rgba(231, 189, 100, 0.18) 0%, rgba(231, 189, 100, 0.08) 100%);
-  border-bottom-color: var(--quadrant-agendar-border);
-}
-
-.quadrant-card.q2 .quadrant-indicator {
-  background: var(--quadrant-agendar);
-  box-shadow: 0 0 8px var(--quadrant-agendar-glow), 0 0 20px var(--quadrant-agendar-glow);
-  animation: pulse-agendar 3s ease-in-out infinite;
-}
-
-.quadrant-card.q2 .quadrant-icon {
-  background: rgba(231, 189, 100, 0.15);
-  color: var(--quadrant-agendar);
-}
-
-.quadrant-card.q2 .quadrant-badge {
-  background: rgba(231, 189, 100, 0.15);
-  color: var(--quadrant-agendar);
-  border: 1px solid var(--quadrant-agendar-border);
-}
-
-.quadrant-card.q2 .quadrant-add-btn:hover {
-  border-color: var(--quadrant-agendar-border);
-  color: var(--quadrant-agendar);
-  background: rgba(231, 189, 100, 0.08);
-}
-
-/* === Quadrante Q3 - Delegar (Urgente) === */
-.quadrant-card.q3 {
-  border-color: var(--quadrant-delegar-border);
-  box-shadow:
-    0 0 0 1px var(--quadrant-delegar-border),
-    0 4px 24px var(--quadrant-delegar-glow),
-    inset 0 1px 0 rgba(200, 145, 63, 0.08);
-}
-
-.quadrant-card.q3:hover {
-  border-color: rgba(200, 145, 63, 0.4);
-  box-shadow:
-    0 0 0 1px rgba(200, 145, 63, 0.35),
-    0 8px 40px rgba(200, 145, 63, 0.2),
-    inset 0 1px 0 rgba(200, 145, 63, 0.1);
-}
-
-.quadrant-card.q3 .quadrant-header {
-  background: linear-gradient(135deg, rgba(200, 145, 63, 0.16) 0%, rgba(200, 145, 63, 0.06) 100%);
-  border-bottom-color: var(--quadrant-delegar-border);
-}
-
-.quadrant-card.q3 .quadrant-indicator {
-  background: var(--quadrant-delegar);
-  box-shadow: 0 0 8px var(--quadrant-delegar-glow), 0 0 20px var(--quadrant-delegar-glow);
-  animation: pulse-delegar 3.5s ease-in-out infinite;
-}
-
-.quadrant-card.q3 .quadrant-icon {
-  background: rgba(200, 145, 63, 0.15);
-  color: var(--quadrant-delegar);
-}
-
-.quadrant-card.q3 .quadrant-badge {
-  background: rgba(200, 145, 63, 0.15);
-  color: var(--quadrant-delegar);
-  border: 1px solid var(--quadrant-delegar-border);
-}
-
-.quadrant-card.q3 .quadrant-add-btn:hover {
-  border-color: var(--quadrant-delegar-border);
-  color: var(--quadrant-delegar);
-  background: rgba(200, 145, 63, 0.08);
-}
-
-/* === Quadrante Q4 - Eliminar === */
-.quadrant-card.q4 {
-  border-color: var(--quadrant-eliminar-border);
-  box-shadow:
-    0 0 0 1px var(--quadrant-eliminar-border),
-    0 4px 24px var(--quadrant-eliminar-glow),
-    inset 0 1px 0 rgba(165, 110, 54, 0.08);
-}
-
-.quadrant-card.q4:hover {
-  border-color: rgba(165, 110, 54, 0.4);
-  box-shadow:
-    0 0 0 1px rgba(165, 110, 54, 0.35),
-    0 8px 40px rgba(165, 110, 54, 0.2),
-    inset 0 1px 0 rgba(165, 110, 54, 0.1);
-}
-
-.quadrant-card.q4 .quadrant-header {
-  background: linear-gradient(135deg, rgba(165, 110, 54, 0.18) 0%, rgba(165, 110, 54, 0.08) 100%);
-  border-bottom-color: var(--quadrant-eliminar-border);
-}
-
-.quadrant-card.q4 .quadrant-indicator {
-  background: var(--quadrant-eliminar);
-  box-shadow: 0 0 8px var(--quadrant-eliminar-glow), 0 0 20px var(--quadrant-eliminar-glow);
-  animation: pulse-eliminar 4s ease-in-out infinite;
-}
-
-.quadrant-card.q4 .quadrant-icon {
-  background: rgba(165, 110, 54, 0.15);
-  color: var(--quadrant-eliminar);
-}
-
-.quadrant-card.q4 .quadrant-badge {
-  background: rgba(165, 110, 54, 0.15);
-  color: var(--quadrant-eliminar);
-  border: 1px solid var(--quadrant-eliminar-border);
-}
-
-.quadrant-card.q4 .quadrant-add-btn:hover {
-  border-color: var(--quadrant-eliminar-border);
-  color: var(--quadrant-eliminar);
-  background: rgba(165, 110, 54, 0.08);
-}
+.quadrant-card.q1 .quadrant-add-btn:hover { border-color: var(--quadrant-fazer-border); color: var(--quadrant-fazer); background: var(--quadrant-fazer-surface); }
+.quadrant-card.q2 .quadrant-add-btn:hover { border-color: var(--quadrant-agendar-border); color: var(--quadrant-agendar); background: var(--quadrant-agendar-surface); }
+.quadrant-card.q3 .quadrant-add-btn:hover { border-color: var(--quadrant-delegar-border); color: var(--quadrant-delegar); background: var(--quadrant-delegar-surface); }
+.quadrant-card.q4 .quadrant-add-btn:hover { border-color: var(--quadrant-eliminar-border); color: var(--quadrant-eliminar); background: var(--quadrant-eliminar-surface); }
 
 /* === Quadrant Header Comum === */
 .quadrant-header {
@@ -389,10 +167,6 @@ button[type="submit"] {
   border-radius: 8px;
   flex-shrink: 0;
   transition: all 0.3s ease;
-}
-
-.quadrant-card:hover .quadrant-icon {
-  transform: scale(1.08);
 }
 
 .quadrant-header-text {
@@ -437,13 +211,6 @@ button[type="submit"] {
   letter-spacing: 0.05em;
 }
 
-.quadrant-indicator {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
 /* === Botão Adicionar Premium === */
 .quadrant-add-btn {
   width: 100%;
@@ -463,10 +230,6 @@ button[type="submit"] {
   transition: all 0.3s ease;
   border-radius: 6px;
   margin: 0;
-}
-
-.quadrant-add-btn:hover {
-  transform: translateY(-1px);
 }
 
 .quadrant-add-btn:hover .quadrant-add-icon {
@@ -493,55 +256,6 @@ button[type="submit"] {
 .matrix-empty-state p {
   font-size: 0.7rem;
   letter-spacing: 0.08em;
-}
-
-/* === Animações de Pulse === */
-@keyframes pulse-fazer {
-
-  0%,
-  100% {
-    box-shadow: 0 0 6px var(--quadrant-fazer-glow), 0 0 16px var(--quadrant-fazer-glow);
-  }
-
-  50% {
-    box-shadow: 0 0 10px rgba(240, 207, 133, 0.35), 0 0 28px rgba(240, 207, 133, 0.2);
-  }
-}
-
-@keyframes pulse-agendar {
-
-  0%,
-  100% {
-    box-shadow: 0 0 6px var(--quadrant-agendar-glow), 0 0 16px var(--quadrant-agendar-glow);
-  }
-
-  50% {
-    box-shadow: 0 0 10px rgba(231, 189, 100, 0.35), 0 0 28px rgba(231, 189, 100, 0.2);
-  }
-}
-
-@keyframes pulse-delegar {
-
-  0%,
-  100% {
-    box-shadow: 0 0 6px var(--quadrant-delegar-glow), 0 0 16px var(--quadrant-delegar-glow);
-  }
-
-  50% {
-    box-shadow: 0 0 10px rgba(200, 145, 63, 0.35), 0 0 28px rgba(200, 145, 63, 0.2);
-  }
-}
-
-@keyframes pulse-eliminar {
-
-  0%,
-  100% {
-    box-shadow: 0 0 6px var(--quadrant-eliminar-glow), 0 0 16px var(--quadrant-eliminar-glow);
-  }
-
-  50% {
-    box-shadow: 0 0 10px rgba(165, 110, 54, 0.35), 0 0 28px rgba(165, 110, 54, 0.2);
-  }
 }
 
 /* === Cards de Tarefa — Glass Effect === */
@@ -623,69 +337,10 @@ button[type="submit"] {
 }
 
 /* Cores por quadrante */
-.quadrant-card.q1 .task-complete-btn:hover .task-complete-circle {
-  border-color: var(--quadrant-fazer);
-  box-shadow: 0 0 8px rgba(240, 207, 133, 0.3);
-  background: rgba(240, 207, 133, 0.08);
-}
-
-.quadrant-card.q2 .task-complete-btn:hover .task-complete-circle {
-  border-color: var(--quadrant-agendar);
-  box-shadow: 0 0 8px rgba(231, 189, 100, 0.3);
-  background: rgba(231, 189, 100, 0.08);
-}
-
-.quadrant-card.q3 .task-complete-btn:hover .task-complete-circle {
-  border-color: var(--quadrant-delegar);
-  box-shadow: 0 0 8px rgba(200, 145, 63, 0.3);
-  background: rgba(200, 145, 63, 0.08);
-}
-
-.quadrant-card.q4 .task-complete-btn:hover .task-complete-circle {
-  border-color: var(--quadrant-eliminar);
-  box-shadow: 0 0 8px rgba(165, 110, 54, 0.3);
-  background: rgba(165, 110, 54, 0.08);
-}
-
-/* Q1 task cards */
-.quadrant-card.q1 .matrix-task-card {
-  border-left: 2px solid rgba(240, 207, 133, 0.3);
-}
-
-.quadrant-card.q1 .matrix-task-card:hover {
-  border-left-color: rgba(240, 207, 133, 0.6);
-  box-shadow: 0 4px 20px rgba(240, 207, 133, 0.08);
-}
-
-/* Q2 task cards */
-.quadrant-card.q2 .matrix-task-card {
-  border-left: 2px solid rgba(231, 189, 100, 0.3);
-}
-
-.quadrant-card.q2 .matrix-task-card:hover {
-  border-left-color: rgba(231, 189, 100, 0.6);
-  box-shadow: 0 4px 20px rgba(231, 189, 100, 0.08);
-}
-
-/* Q3 task cards */
-.quadrant-card.q3 .matrix-task-card {
-  border-left: 2px solid rgba(200, 145, 63, 0.3);
-}
-
-.quadrant-card.q3 .matrix-task-card:hover {
-  border-left-color: rgba(200, 145, 63, 0.6);
-  box-shadow: 0 4px 20px rgba(200, 145, 63, 0.08);
-}
-
-/* Q4 task cards */
-.quadrant-card.q4 .matrix-task-card {
-  border-left: 2px solid rgba(165, 110, 54, 0.3);
-}
-
-.quadrant-card.q4 .matrix-task-card:hover {
-  border-left-color: rgba(165, 110, 54, 0.6);
-  box-shadow: 0 4px 20px rgba(165, 110, 54, 0.08);
-}
+.quadrant-card.q1 .task-complete-btn:hover .task-complete-circle { border-color: var(--quadrant-fazer); background: var(--quadrant-fazer-surface); }
+.quadrant-card.q2 .task-complete-btn:hover .task-complete-circle { border-color: var(--quadrant-agendar); background: var(--quadrant-agendar-surface); }
+.quadrant-card.q3 .task-complete-btn:hover .task-complete-circle { border-color: var(--quadrant-delegar); background: var(--quadrant-delegar-surface); }
+.quadrant-card.q4 .task-complete-btn:hover .task-complete-circle { border-color: var(--quadrant-eliminar); background: var(--quadrant-eliminar-surface); }
 
 /* Área de conteúdo do quadrante */
 .quadrant-content {
@@ -823,38 +478,6 @@ select:focus {
 .matrix-card:hover {
   border-color: var(--color-accent);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-}
-
-.quadrant-card {
-  border-radius: 8px;
-  border: 1px solid var(--color-gray);
-  background-color: var(--color-dark);
-  transition: all 0.2s ease;
-}
-
-.quadrant-card:hover {
-  border-color: var(--color-accent);
-}
-
-/* Cores específicas dos quadrantes */
-.quadrant-fazer {
-  background-color: var(--color-fazer);
-  border-left: 4px solid var(--color-accent);
-}
-
-.quadrant-agendar {
-  background-color: var(--color-agendar);
-  border-left: 4px solid var(--color-blue-mid);
-}
-
-.quadrant-delegar {
-  background-color: var(--color-delegar);
-  border-left: 4px solid var(--color-gray);
-}
-
-.quadrant-eliminar {
-  background-color: var(--color-eliminar);
-  border-left: 4px solid var(--color-text-secondary);
 }
 
 /* Classes utilitárias industriais para substituir classes inline */

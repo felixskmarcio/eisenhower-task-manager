@@ -7,6 +7,9 @@ interface PriorityChoiceProps {
   importance: number;
   onChange: (next: { urgency: number; importance: number }) => void;
   idPrefix: string;
+  // Só em "Nova tarefa": enquanto a pessoa não responde, nenhum Sim/Não aparece marcado.
+  answered?: { urgent: boolean; important: boolean };
+  onAnswer?: (next: { urgent: boolean; important: boolean }) => void;
 }
 
 // Duas perguntas de Sim/Não no lugar dos controles 1-10. Os números continuam salvos;
@@ -14,7 +17,7 @@ interface PriorityChoiceProps {
 const YesNo = ({ label, hint, value, onChange, id }: {
   label: string;
   hint: string;
-  value: boolean;
+  value: boolean | null;
   onChange: (v: boolean) => void;
   id: string;
 }) => {
@@ -51,9 +54,11 @@ const YesNo = ({ label, hint, value, onChange, id }: {
   );
 };
 
-const PriorityChoice = ({ urgency, importance, onChange, idPrefix }: PriorityChoiceProps) => {
+const PriorityChoice = ({ urgency, importance, onChange, idPrefix, answered, onAnswer }: PriorityChoiceProps) => {
   const original = useRef({ urgency, importance });
   const q = quadrantFor(urgency, importance);
+  const a = answered ?? { urgent: true, important: true };
+  const complete = a.urgent && a.important;
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -61,15 +66,15 @@ const PriorityChoice = ({ urgency, importance, onChange, idPrefix }: PriorityCho
           id={`${idPrefix}-urgente`}
           label="Urgente?"
           hint="Tem prazo curto ou precisa de ação já."
-          value={isUrgent(urgency)}
-          onChange={v => onChange({ urgency: withUrgent(urgency, v, original.current.urgency), importance })}
+          value={a.urgent ? isUrgent(urgency) : null}
+          onChange={v => { onAnswer?.({ ...a, urgent: true }); onChange({ urgency: withUrgent(urgency, v, original.current.urgency), importance }); }}
         />
         <YesNo
           id={`${idPrefix}-importante`}
           label="Importante?"
           hint="Ajuda nos seus objetivos."
-          value={isImportant(importance)}
-          onChange={v => onChange({ urgency, importance: withImportant(importance, v, original.current.importance) })}
+          value={a.important ? isImportant(importance) : null}
+          onChange={v => { onAnswer?.({ ...a, important: true }); onChange({ urgency, importance: withImportant(importance, v, original.current.importance) }); }}
         />
       </div>
       <p
@@ -78,8 +83,16 @@ const PriorityChoice = ({ urgency, importance, onChange, idPrefix }: PriorityCho
         data-testid={`${idPrefix}-destino`}
         className="rounded-lg border border-[#e5e7eb] bg-white px-3 py-2 text-sm text-[#0f172a]"
       >
-        Vai para: <strong>{QUADRANT_LABELS[q]}</strong>
-        <span className="text-[#556478]"> ({QUADRANT_LEVELS[q]})</span>
+        {complete ? (
+          <>
+            Vai para: <strong>{QUADRANT_LABELS[q]}</strong>
+            <span className="text-[#556478]"> ({QUADRANT_LEVELS[q]})</span>
+          </>
+        ) : (
+          <>
+            Vai para: <span className="text-[#556478]">Escolha para ver o quadrante</span>
+          </>
+        )}
       </p>
     </div>
   );

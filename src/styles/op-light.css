@@ -156,26 +156,7 @@ main.op-light-main,
   background-color: transparent !important;
 }
 
-/* ---------- quadrantes: card plano, sem glow/blur/barra lateral ---------- */
-.op-light .quadrant-card {
-  background: #fff;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  border: 1px solid var(--industrial-border);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-}
-
-.op-light .quadrant-card::before { display: none; }
-
-.op-light .quadrant-card:hover {
-  transform: none;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
-}
-
-.op-light .quadrant-card.q1 { border-color: var(--quadrant-fazer-border); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
-.op-light .quadrant-card.q2 { border-color: var(--quadrant-agendar-border); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
-.op-light .quadrant-card.q3 { border-color: var(--quadrant-delegar-border); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
-.op-light .quadrant-card.q4 { border-color: var(--quadrant-eliminar-border); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+/* ---------- quadrantes: o cartão plano está em main.css (um único bloco) ---------- */
 
 /* Destino do arraste: contorno e fundo claros, sem depender só da cor da borda. */
 .op-light .quadrant-card.is-drop-target {
@@ -185,30 +166,8 @@ main.op-light-main,
   box-shadow: 0 6px 20px rgba(15, 23, 42, 0.12);
 }
 
-.op-light .quadrant-card.q1:hover,
-.op-light .quadrant-card.q2:hover,
-.op-light .quadrant-card.q3:hover,
-.op-light .quadrant-card.q4:hover {
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.07);
-}
-
-.op-light .quadrant-card.q1 .quadrant-header { background: var(--quadrant-fazer-surface); border-bottom-color: var(--quadrant-fazer-border); }
-.op-light .quadrant-card.q2 .quadrant-header { background: var(--quadrant-agendar-surface); border-bottom-color: var(--quadrant-agendar-border); }
-.op-light .quadrant-card.q3 .quadrant-header { background: var(--quadrant-delegar-surface); border-bottom-color: var(--quadrant-delegar-border); }
-.op-light .quadrant-card.q4 .quadrant-header { background: var(--quadrant-eliminar-surface); border-bottom-color: var(--quadrant-eliminar-border); }
-
 .op-light .quadrant-header-text h2 { color: #0f172a; }
 .op-light .quadrant-header-text p { color: #556478; }
-
-.op-light .quadrant-card.q1 .quadrant-icon { background: #fff; color: var(--quadrant-fazer); }
-.op-light .quadrant-card.q2 .quadrant-icon { background: #fff; color: var(--quadrant-agendar); }
-.op-light .quadrant-card.q3 .quadrant-icon { background: #fff; color: var(--quadrant-delegar); }
-.op-light .quadrant-card.q4 .quadrant-icon { background: #fff; color: var(--quadrant-eliminar); }
-
-.op-light .quadrant-card.q1 .quadrant-badge { background: #fff; color: var(--quadrant-fazer); border-color: var(--quadrant-fazer-border); }
-.op-light .quadrant-card.q2 .quadrant-badge { background: #fff; color: var(--quadrant-agendar); border-color: var(--quadrant-agendar-border); }
-.op-light .quadrant-card.q3 .quadrant-badge { background: #fff; color: var(--quadrant-delegar); border-color: var(--quadrant-delegar-border); }
-.op-light .quadrant-card.q4 .quadrant-badge { background: #fff; color: var(--quadrant-eliminar); border-color: var(--quadrant-eliminar-border); }
 
 .op-light .quadrant-content { background: #fbfbfc; }
 .op-light .quadrant-footer { background: #fff; border-top-color: var(--industrial-border); }
@@ -257,21 +216,6 @@ main.op-light-main,
   border-color: #cbd5e1 !important;
   box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
   transform: none;
-}
-
-.op-light .quadrant-card.q1 .matrix-task-card,
-.op-light .quadrant-card.q2 .matrix-task-card,
-.op-light .quadrant-card.q3 .matrix-task-card,
-.op-light .quadrant-card.q4 .matrix-task-card {
-  border-left: 1px solid var(--industrial-border) !important;
-}
-
-.op-light .quadrant-card.q1 .matrix-task-card:hover,
-.op-light .quadrant-card.q2 .matrix-task-card:hover,
-.op-light .quadrant-card.q3 .matrix-task-card:hover,
-.op-light .quadrant-card.q4 .matrix-task-card:hover {
-  border-left-color: #cbd5e1 !important;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
 }
 
 /* main.css define `.matrix-input { color: white }`, `.matrix-textarea { color: #9ca3af }`,
@@ -448,11 +392,10 @@ main.op-light-main,
 }
 
 .op-page-back:hover { background: #f1f5f9; color: #4f46e5; }
-.op-page-back:focus-visible { outline: 2px solid #4f46e5; outline-offset: 2px; }
 
 /* ---------- cartão de tarefa compacto ---------- */
 .op-light .task-row { padding: 6px 8px 6px 6px; }
-.op-light .task-row-main { display: flex; align-items: center; gap: 6px; min-height: 36px; }
+.op-light .task-row-main { display: flex; align-items: center; gap: 2px; min-height: 44px; }
 .op-light .task-row-body { flex: 1; min-width: 0; }
 .op-light .task-row-title {
   font-size: 14px; font-weight: 500; line-height: 1.3; color: var(--industrial-text);
@@ -475,14 +418,16 @@ main.op-light-main,
 .op-light .task-row-actions { display: flex; align-items: center; flex-shrink: 0; gap: 2px; }
 .op-light .task-icon-btn {
   display: inline-flex; align-items: center; justify-content: center;
-  width: 32px; height: 32px; border-radius: 6px; border: 1px solid transparent;
+  width: 44px; height: 44px; border-radius: 8px; border: 1px solid transparent;
   background: transparent; color: #556478; cursor: pointer;
 }
 .op-light .task-icon-btn:hover:not(:disabled) { background: #f1f5f9; color: var(--industrial-text); }
 .op-light .task-icon-btn.is-danger:hover:not(:disabled) { background: #fef2f2; color: #b91c1c; }
 .op-light .task-icon-btn.is-active { background: #eef2ff; color: #4338ca; border-color: #c7d2fe; }
 .op-light .task-icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-.op-light .task-icon-btn:focus-visible { outline: 2px solid #4f46e5; outline-offset: 1px; }
+
+/* círculo de concluir: contorno com contraste de 3:1 sobre o branco (controle de interface) */
+.op-light .task-complete-circle { border-color: #64748b; }
 
 /* contagem do quadrante (inclui 0 e "N de M" quando filtrado) */
 .op-light .quadrant-badge { min-width: 28px; text-align: center; font-variant-numeric: tabular-nums; }
@@ -498,22 +443,62 @@ main.op-light-main,
   text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 4px 10px; border-radius: 6px;
 }
 .op-light .filter-strip button:hover { background: #e0e7ff; }
-.op-light .filter-strip button:focus-visible { outline: 2px solid #4f46e5; outline-offset: 1px; }
 .op-light .task-icon-btn.is-stop { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
 .op-light .task-icon-btn.is-stop:hover { background: #fee2e2; color: #991b1b; }
-.op-light .task-grip { color: #94a3b8; flex-shrink: 0; display: inline-flex; margin-left: 2px; }
+.op-light .task-grip {
+  /* alça: único ponto de arraste do cartão (o cartão em si não arrasta) */
+  color: #64748b; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; margin-left: 0; padding: 0; border: 0; border-radius: 6px; background: transparent;
+  cursor: grab; touch-action: none;
+}
+.op-light .task-grip:hover { background: #f1f5f9; color: var(--industrial-text); }
+.op-light .task-grip:active { cursor: grabbing; }
 @media (pointer: coarse) { .op-light .task-grip { display: none; } }
+/* o cartão não é mais alça: texto selecionável, cursor normal */
+.op-light .matrix-card-draggable { cursor: default; user-select: text; -webkit-user-select: text; }
+.op-light .matrix-card-draggable:active { cursor: default; }
+
+/* tarefa em foco: contorno pleno e fundo próprios, além do texto "Em foco" (nunca só cor) */
+.op-light .matrix-task-card.is-focus,
+.op-light .matrix-task-card.is-focus:hover {
+  background: #eef2ff;
+  border: 2px solid #4f46e5 !important;
+}
+.op-light .task-row-meta > .task-focus-tag {
+  padding: 0 6px; border-radius: 6px; background: #4f46e5; color: #fff; font-weight: 600;
+}
+
+/* desktop com mouse: ações do cartão aparecem ao passar o mouse ou focar; em toque ficam sempre visíveis */
+@media (hover: hover) and (min-width: 768px) {
+  /* as ações de 44px flutuam sobre o fim da linha: o título ocupa a largura toda e não quebra letra por letra */
+  .op-light .task-row { position: relative; }
+  .op-light .task-row-actions {
+    position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+    background: #fff; border-radius: 10px; box-shadow: 0 0 0 1px var(--industrial-border), 0 2px 6px rgba(15, 23, 42, 0.10);
+  }
+  .op-light .matrix-task-card.is-focus .task-row-actions { position: static; transform: none; background: transparent; box-shadow: none; }
+  .op-light .task-row-actions { opacity: 0; transition: opacity 120ms ease-out; }
+  .op-light .matrix-task-card:hover .task-row-actions,
+  .op-light .matrix-task-card:focus-within .task-row-actions,
+  .op-light .matrix-task-card.is-focus .task-row-actions,
+  .op-light .task-row-actions:has([data-state="open"]) { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .op-light .task-row-actions { transition: none; } }
 .op-light .task-row-quadrant { font-weight: 600; }
 
-/* celular: título em uma linha, cartão de 44-52px (círculo + um botão "Mais ações") */
+/* celular: título em até 2 linhas (o texto completo fica no rótulo do cartão e no Editar), círculo + um botão "Mais ações" */
 @media (max-width: 767px) {
   .op-light .task-row { padding: 2px 2px 2px 4px; }
   .op-light .task-row-main { min-height: 44px; gap: 2px; }
-  .op-light .task-row-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .op-light .task-row-title {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+    overflow: hidden; text-overflow: ellipsis;
+  }
   .op-light .task-row-actions { gap: 0; }
   .op-light .task-row-meta { margin-bottom: 2px; }
 }
 /* menu "Mais ações" (renderizado em portal, fora de .op-light) */
+.op-task-menu { max-height: var(--radix-dropdown-menu-content-available-height, 80vh); overflow-y: auto; }
 .op-task-menu [role="menuitem"] { min-height: 44px; font-size: 14px; cursor: pointer; border-radius: 6px; }
 .op-task-menu [role="menuitem"][data-highlighted] { background: #eef2ff; color: #3730a3; }
 .op-task-menu [role="menuitem"].is-danger { color: #b91c1c; }
@@ -521,6 +506,18 @@ main.op-light-main,
 .op-task-menu [role="menuitem"][data-disabled] { opacity: 0.5; }
 
 .op-light .empty-note { font-size: 13px; color: #556478; text-align: center; padding: 20px 12px; border: 1px dashed var(--industrial-border); border-radius: 10px; background: #fbfbfc; }
+
+/* Tudo concluído: estado vazio positivo dentro da matriz, sem animação */
+.op-light .all-done { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 16px 20px; border: 1px solid #bbf7d0; border-radius: 12px; background: #f0fdf4; color: #14532d; }
+.op-light .all-done-icon { width: 28px; height: 28px; flex: none; color: #15803d; }
+.op-light .all-done-body { flex: 1 1 260px; min-width: 0; }
+.op-light .all-done-title { font-size: 16px; font-weight: 600; color: #14532d; margin: 0; }
+.op-light .all-done-text { font-size: 14px; color: #166534; margin: 2px 0 0; line-height: 1.45; }
+.op-light .all-done-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.op-light .all-done-btn { min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid #86efac; background: #fff; color: #14532d; font-size: 14px; font-weight: 500; cursor: pointer; }
+.op-light .all-done-btn:hover { background: #dcfce7; }
+.op-light .all-done-btn-primary { background: #4f46e5; border-color: #4f46e5; color: #fff; }
+.op-light .all-done-btn-primary:hover { background: #4338ca; }
 
 /* Campo de busca de tarefas: o botão de limpar é o nosso, não o do navegador */
 .task-search-input::-webkit-search-cancel-button,
@@ -601,11 +598,28 @@ main.op-light-main,
   min-height: 44px; padding: 0 12px; border-radius: 8px; font-size: 0.875rem; font-weight: 500;
   color: #0f172a; background: #fff; border: 1px solid #cbd5e1; cursor: pointer;
 }
-@media (min-width: 768px) { .op-light .tag-filter-btn { min-height: 36px; } }
 .op-light .tag-filter-btn:hover { background: #f8fafc; }
 .op-light .tag-filter-btn[data-active="true"] { background: #eef2ff; border-color: #c7d2fe; color: #312e81; }
-.op-light .tag-filter-btn:focus-visible { outline: 2px solid #4f46e5; outline-offset: 1px; }
 .op-light .tag-filter-count {
   min-width: 20px; padding: 0 6px; border-radius: 9999px; text-align: center;
   font-size: 0.75rem; font-weight: 700; line-height: 20px; color: #fff; background: #4338ca;
 }
+
+/* ---------- fundo: o app é claro; só a tela de login mantém o escuro ---------- */
+html body:has(.op-auth-page) { background-color: #0e0904; }
+
+/* ---------- foco visível: um único token para o app inteiro ----------
+   2px índigo com 2px de afastamento em links, botões, chips, abas, cartões e campos.
+   Substitui os anéis (ring) e contornos soltos de cada componente. */
+.op-light, .op-shell-header, .op-tabbar { --focus-ring: #4f46e5; }
+
+:is(.op-light, .op-shell-header, .op-tabbar)
+  :is(a, button, input, textarea, select, summary, [role="button"], [role="tab"], [role="switch"],
+      [role="checkbox"], [role="combobox"], [role="slider"], [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* barra inferior encostada nas bordas da tela: o contorno fica por dentro */
+.op-tabbar a:focus-visible { outline-offset: -4px; }

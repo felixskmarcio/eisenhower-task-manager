@@ -4,17 +4,17 @@ import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react'
 import { Card, CardHeader, CardContent } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { useNavigate } from 'react-router-dom';
-import { Clock, CheckCircle, Plus, Trash2, List, Pencil, ChevronLeft, ChevronRight, Volume2, Headphones, X, LayoutGrid, AlertTriangle, Calendar as LucideCalendar, CalendarIcon, GripVertical, CalendarClock, MoreHorizontal, Move, Flame, Users, Inbox, PartyPopper, Trophy, ArrowRight } from 'lucide-react';
+import { Clock, CheckCircle, Plus, Trash2, List, Pencil, ChevronLeft, ChevronRight, Volume2, Headphones, X, LayoutGrid, AlertTriangle, Calendar as LucideCalendar, CalendarIcon, GripVertical, CalendarClock, MoreHorizontal, Move, Flame, Users, Inbox, Play, Timer, RotateCcw } from 'lucide-react';
 import { Check, Search, ListFilter } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import AddTaskModal from './AddTaskModal';
-import { QUADRANT_LABELS, QUADRANT_LEVELS, QUADRANT_PRESETS, quadrantFor } from '@/lib/quadrants';
+import { QUADRANT_LABELS, QUADRANT_LEVELS, QUADRANT_PRESETS, TITLE_MAX, quadrantFor } from '@/lib/quadrants';
 import EditTaskModal from './EditTaskModal';
 import { compareByDue, getDueInfo } from '@/lib/taskDue';
 import { readTaskCache, writeTaskCache } from '@/lib/taskCache';
 import { TimerWidget } from './TimerWidget';
 import { PageHeader } from './PageHeader';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { formatDate } from '@/utils/dateUtils';
 import { useToast } from '@/hooks/use-toast';
@@ -46,6 +46,7 @@ import {
   DragStartEvent,
   DragEndEvent,
   DragOverEvent,
+  KeyboardCoordinateGetter,
   useDroppable,
   useDraggable,
 } from '@dnd-kit/core';
@@ -109,7 +110,6 @@ const QUADRANT_PANELS = [
     description: 'Prazo chegando, problema que não pode esperar',
     urgentLabel: 'Urgente',
     importantLabel: 'Importante',
-    colorClass: 'bg-gradient-to-br from-red-50 to-orange-50 border-red-200/30',
   },
   {
     quadrantIndex: 1,
@@ -119,7 +119,6 @@ const QUADRANT_PANELS = [
     description: 'Planejar, estudar, cuidar da saúde',
     urgentLabel: 'Não urgente',
     importantLabel: 'Importante',
-    colorClass: 'bg-gradient-to-br from-blue-50 to-purple-50 border-blue-200/30',
   },
   {
     quadrantIndex: 2,
@@ -129,7 +128,6 @@ const QUADRANT_PANELS = [
     description: 'Pedidos que outra pessoa pode assumir',
     urgentLabel: 'Urgente',
     importantLabel: 'Não importante',
-    colorClass: 'bg-gradient-to-br from-yellow-50 to-orange-50 border-yellow-200/30',
   },
   {
     quadrantIndex: 3,
@@ -139,7 +137,6 @@ const QUADRANT_PANELS = [
     description: 'Distrações e tarefas sem retorno',
     urgentLabel: 'Não urgente',
     importantLabel: 'Não importante',
-    colorClass: 'bg-gradient-to-br from-green-50 to-teal-50 border-green-200/30',
   },
 ] as const;
 
@@ -180,6 +177,7 @@ interface MatrixCtxValue {
   cancelInlineEdit: () => void;
   handleEditTask: (task: Task) => void;
   confirmDeleteTask: (taskId: string) => void;
+  moveTask: (task: Task, quadrant: number) => void | Promise<void>;
   activeTimer: string | null;
   stopTimer: () => void;
   formatTime: (seconds: number) => string;
@@ -233,6 +231,37 @@ class CardKeyboardSensor extends KeyboardSensor {
     handler: (event, options, context) => event.nativeEvent.target === event.currentTarget && handler(event, options, context),
   }));
 }
+
+// Teclado: cada seta salta para o quadrante vizinho (na direção da tela), em vez de andar 25px.
+// Vale para o grid 2x2 do desktop e para a coluna única do celular.
+const quadrantJump: KeyboardCoordinateGetter = (event, { context: { active, droppableRects, droppableContainers, collisionRect }, currentCoordinates }) => {
+  const dir = ({ ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] } as Record<string, [number, number]>)[event.code];
+  if (!dir || !active || !collisionRect) return undefined;
+  event.preventDefault();
+  const boxes = droppableContainers.getEnabled()
+    .filter(c => String(c.id).startsWith('quadrant-'))
+    .map(c => ({ id: String(c.id), rect: droppableRects.get(c.id) }))
+    .filter((b): b is { id: string; rect: NonNullable<typeof b.rect> } => !!b.rect)
+    .map(b => ({ id: b.id, rect: b.rect, cx: b.rect.left + b.rect.width / 2, cy: b.rect.top + b.rect.height / 2 }));
+  const px = collisionRect.left + collisionRect.width / 2;
+  const py = collisionRect.top + collisionRect.height / 2;
+  const here = boxes.find(b => px >= b.rect.left && px <= b.rect.left + b.rect.width && py >= b.rect.top && py <= b.rect.top + b.rect.height)
+    ?? [...boxes].sort((a, b) => Math.hypot(a.cx - px, a.cy - py) - Math.hypot(b.cx - px, b.cy - py))[0];
+  if (!here) return undefined;
+  const next = boxes
+    .filter(b => b !== here && (b.cx - here.cx) * dir[0] + (b.cy - here.cy) * dir[1] > 8)
+    .sort((a, b) => {
+      // Na direção pedida primeiro; o desvio lateral desempata.
+      const along = (b0: typeof a) => (b0.cx - here.cx) * dir[0] + (b0.cy - here.cy) * dir[1];
+      const across = (b0: typeof a) => Math.abs((b0.cx - here.cx) * dir[1]) + Math.abs((b0.cy - here.cy) * dir[0]);
+      return (across(a) * 2 + along(a)) - (across(b) * 2 + along(b));
+    })[0];
+  if (!next) return currentCoordinates;
+  return {
+    x: next.cx - collisionRect.width / 2,
+    y: next.cy - collisionRect.height / 2,
+  };
+};
 
 // Componente de quadrante responsivo com useDroppable — Redesign Premium
 const QuadrantContainer = ({ title, rule, description, children, quadrantIndex }: {
@@ -353,14 +382,14 @@ const TaskSearch = () => {
         autoComplete="off"
         spellCheck={false}
         title="Buscar tarefas (atalho: /)"
-        className="task-search-input h-11 md:h-9 w-full rounded-lg border border-[#cbd5e1] bg-white pl-9 pr-20 text-sm text-[#0f172a] placeholder:text-[#556478] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#4f46e5]"
+        className="task-search-input h-11 w-full rounded-lg border border-[#cbd5e1] bg-white pl-9 pr-20 text-sm text-[#0f172a] placeholder:text-[#556478]"
       />
       {searchQuery ? (
         <button
           type="button"
           aria-label="Limpar busca"
           onClick={() => { setSearchQuery(''); inputRef.current?.focus(); }}
-          className="absolute right-1 top-1/2 flex h-11 w-11 md:h-8 md:w-8 -translate-y-1/2 items-center justify-center rounded-md text-[#556478] hover:bg-[#f1f5f9] hover:text-[#0f172a]"
+          className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-[#556478] hover:bg-[#f1f5f9] hover:text-[#0f172a]"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -424,7 +453,7 @@ const QuickTagSelector = ({ visible }: { visible: boolean }) => {
             placeholder="Buscar tag"
             aria-label="Buscar tag"
             autoComplete="off"
-            className="h-11 md:h-9 w-full rounded-lg border border-[#cbd5e1] bg-white px-3 text-sm text-[#0f172a] placeholder:text-[#556478] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#4f46e5]"
+            className="h-11 w-full rounded-lg border border-[#cbd5e1] bg-white px-3 text-sm text-[#0f172a] placeholder:text-[#556478]"
           />
           <div className="mt-2 max-h-72 overflow-y-auto">
             {groups.length === 0 && <p className="px-1 py-3 text-sm text-[#556478]">Nenhuma tag com esse nome.</p>}
@@ -440,7 +469,7 @@ const QuickTagSelector = ({ visible }: { visible: boolean }) => {
                         type="button"
                         aria-pressed={on}
                         onClick={() => handleTagFilter(g.type, on ? null : tag.id)}
-                        className="flex min-h-[44px] md:min-h-[36px] items-center gap-2 rounded-md px-2 text-left text-sm text-[#0f172a] hover:bg-[#f1f5f9] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#4f46e5]"
+                        className="flex min-h-[44px] items-center gap-2 rounded-md px-2 text-left text-sm text-[#0f172a] hover:bg-[#f1f5f9]"
                         style={on ? { background: tagTint(tag.color) } : undefined}
                       >
                         <span className="h-3 w-3 flex-shrink-0 rounded-full" style={{ background: tagEdge(tag.color) }} aria-hidden="true" />
@@ -492,16 +521,82 @@ const UNDO_LIMIT = 20; // ações guardadas na pilha de desfazer (e na de refaze
 
 // Conteúdo compacto de um cartão de tarefa: usado na matriz (arrastável) e nas listas (uma coluna).
 // Linha divisória e rodapé só existem se houver o que mostrar: tags, prazo e tempo aparecem quando existem.
-const TaskCardBody = ({ task, onSelectForTimer, isSelectedForTimer, showQuadrant, isNext }: {
+// Menu "…" do cartão (celular e desktop): editar, foco, mover de quadrante (alternativa ao arraste) e excluir.
+const TaskMenu = ({ task, onSelectForTimer }: { task: Task; onSelectForTimer: (task: Task) => void }) => {
+  const { toggleTaskCompletion, handleEditTask, confirmDeleteTask, moveTask, activeTimer, stopTimer } = useMatrixCtx();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          className="task-icon-btn"
+          title="Mais ações"
+          aria-label={`Mais ações: ${task.title}`}
+          data-testid={`button-more-${task.id}`}
+        >
+          <MoreHorizontal className="w-4 h-4" aria-hidden="true" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="op-task-menu rounded-lg border-[#e5e7eb] bg-white text-[#0f172a]">
+        <DropdownMenuItem className="task-menu-item" onSelect={() => handleEditTask(task)}>
+          <Pencil className="w-4 h-4 mr-2" aria-hidden="true" />
+          Editar
+        </DropdownMenuItem>
+        {activeTimer === task.id ? (
+          <DropdownMenuItem className="task-menu-item" onSelect={stopTimer}>
+            <X className="w-4 h-4 mr-2" aria-hidden="true" />
+            Parar foco
+          </DropdownMenuItem>
+        ) : (
+          <DropdownMenuItem
+            className="task-menu-item"
+            disabled={task.completed}
+            onSelect={() => onSelectForTimer(task)}
+            data-testid={`menu-select-timer-${task.id}`}
+          >
+            <Play className="w-4 h-4 mr-2" aria-hidden="true" />
+            Iniciar foco
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel className="text-xs font-semibold text-[#475569]">Mover para…</DropdownMenuLabel>
+        {task.completed ? (
+          <DropdownMenuItem className="task-menu-item" onSelect={() => toggleTaskCompletion(task.id)} data-testid={`menu-reopen-${task.id}`}>
+            <RotateCcw className="w-4 h-4 mr-2" aria-hidden="true" />
+            Reabrir tarefa
+          </DropdownMenuItem>
+        ) : (
+          QUADRANT_LABELS.map((label, q) => q === task.quadrant ? null : (
+            <DropdownMenuItem key={q} className="task-menu-item" onSelect={() => moveTask(task, q)} data-testid={`menu-move-${q}`}>
+              <span className="flex flex-col leading-tight">
+                <span>{label}</span>
+                <span className="text-xs font-normal text-[#556478]">{QUADRANT_LEVELS[q]}</span>
+              </span>
+            </DropdownMenuItem>
+          ))
+        )}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem className="task-menu-item is-danger" onSelect={() => confirmDeleteTask(task.id)}>
+          <Trash2 className="w-4 h-4 mr-2" aria-hidden="true" />
+          Excluir
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+};
+
+const TaskCardBody = ({ task, onSelectForTimer, isSelectedForTimer, showQuadrant, isNext, grip }: {
   task: Task;
   isNext?: boolean;
   onSelectForTimer: (task: Task) => void;
   isSelectedForTimer: boolean;
   showQuadrant?: boolean;
+  /** Alça de arraste (só na matriz, no desktop). */
+  grip?: React.ReactNode;
 }) => {
   const { getTagById } = useTags();
   const isMobile = useIsMobile();
-  const { toggleTaskCompletion, inlineEditingTaskId, inlineEditTitle, inlineEditDescription, setInlineEditTitle, setInlineEditDescription, startInlineEdit, saveInlineEdit, cancelInlineEdit, handleEditTask, confirmDeleteTask, activeTimer, stopTimer, formatTime } = useMatrixCtx();
+  const { toggleTaskCompletion, inlineEditingTaskId, inlineEditTitle, inlineEditDescription, setInlineEditTitle, setInlineEditDescription, startInlineEdit, saveInlineEdit, cancelInlineEdit, handleEditTask, activeTimer, stopTimer } = useMatrixCtx();
 
   const tags = (task.tags ?? []).map(id => getTagById(id)).filter((t): t is NonNullable<typeof t> => !!t);
   const spentSeconds = task.timeSpent || 0;
@@ -509,12 +604,26 @@ const TaskCardBody = ({ task, onSelectForTimer, isSelectedForTimer, showQuadrant
   const qName = QUADRANT_NAMES[task.quadrant];
   const due = getDueInfo(task.start_date);
   const dueState = task.completed && due ? 'later' : due?.state;
-  const hasMeta = isNext || showQuadrant || tags.length > 0 || !!due || hasTime;
+  const inFocus = activeTimer === task.id;
+  const hasMeta = isNext || inFocus || showQuadrant || tags.length > 0 || !!due || hasTime;
 
   return (
-    <div className="matrix-task-card task-row group rounded-none">
+    <div
+      className={`matrix-task-card task-row group rounded-none ${inFocus ? 'is-focus' : ''}`}
+      role="group"
+      aria-label={task.title}
+      tabIndex={0}
+      aria-keyshortcuts="Enter"
+      onKeyDown={(e) => {
+        // Enter no cartão focado abre a edição (nos botões e campos de dentro, Enter segue o seu papel).
+        if (e.key === 'Enter' && e.target === e.currentTarget && inlineEditingTaskId !== task.id) {
+          e.preventDefault();
+          handleEditTask(task);
+        }
+      }}
+    >
       <div className="matrix-card-row task-row-main">
-        <span className="task-grip" aria-hidden="true"><GripVertical className="h-4 w-4" /></span>
+        {grip}
 
         <button
           onClick={() => toggleTaskCompletion(task.id)}
@@ -534,7 +643,7 @@ const TaskCardBody = ({ task, onSelectForTimer, isSelectedForTimer, showQuadrant
               <input
                 type="text"
                 value={inlineEditTitle}
-                maxLength={100}
+                maxLength={TITLE_MAX}
                 aria-label="Título da tarefa"
                 onChange={(e) => setInlineEditTitle(e.target.value)}
                 className="w-full matrix-input text-sm px-2 py-1"
@@ -574,19 +683,25 @@ const TaskCardBody = ({ task, onSelectForTimer, isSelectedForTimer, showQuadrant
           ) : (
             <>
               <h3
-                className={`task-row-title cursor-pointer ${task.completed ? 'is-done' : ''}`}
+                className={`task-row-title ${task.completed ? 'is-done' : ''}`}
                 title={task.title}
                 onDoubleClick={() => startInlineEdit(task)}
               >
                 {task.title}
               </h3>
               {task.description && (
-                <p className="task-row-desc cursor-pointer" onDoubleClick={() => startInlineEdit(task)}>
+                <p className="task-row-desc" onDoubleClick={() => startInlineEdit(task)}>
                   {task.description}
                 </p>
               )}
               {hasMeta && (
                 <div className="task-row-meta">
+                  {inFocus && (
+                    <span className="task-focus-tag" data-testid={`focus-tag-${task.id}`}>
+                      <Timer className="w-3 h-3" aria-hidden="true" />
+                      Em foco
+                    </span>
+                  )}
                   {isNext && <span className="task-next">Próxima tarefa</span>}
                   {showQuadrant && (
                     <span
@@ -623,8 +738,8 @@ const TaskCardBody = ({ task, onSelectForTimer, isSelectedForTimer, showQuadrant
                   {hasTime && (
                     <span>
                       <Clock className="w-3 h-3" aria-hidden="true" />
+                      <span className="sr-only">Tempo de foco: </span>
                       {Math.floor(spentSeconds / 60)}m
-                      {activeTimer === task.id && <span className="animate-pulse ml-1">em andamento</span>}
                     </span>
                   )}
                 </div>
@@ -636,84 +751,44 @@ const TaskCardBody = ({ task, onSelectForTimer, isSelectedForTimer, showQuadrant
         {isMobile ? (
           // No celular, uma ação só mantém o cartão baixo; as demais ficam no menu.
           <div className="matrix-card-actions task-row-actions">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  className="task-icon-btn"
-                  title="Mais ações"
-                  aria-label={`Mais ações: ${task.title}`}
-                  data-testid={`button-more-${task.id}`}
-                >
-                  <MoreHorizontal className="w-4 h-4" aria-hidden="true" />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="op-task-menu rounded-lg border-[#e5e7eb] bg-white text-[#0f172a]">
-                <DropdownMenuItem className="task-menu-item" onSelect={() => handleEditTask(task)}>
-                  <Pencil className="w-4 h-4 mr-2" aria-hidden="true" />
-                  Editar
-                </DropdownMenuItem>
-                {activeTimer === task.id ? (
-                  <DropdownMenuItem className="task-menu-item" onSelect={stopTimer}>
-                    <X className="w-4 h-4 mr-2" aria-hidden="true" />
-                    Parar foco
-                  </DropdownMenuItem>
-                ) : (
-                  <DropdownMenuItem
-                    className="task-menu-item"
-                    disabled={task.completed}
-                    onSelect={() => onSelectForTimer(task)}
-                    data-testid={`menu-select-timer-${task.id}`}
-                  >
-                    <Clock className="w-4 h-4 mr-2" aria-hidden="true" />
-                    Iniciar foco
-                  </DropdownMenuItem>
-                )}
-                <DropdownMenuItem className="task-menu-item is-danger" onSelect={() => confirmDeleteTask(task.id)}>
-                  <Trash2 className="w-4 h-4 mr-2" aria-hidden="true" />
-                  Excluir
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <TaskMenu task={task} onSelectForTimer={onSelectForTimer} />
           </div>
         ) : (
+          // No desktop, as ações aparecem ao passar o mouse ou focar o cartão; excluir fica só no menu "…".
           <div className="matrix-card-actions task-row-actions">
             <button
+              type="button"
               onClick={() => handleEditTask(task)}
               className="task-icon-btn"
               title="Editar"
               aria-label={`Editar tarefa: ${task.title}`}
             >
-              <Pencil className="w-4 h-4" />
+              <Pencil className="w-4 h-4" aria-hidden="true" />
             </button>
-            <button
-              onClick={() => confirmDeleteTask(task.id)}
-              className="task-icon-btn is-danger"
-              title="Excluir"
-              aria-label={`Excluir tarefa: ${task.title}`}
-            >
-              <Trash2 className="w-4 h-4" />
-            </button>
-            {activeTimer === task.id ? (
+            {inFocus ? (
               <button
+                type="button"
                 onClick={stopTimer}
                 className="task-icon-btn is-stop"
-                title="Parar Timer"
-                aria-label={`Parar timer: ${task.title}`}
+                title="Parar foco"
+                aria-label={`Parar foco: ${task.title}`}
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4" aria-hidden="true" />
               </button>
             ) : (
               <button
+                type="button"
                 onClick={() => onSelectForTimer(task)}
                 disabled={task.completed}
                 className={`task-icon-btn ${isSelectedForTimer ? 'is-active' : ''}`}
-                title="Iniciar Timer"
-                aria-label={`Iniciar timer: ${task.title}`}
+                title="Iniciar foco"
+                aria-label={`Iniciar foco: ${task.title}`}
                 data-testid={`button-select-timer-${task.id}`}
               >
-                <Clock className="w-4 h-4" />
+                <Play className="w-4 h-4" aria-hidden="true" />
               </button>
             )}
+            <TaskMenu task={task} onSelectForTimer={onSelectForTimer} />
           </div>
         )}
       </div>
@@ -729,22 +804,40 @@ type TaskCardProps = {
   isNext?: boolean;
 };
 
-// Cartão da matriz: arrastável entre quadrantes (mouse, toque e teclado).
+// Cartão da matriz: arrastável pela alça (mouse e teclado); no celular e nas listas, "Mover para…" no menu "…".
 const SortableTaskCard = (props: TaskCardProps) => {
   const { task } = props;
+  const isMobile = useIsMobile();
   const {
     attributes,
     listeners,
     setNodeRef,
+    setActivatorNodeRef,
     transform,
     transition,
     isDragging
-  } = useSortable({ id: task.id });
+  } = useSortable({ id: task.id, attributes: { roleDescription: 'tarefa arrastável' } });
 
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
   };
+
+  // A alça é o único botão de arraste: o resto do cartão (texto, círculo, ações) não inicia arraste.
+  const grip = isMobile ? undefined : (
+    <button
+      type="button"
+      ref={setActivatorNodeRef}
+      className="task-grip"
+      aria-label={`Arrastar tarefa: ${task.title}`}
+      title="Arrastar para outro quadrante"
+      data-testid={`grip-${task.id}`}
+      {...attributes}
+      {...listeners}
+    >
+      <GripVertical className="h-4 w-4" aria-hidden="true" />
+    </button>
+  );
 
   return (
     <div
@@ -752,15 +845,13 @@ const SortableTaskCard = (props: TaskCardProps) => {
       style={style}
       className={`matrix-card matrix-card-draggable ${task.completed ? 'is-done' : ''} ${isDragging ? 'matrix-card-dragging' : ''}`}
       id={`task-${task.id}`}
-      {...attributes}
-      {...listeners}
     >
-      <TaskCardBody {...props} />
+      <TaskCardBody {...props} grip={grip} />
     </div>
   );
 };
 
-// Cartão das abas Concluídas e Todas: mesmo corpo, em uma coluna, sem arrastar.
+// Cartão das abas Concluídas e Todas: mesmo corpo, em uma coluna, sem arrastar (e sem alça).
 const ListTaskCard = (props: TaskCardProps) => (
   <div className={`matrix-card ${props.task.completed ? 'is-done' : ''}`} id={`task-${props.task.id}`}>
     <TaskCardBody {...props} showQuadrant />
@@ -778,7 +869,6 @@ export const Matrix = () => {
   const [tab, setTab] = useState('matriz');
   const [activeTimer, setActiveTimer] = useState<string | null>(null);
   const [selectedTimerTask, setSelectedTimerTask] = useState<Task | null>(null);
-  const [showCelebration, setShowCelebration] = useState(false);
   const navigate = useNavigate();
 
   // Estado para drag-and-drop com @dnd-kit
@@ -791,7 +881,7 @@ export const Matrix = () => {
     // Mouse e toque separados: com PointerSensor o dedo iniciava o arraste ao rolar a página.
     useSensor(CardMouseSensor, {
       activationConstraint: {
-        distance: 4, // Reduzido para facilitar o início do drag
+        distance: 8, // Um clique com tremor não vira arraste
       },
     }),
     useSensor(CardTouchSensor, {
@@ -800,7 +890,7 @@ export const Matrix = () => {
         tolerance: 8, // Mais tolerância para não cancelar acidentalmente
       },
     }),
-    useSensor(CardKeyboardSensor)
+    useSensor(CardKeyboardSensor, { coordinateGetter: quadrantJump })
   );
 
 
@@ -814,6 +904,8 @@ export const Matrix = () => {
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [addPreset, setAddPreset] = useState<number | null>(null);
+  // Em "Nova tarefa" a pessoa precisa responder Urgente e Importante; os números 5/5 só ocupam o lugar.
+  const [addAnswered, setAddAnswered] = useState({ urgent: false, important: false });
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [newTask, setNewTask] = useState<NewTask>({
@@ -1033,7 +1125,7 @@ export const Matrix = () => {
     onDragCancel: ({ active }) => `Movimento cancelado. "${taskTitleOf(active.id)}" ficou onde estava.`,
   };
   const screenReaderInstructions = {
-    draggable: 'Para mover esta tarefa de quadrante, pressione Espaço ou Enter para pegá-la, use as setas para escolher o quadrante, Espaço ou Enter para soltar, ou Esc para cancelar.',
+    draggable: 'Para mover esta tarefa de quadrante, pressione Espaço para pegá-la. Cada seta salta para o quadrante vizinho na direção da tela. Pressione Espaço para soltar ou Esc para cancelar. Outro jeito: abra o menu Mais ações da tarefa e escolha Mover para.',
   };
 
   // Handlers do @dnd-kit
@@ -1067,67 +1159,58 @@ export const Matrix = () => {
     }
   };
 
-  const handleDragEnd = async (event: DragEndEvent) => {
-    const { active, over } = event;
-
-    if (over && activeTask) {
-      const newQuadrant = quadrantOf(over.id as string);
-
-      if (newQuadrant !== undefined && activeTask.quadrant !== newQuadrant) {
-        // Calcular novos valores de urgência/importância baseado no quadrante
-        let newUrgency = activeTask.urgency;
-        let newImportance = activeTask.importance;
-
-        // Ajustar urgência e importância baseado no novo quadrante
-        switch (newQuadrant) {
-          case 0: // Fazer - Urgente e Importante
-            newUrgency = Math.max(6, activeTask.urgency);
-            newImportance = Math.max(6, activeTask.importance);
-            break;
-          case 1: // Agendar - Importante mas não urgente
-            newUrgency = Math.min(5, activeTask.urgency);
-            newImportance = Math.max(6, activeTask.importance);
-            break;
-          case 2: // Delegar - Urgente mas não importante
-            newUrgency = Math.max(6, activeTask.urgency);
-            newImportance = Math.min(5, activeTask.importance);
-            break;
-          case 3: // Eliminar - Nem urgente nem importante
-            newUrgency = Math.min(5, activeTask.urgency);
-            newImportance = Math.min(5, activeTask.importance);
-            break;
-        }
-
-        const updatedTasks = tasks.map(task =>
-          task.id === activeTask.id
-            ? { ...task, quadrant: newQuadrant, urgency: newUrgency, importance: newImportance }
-            : task
-        );
-
-        const before = activeTask;
-        updateTasks(updatedTasks);
-
-        // Limpa o arraste antes de esperar o servidor, para o cartão não ficar "em arraste".
-        setActiveId(null);
-        setActiveTask(null);
-        setOverQuadrant(null);
-
-        const moved = { quadrant: newQuadrant, urgency: newUrgency, importance: newImportance };
-        const saved = await persist(() => dbUpdateTask(before.id, moved), restoreTask(before), 'Não foi possível mover a tarefa');
-
-        if (saved) {
-          recordUndo(
-            { what: `Tarefa movida para ${QUADRANT_LABELS[newQuadrant]}`, from: before, to: { ...before, ...moved } },
-            `"${before.title}" agora: ${QUADRANT_LEVELS[newQuadrant]}.`,
-          );
-        }
-        return;
-      }
+  // Muda a tarefa de quadrante ajustando urgência e importância (arraste e menu "Mover para…").
+  const moveTaskToQuadrant = async (before: Task, newQuadrant: number) => {
+    if (before.quadrant === newQuadrant) return;
+    let newUrgency = before.urgency;
+    let newImportance = before.importance;
+    switch (newQuadrant) {
+      case 0: // Fazer - Urgente e Importante
+        newUrgency = Math.max(6, before.urgency);
+        newImportance = Math.max(6, before.importance);
+        break;
+      case 1: // Agendar - Importante mas não urgente
+        newUrgency = Math.min(5, before.urgency);
+        newImportance = Math.max(6, before.importance);
+        break;
+      case 2: // Delegar - Urgente mas não importante
+        newUrgency = Math.max(6, before.urgency);
+        newImportance = Math.min(5, before.importance);
+        break;
+      case 3: // Eliminar - Nem urgente nem importante
+        newUrgency = Math.min(5, before.urgency);
+        newImportance = Math.min(5, before.importance);
+        break;
     }
 
+    updateTasks(tasks.map(task =>
+      task.id === before.id
+        ? { ...task, quadrant: newQuadrant, urgency: newUrgency, importance: newImportance }
+        : task
+    ));
+
+    const moved = { quadrant: newQuadrant, urgency: newUrgency, importance: newImportance };
+    const saved = await persist(() => dbUpdateTask(before.id, moved), restoreTask(before), 'Não foi possível mover a tarefa');
+
+    if (saved) {
+      recordUndo(
+        { what: `Tarefa movida para ${QUADRANT_LABELS[newQuadrant]}`, from: before, to: { ...before, ...moved } },
+        `"${before.title}" agora: ${QUADRANT_LEVELS[newQuadrant]}.`,
+      );
+    }
+  };
+
+  const handleDragEnd = async (event: DragEndEvent) => {
+    const { over } = event;
+    const dragged = activeTask;
+    const newQuadrant = over ? quadrantOf(over.id as string) : undefined;
+
+    // Limpa o arraste antes de esperar o servidor, para o cartão não ficar "em arraste".
     setActiveId(null);
     setActiveTask(null);
     setOverQuadrant(null);
+
+    if (dragged && newQuadrant !== undefined) await moveTaskToQuadrant(dragged, newQuadrant);
   };
 
   const handleDragCancel = () => {
@@ -1193,6 +1276,7 @@ export const Matrix = () => {
     } else {
       // devolve o que foi digitado para o usuário tentar de novo
       setNewTask(draft);
+      setAddAnswered({ urgent: true, important: true });
       setIsAddModalOpen(true);
     }
   };
@@ -1204,6 +1288,7 @@ export const Matrix = () => {
     const base = quadrant === undefined ? { urgency: 5, importance: 5 } : QUADRANT_PRESETS[quadrant];
     setNewTask(prev => ({ ...prev, ...base }));
     setAddPreset(quadrant ?? null);
+    setAddAnswered({ urgent: quadrant !== undefined, important: quadrant !== undefined });
     setIsAddModalOpen(true);
   };
 
@@ -1224,14 +1309,6 @@ export const Matrix = () => {
     });
 
     setTasks(updatedTasks);
-
-    // Verificar se todas as tarefas foram concluídas
-    const uncompletedTasks = updatedTasks.filter(t => !t.completed);
-    if (newCompleted && uncompletedTasks.length === 0 && updatedTasks.length > 0) {
-      setTimeout(() => {
-        setShowCelebration(true);
-      }, 500);
-    }
 
     saveTasksToLocalStorage(updatedTasks);
 
@@ -1466,8 +1543,8 @@ export const Matrix = () => {
       if (!await persist(() => dbUpdateTask(taskId, { time_spent: newTimeSpent }), restoreTask(task), 'Não foi possível registrar o tempo')) return;
 
       toast({
-        title: 'Sessão concluída!',
-        description: `+${Math.floor(timeSpent / 60)} minutos registrados para "${task.title}"`,
+        title: 'Foco concluído!',
+        description: `+${Math.floor(timeSpent / 60)} min de foco registrados em "${task.title}"`,
       });
     }
   }, [tasks, toast]);
@@ -1569,7 +1646,7 @@ export const Matrix = () => {
     inlineEditingTaskId, inlineEditTitle, inlineEditDescription,
     setInlineEditTitle, setInlineEditDescription,
     startInlineEdit, saveInlineEdit, cancelInlineEdit,
-    handleEditTask, confirmDeleteTask, activeTimer, stopTimer: requestTimerStop, formatTime,
+    handleEditTask, confirmDeleteTask, moveTask: moveTaskToQuadrant, activeTimer, stopTimer: requestTimerStop, formatTime,
   };
 
   return (
@@ -1584,8 +1661,7 @@ export const Matrix = () => {
       accessibility={{ announcements, screenReaderInstructions }}
     >
       <div className="w-full mx-auto relative">
-        {/* Wrapper para aplicar o efeito de blur quando o modal estiver aberto */}
-        <div className={isDeleteDialogOpen ? 'blur-sm pointer-events-none transition-all duration-300' : ''}>
+        <div className={isDeleteDialogOpen ? 'pointer-events-none' : ''}>
           <PageHeader
             title="Matriz"
             actions={
@@ -1597,7 +1673,7 @@ export const Matrix = () => {
                     <button
                       onClick={() => openAddModal()}
                       aria-keyshortcuts="N"
-                      className="px-4 py-2 bg-primary text-primary-foreground rounded-lg transition-all duration-300 hover:bg-primary/90 hover:shadow-md shadow-sm flex items-center gap-1.5 justify-center"
+                      className="min-h-[44px] px-4 py-2 bg-primary text-primary-foreground rounded-lg transition-all duration-300 hover:bg-primary/90 hover:shadow-md shadow-sm flex items-center gap-1.5 justify-center"
                       title="Adicionar nova tarefa (atalho: N)"
                     >
                       <Plus className="h-4 w-4" />
@@ -1631,19 +1707,19 @@ export const Matrix = () => {
           <Tabs value={tab} onValueChange={setTab} className="w-full">
             <div className="flex flex-col md:flex-row md:items-center gap-3 mb-3">
             <TabsList aria-label="Visões das tarefas" className="grid grid-cols-3 w-full md:w-80 flex-shrink-0 border rounded-lg p-1 bg-muted/20 shadow-sm">
-              <TabsTrigger value="matriz" className="data-[state=active]:bg-background data-[state=active]:shadow-sm rounded-md px-2 min-h-[44px] md:min-h-0">
+              <TabsTrigger value="matriz" className="data-[state=active]:bg-background data-[state=active]:shadow-sm rounded-md px-2 min-h-[44px]">
                 <div className="flex items-center gap-1.5">
                   <LayoutGrid className="h-4 w-4 hidden sm:block" aria-hidden="true" />
                   <span>Matriz</span>
                 </div>
               </TabsTrigger>
-              <TabsTrigger value="concluidas" className="data-[state=active]:bg-background data-[state=active]:shadow-sm rounded-md px-2 min-h-[44px] md:min-h-0">
+              <TabsTrigger value="concluidas" className="data-[state=active]:bg-background data-[state=active]:shadow-sm rounded-md px-2 min-h-[44px]">
                 <div className="flex items-center gap-1.5">
                   <CheckCircle className="h-4 w-4 hidden sm:block" aria-hidden="true" />
                   <span>Concluídas</span>
                 </div>
               </TabsTrigger>
-              <TabsTrigger value="todas" className="data-[state=active]:bg-background data-[state=active]:shadow-sm rounded-md px-2 min-h-[44px] md:min-h-0">
+              <TabsTrigger value="todas" className="data-[state=active]:bg-background data-[state=active]:shadow-sm rounded-md px-2 min-h-[44px]">
                 <div className="flex items-center gap-1.5">
                   <List className="h-4 w-4 hidden sm:block" aria-hidden="true" />
                   <span>Todas</span>
@@ -1662,12 +1738,25 @@ export const Matrix = () => {
               {/* Layout único: 1 coluna no celular, grid 2x2 a partir de md.
                   Cada quadrante é montado uma só vez (ids do dnd-kit únicos). */}
               {searchActive && !tasks.some(t => !t.completed && matchesFilters(t)) && <SearchEmpty />}
+              {!searchActive && !loadingEmpty && tasks.length > 0 && tasks.every(t => t.completed) && (
+                <section className="all-done" aria-labelledby="all-done-title" data-testid="all-done">
+                  <CheckCircle className="all-done-icon" aria-hidden="true" />
+                  <div className="all-done-body">
+                    <h2 id="all-done-title" className="all-done-title">Tudo feito</h2>
+                    <p className="all-done-text">Todas as tarefas da matriz foram concluídas. Adicione uma nova ou veja o que você já fez.</p>
+                  </div>
+                  <div className="all-done-actions">
+                    <button type="button" className="all-done-btn all-done-btn-primary" onClick={() => openAddModal()}>Nova tarefa</button>
+                    <button type="button" className="all-done-btn" onClick={() => navigate('/productivity')}>Ver produtividade</button>
+                  </div>
+                </section>
+              )}
               <div className="matrix-grid grid grid-cols-1 md:grid-cols-[1.75rem_1fr_1fr] items-start gap-4 md:gap-x-5 md:gap-y-3">
                 {/* Eixos (só no desktop; no celular cada quadrante traz a sua regra) */}
                 <div className="hidden md:block" aria-hidden="true" />
                 <div className="matrix-axis matrix-axis-col hidden md:block" aria-hidden="true">Urgente</div>
                 <div className="matrix-axis matrix-axis-col hidden md:block" aria-hidden="true">Não urgente</div>
-                {QUADRANT_PANELS.map(({ taskQuadrant, urgentLabel: _u, importantLabel, colorClass: _c, ...panel }, i) => (
+                {QUADRANT_PANELS.map(({ taskQuadrant, urgentLabel: _u, importantLabel, ...panel }, i) => (
                   <React.Fragment key={panel.quadrantIndex}>
                     {i % 2 === 0 && (
                       <div className="matrix-axis matrix-axis-row hidden md:flex self-stretch" aria-hidden="true">{importantLabel}</div>
@@ -1730,6 +1819,8 @@ export const Matrix = () => {
             onAddTask={handleAddTask}
             newTask={newTask}
             setNewTask={setNewTask}
+            answered={addAnswered}
+            setAnswered={setAddAnswered}
             isDarkMode={isDarkMode}
           />
         )}
@@ -1776,7 +1867,7 @@ export const Matrix = () => {
         {/* Overlay de arrasto - mostra a tarefa sendo arrastada */}
         <DragOverlay dropAnimation={{
           duration: 250,
-          easing: 'cubic-bezier(0.18, 0.67, 0.6, 1.22)',
+          easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
         }}>
           {activeTask ? (
             <div className="op-light matrix-drag-overlay p-3 max-w-xs">
@@ -1802,79 +1893,6 @@ export const Matrix = () => {
             </div>
           ) : null}
         </DragOverlay>
-
-        {/* Celebration Overlay */}
-        <AnimatePresence>
-          {showCelebration && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="op-light fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/40 p-4"
-              onClick={() => setShowCelebration(false)}
-            >
-              <motion.div
-                initial={{ scale: 0.8, y: 20, opacity: 0 }}
-                animate={{ scale: 1, y: 0, opacity: 1 }}
-                exit={{ scale: 0.8, y: 20, opacity: 0 }}
-                transition={{ type: "spring", damping: 15 }}
-                className="max-w-md w-full bg-white border border-[#e5e7eb] p-8 text-center relative overflow-hidden group shadow-xl rounded-2xl"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <div className="mb-6 relative">
-                  <div className="w-20 h-20 bg-[#eef2ff] rounded-full flex items-center justify-center mx-auto mb-4 border border-[#e0e7ff]">
-                    <Trophy className="h-10 w-10 text-[#4f46e5]" />
-                  </div>
-                  <motion.div
-                    animate={{ rotate: [0, 10, -10, 10, 0] }}
-                    transition={{ repeat: Infinity, duration: 2, delay: 1 }}
-                    className="absolute -top-1 -right-1"
-                  >
-                    <PartyPopper className="h-6 w-6 text-[#4f46e5]" />
-                  </motion.div>
-                </div>
-
-                <h2 className="text-2xl font-semibold text-[#0f172a] mb-2">
-                  Tudo feito por hoje!
-                </h2>
-                <p className="text-[#556478] mb-8 text-sm leading-relaxed max-w-[280px] mx-auto">
-                  Todas as tarefas de hoje foram concluídas. Ótimo trabalho mantendo o foco.
-                </p>
-
-                <div className="flex flex-col gap-3">
-                  <button
-                    onClick={() => {
-                      setShowCelebration(false);
-                      navigate('/productivity');
-                    }}
-                    className="w-full bg-[#4f46e5] text-white hover:bg-[#4338ca] rounded-lg py-3 px-6 font-medium text-sm flex items-center justify-center transition-all duration-200 border-0 outline-none"
-                  >
-                    Analisar produtividade
-                    <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
-                  </button>
-                  <button
-                    onClick={() => setShowCelebration(false)}
-                    className="w-full text-[#556478] hover:text-[#0f172a] hover:bg-slate-50 bg-transparent border-0 rounded-lg py-2 text-sm transition-colors outline-none"
-                  >
-                    Continuar na matriz
-                  </button>
-                </div>
-
-                <div className="mt-8 flex justify-center gap-4 border-t border-[#e5e7eb] pt-6">
-                  <div className="text-center">
-                    <p className="text-xs text-[#556478] mb-1">Status</p>
-                    <p className="text-xs text-[#4f46e5] font-semibold">100% concluído</p>
-                  </div>
-                  <div className="w-px h-8 bg-[#e5e7eb]"></div>
-                  <div className="text-center">
-                    <p className="text-xs text-[#556478] mb-1">Impacto</p>
-                    <p className="text-xs text-[#0f172a] font-semibold">Alto</p>
-                  </div>
-                </div>
-              </motion.div>
-            </motion.div>
-          )}
-        </AnimatePresence>
 
         {/* Timer Widget Flutuante */}
         <TimerWidget

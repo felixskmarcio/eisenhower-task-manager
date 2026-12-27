@@ -37,7 +37,6 @@
 
   .op-tabbar a[aria-current="page"] { color: #4f46e5; font-weight: 600; }
   .op-tabbar a:active { background: #f1f5f9; }
-  .op-tabbar a:focus-visible { outline: 2px solid #4f46e5; outline-offset: -4px; }
 
   /* reserva espaço para a barra e para o botão do Pomodoro */
   main.op-has-tabbar { padding-bottom: calc(132px + env(safe-area-inset-bottom)); margin-bottom: 0; }
@@ -67,8 +66,6 @@
     min-width: 44px;
   }
 
-  .op-light [role="tablist"] { height: auto; }
-
   .op-shell-logo, .op-auth-logo, .op-auth-back, .auth-switch .auth-switch__link { min-height: 44px; }
 
   main.op-light a[href] {
@@ -81,18 +78,37 @@
 
   .op-light [role="menuitem"], [role="menu"].op-light [role="menuitem"] { min-height: 44px; }
 
-  /* controles pequenos por desenho: amplia só a área de toque (círculo de 24px, área de 48px) */
-  .op-light :is(.task-complete-btn, [role="slider"]) { position: relative; }
-  .op-light :is(.task-complete-btn, [role="slider"])::after { content: ''; position: absolute; inset: -12px; }
-
-  .op-light .task-icon-btn { width: 44px; height: 44px; }
+  /* controle deslizante: o trilho é fino, a área de toque tem 44px */
+  .op-light [role="slider"] { position: relative; }
+  .op-light [role="slider"]::after { content: ''; position: absolute; inset: -12px; }
 }
 
-/* mouse: círculo de concluir de 24px com área clicável de 32px */
-@media (pointer: fine) and (min-width: 768px) {
-  .op-light .task-complete-btn { position: relative; }
-  .op-light .task-complete-btn::after { content: ''; position: absolute; inset: -4px; }
+/* ---------- alvos de 44px em qualquer ponteiro (app logado) ----------
+   O glifo continua pequeno; o que cresce é a área clicável. */
+:is(.op-light, .op-shell-header, .op-tabbar)
+  :is(button:not([role="checkbox"], [role="switch"], [role="slider"]),
+      [role="tab"], [role="combobox"], [role="button"],
+      input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="file"])) {
+  min-height: 44px;
+  min-width: 44px;
 }
+
+.op-light [role="tablist"] { height: auto; }
+
+.op-shell-logo { min-height: 44px; display: inline-flex; align-items: center; }
+
+/* chave e caixa de marcar têm desenho próprio: a área de toque cresce por trás, sem mudar o traço */
+.op-light :is([role="switch"], [role="checkbox"]) { position: relative; }
+.op-light :is([role="switch"], [role="checkbox"])::after {
+  content: ''; position: absolute; left: 50%; top: 50%;
+  width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
+}
+
+/* círculo de concluir: botão de 44px, círculo de 16px */
+.op-light .task-complete-btn { width: 44px; height: 44px; margin-right: 0; background: transparent; }
+.op-light .task-complete-btn:hover { background: transparent; transform: none; box-shadow: none; }
+.op-light .task-icon-btn { width: 44px; height: 44px; }
+.op-light .task-grip { width: 28px; height: 44px; min-width: 0; }
 
 /* no celular, os nomes dos quadrantes quebram linha em vez de cortar */
 @media (max-width: 639px) {

@@ -41,8 +41,12 @@ const TagSelector: React.FC<TagSelectorProps> = ({
     }
   };
 
+  const duplicate = newTagName.trim()
+    ? tags.find(t => t.name.trim().toLowerCase() === newTagName.trim().toLowerCase())
+    : undefined;
+
   const handleAddTag = () => {
-    if (newTagName.trim()) {
+    if (newTagName.trim() && !duplicate) {
       addTag({
         name: newTagName.trim(),
         color: newTagColor,
@@ -57,10 +61,14 @@ const TagSelector: React.FC<TagSelectorProps> = ({
     switch (type) {
       case 'project': return 'Projeto';
       case 'context': return 'Contexto';
-      case 'lifearea': return 'Área de Vida';
+      case 'lifearea': return 'Área da vida';
       default: return type;
     }
   };
+
+  const groupedTags = (['project', 'context', 'lifearea'] as const)
+    .map(type => ({ type, label: getTagTypeLabel(type), items: filteredTags.filter(t => t.type === type) }))
+    .filter(g => g.items.length > 0);
 
   // Array de cores vibrantes para pré-seleção ao criar tags
   const colorPresets = [
@@ -76,8 +84,11 @@ const TagSelector: React.FC<TagSelectorProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">
-        {filteredTags.map(tag => (
+      {groupedTags.map(group => (
+        <div key={group.type} role="group" aria-label={group.label} className="space-y-1.5">
+          <p className="text-xs font-medium text-[#556478]">{group.label}</p>
+          <div className="flex flex-wrap gap-2">
+        {group.items.map(tag => (
           <Badge
             key={tag.id}
             className={cn(
@@ -101,11 +112,12 @@ const TagSelector: React.FC<TagSelectorProps> = ({
               <Check className="w-3 h-3" />
             )}
             <span className="font-medium">{tag.name}</span>
-            <span className="text-[10px] ml-0.5 px-1.5 py-0.5 rounded-full border border-current" title={getTagTypeLabel(tag.type)}>
-              {tag.type.charAt(0).toUpperCase()}
-            </span>
           </Badge>
         ))}
+          </div>
+        </div>
+      ))}
+      <div className="flex flex-wrap gap-2">
         <Button
           variant="outline" 
           size="sm"
@@ -165,7 +177,14 @@ const TagSelector: React.FC<TagSelectorProps> = ({
                 )}
                 placeholder="Nome da tag"
                 maxLength={40}
+                aria-invalid={!!duplicate}
+                aria-describedby={duplicate ? 'tag-name-dup' : undefined}
               />
+              {duplicate && (
+                <p id="tag-name-dup" role="alert" className="mt-1.5 text-xs text-[#b91c1c]">
+                  Já existe uma tag chamada “{duplicate.name}” em {getTagTypeLabel(duplicate.type)}. Use outro nome.
+                </p>
+              )}
             </div>
             <div>
               <Label htmlFor="tag-color" className="text-xs font-medium mb-1.5 block">
@@ -238,11 +257,11 @@ const TagSelector: React.FC<TagSelectorProps> = ({
               onClick={handleAddTag}
               className={cn(
                 "w-full py-1.5 mt-1 text-sm font-medium",
-                newTagName.trim() 
+                newTagName.trim() && !duplicate
                   ? "bg-[#4f46e5] hover:bg-[#4338ca] text-white" 
                   : "bg-gray-500 text-gray-300 cursor-not-allowed opacity-50"
               )}
-              disabled={!newTagName.trim()}
+              disabled={!newTagName.trim() || !!duplicate}
             >
               Adicionar Tag
             </Button>

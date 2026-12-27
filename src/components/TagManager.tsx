@@ -159,6 +159,15 @@ const TagManager: React.FC = () => {
     return result;
   }, [tags, searchQuery]);
 
+  // Mesmo nome (sem diferenciar maiúsculas) em qualquer tipo é duplicata; ao editar, a própria tag não conta.
+  const findDuplicate = (name: string, ignoreId?: string) => {
+    const n = name.trim().toLowerCase();
+    return n ? tags.find(t => t.id !== ignoreId && t.name.trim().toLowerCase() === n) : undefined;
+  };
+  const dupNew = findDuplicate(newTagName);
+  const dupEdit = findDuplicate(editTagName, editingTagId ?? undefined);
+  const TYPE_LABEL: Record<TagType, string> = { project: 'Projeto', context: 'Contexto', lifearea: 'Área da vida' };
+
   const handleStartAdd = (type: TagType) => {
     setAddingInType(type);
     setNewTagName('');
@@ -171,7 +180,7 @@ const TagManager: React.FC = () => {
   };
 
   const handleAddTag = (type: TagType) => {
-    if (newTagName.trim()) {
+    if (newTagName.trim() && !dupNew) {
       addTag({ name: newTagName.trim(), color: newTagColor, type });
       setNewTagName('');
       setAddingInType(null);
@@ -186,7 +195,7 @@ const TagManager: React.FC = () => {
   };
 
   const handleSaveEdit = () => {
-    if (editingTagId && editTagName.trim()) {
+    if (editingTagId && editTagName.trim() && !dupEdit) {
       updateTag({ id: editingTagId, name: editTagName.trim(), color: editTagColor, type: editTagType });
       setEditingTagId(null);
     }
@@ -280,11 +289,18 @@ const TagManager: React.FC = () => {
                             className={FIELD_CLASS}
                             placeholder="Nome da tag"
                             autoFocus
+                            aria-invalid={!!dupEdit}
+                            aria-describedby={dupEdit ? 'edit-tag-dup' : undefined}
                             onKeyDown={(e) => {
                               if (e.key === 'Enter') handleSaveEdit();
                               if (e.key === 'Escape') handleCancelEdit();
                             }}
                           />
+                          {dupEdit && (
+                            <p id="edit-tag-dup" role="alert" className="text-sm text-[#b91c1c]">
+                              Já existe uma tag chamada “{dupEdit.name}” em {TYPE_LABEL[dupEdit.type]}. Use outro nome.
+                            </p>
+                          )}
                           <ColorChoice value={editTagColor} onChange={setEditTagColor} />
                           <select
                             aria-label="Tipo da tag"
@@ -304,7 +320,7 @@ const TagManager: React.FC = () => {
                             <button
                               type="button"
                               onClick={handleSaveEdit}
-                              disabled={!editTagName.trim()}
+                              disabled={!editTagName.trim() || !!dupEdit}
                               className={BTN_PRIMARY}
                             >
                               Salvar
@@ -378,11 +394,18 @@ const TagManager: React.FC = () => {
                       className={FIELD_CLASS}
                       placeholder={`Nome do ${config.singular}`}
                       autoFocus
+                      aria-invalid={!!dupNew}
+                      aria-describedby={dupNew ? `new-tag-dup-${type}` : undefined}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' && newTagName.trim()) handleAddTag(type);
                         if (e.key === 'Escape') handleCancelAdd();
                       }}
                     />
+                    {dupNew && (
+                      <p id={`new-tag-dup-${type}`} role="alert" className="mt-1.5 text-sm text-[#b91c1c]">
+                        Já existe uma tag chamada “{dupNew.name}” em {TYPE_LABEL[dupNew.type]}. Use outro nome.
+                      </p>
+                    )}
                   </div>
 
                   <div>
@@ -399,7 +422,7 @@ const TagManager: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleAddTag(type)}
-                      disabled={!newTagName.trim()}
+                      disabled={!newTagName.trim() || !!dupNew}
                       className={BTN_PRIMARY}
                     >
                       Criar tag

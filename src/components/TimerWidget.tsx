@@ -1,6 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { Play, Pause, Square, Settings, Volume2, VolumeX, Coffee, X, ChevronDown, Clock } from 'lucide-react';
+import { Play, Pause, Square, Settings, Volume2, VolumeX, Coffee, X, ChevronDown, Timer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -377,8 +377,8 @@ export function TimerWidget({
   const chipText = isBreak
     ? `Pausa · ${formatTime(timeLeft)}`
     : chipTask
-      ? `${shortTitle(chipTask.title)} · ${formatTime(timeLeft)}`
-      : `Cronômetro · ${formatTime(timeLeft)}`;
+      ? `Foco: ${shortTitle(chipTask.title)} · ${formatTime(timeLeft)}`
+      : `Foco · ${formatTime(timeLeft)}`;
   // Sessão em andamento, pausada ou em intervalo: só então a faixa fixa aparece no celular.
   const sessionActive = isRunning || isBreak;
 
@@ -387,8 +387,8 @@ export function TimerWidget({
     <button
       type="button"
       onClick={isPaused ? resumeTimer : pauseTimer}
-      className="inline-flex h-11 w-11 lg:h-9 lg:w-9 items-center justify-center rounded-lg text-[#4338ca] hover:bg-[#eef2ff] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#4f46e5]"
-      aria-label={isPaused ? 'Retomar cronômetro' : 'Pausar cronômetro'}
+      className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-[#4338ca] hover:bg-[#eef2ff]"
+      aria-label={isPaused ? 'Retomar foco' : 'Pausar foco'}
       data-testid="button-chip-toggle"
     >
       {isPaused ? <Play className="h-4 w-4 fill-current" aria-hidden="true" /> : <Pause className="h-4 w-4 fill-current" aria-hidden="true" />}
@@ -416,15 +416,15 @@ export function TimerWidget({
         onClick={() => setPanelOpen((o) => !o)}
         aria-expanded={panelOpen}
         aria-controls="timer-panel"
-        aria-label={`${chipText}. ${panelOpen ? 'Fechar' : 'Abrir'} detalhes do cronômetro`}
+        aria-label={`${chipTask && !isBreak ? `Foco: ${chipTask.title} · ${formatTime(timeLeft)}` : chipText}. ${panelOpen ? 'Fechar' : 'Abrir'} painel de foco`}
         data-testid="button-expand-timer"
         className={cn(
-          'flex min-w-0 items-center gap-2 rounded-lg text-sm font-semibold hover:bg-[#f8fafc] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#4f46e5]',
+          'flex min-w-0 items-center gap-2 rounded-lg text-sm font-semibold hover:bg-[#f8fafc]',
           compactIdle ? 'h-11 w-11 justify-center' : 'flex-1 px-3',
           !compactIdle && (isDesktop ? 'h-9' : 'h-11')
         )}
       >
-        <Clock className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+        <Timer className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
         {!compactIdle && <span className="truncate tabular-nums" aria-hidden="true">{chipText}</span>}
       </button>
       {chipToggle}
@@ -436,7 +436,7 @@ export function TimerWidget({
       ref={panelRef}
       id="timer-panel"
       role="region"
-      aria-label="Cronômetro"
+      aria-label="Foco"
       className={cn(
         'z-50 overflow-y-auto overscroll-contain border border-[#e5e7eb] bg-white shadow-xl rounded-xl',
         isDesktop
@@ -451,13 +451,13 @@ export function TimerWidget({
     >
       <div className="flex items-center justify-between border-b border-[#e5e7eb] bg-[#f8fafc] py-1 pl-3 pr-1">
         <span className="text-sm font-semibold text-[#0f172a]">
-          {isBreak ? `Pausa ${breakType === 'short' ? 'curta' : 'longa'}` : 'Pomodoro'}
+          {isBreak ? `Pausa ${breakType === 'short' ? 'curta' : 'longa'}` : 'Foco'}
         </span>
         <div className="flex items-center">
           <Button
             size="icon"
             variant="ghost"
-            className="h-11 w-11 lg:h-8 lg:w-8 rounded-lg text-[#556478] hover:text-[#0f172a] hover:bg-[#e5e7eb]"
+            className="h-11 w-11 rounded-lg text-[#556478] hover:text-[#0f172a] hover:bg-[#e5e7eb]"
             onClick={() => setSoundEnabled(!soundEnabled)}
             data-testid="button-toggle-sound"
             aria-label={soundEnabled ? 'Desativar som' : 'Ativar som'}
@@ -467,10 +467,10 @@ export function TimerWidget({
           <Button
             size="icon"
             variant="ghost"
-            className="h-11 w-11 lg:h-8 lg:w-8 rounded-lg text-[#556478] hover:text-[#0f172a] hover:bg-[#e5e7eb]"
+            className="h-11 w-11 rounded-lg text-[#556478] hover:text-[#0f172a] hover:bg-[#e5e7eb]"
             onClick={() => closePanel(true)}
             data-testid="button-minimize-timer"
-            aria-label="Fechar cronômetro"
+            aria-label="Fechar painel de foco"
           >
             <X className="h-4 w-4" />
           </Button>
@@ -517,7 +517,7 @@ export function TimerWidget({
                 data-testid="select-timer-task"
                 value={activeTask && tasks.some((t) => t.id === activeTask.id) ? activeTask.id : ''}
                 onChange={(e) => onPickTask?.(e.target.value || null)}
-                className="h-11 lg:h-9 w-full truncate rounded-lg border border-[#cbd5e1] bg-white px-2 text-sm text-[#0f172a] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#4f46e5]"
+                className="h-11 w-full truncate rounded-lg border border-[#cbd5e1] bg-white px-2 text-sm text-[#0f172a]"
               >
                 <option value="">Sem tarefa (foco livre)</option>
                 {tasks.map((t) => (
@@ -537,7 +537,7 @@ export function TimerWidget({
                       size="sm"
                       data-testid="button-duration-selector"
                       aria-label={`Duração do foco: ${selectedDuration / 60} minutos`}
-                      className="h-11 lg:h-9 min-w-[76px] rounded-lg border-[#e5e7eb] bg-transparent text-sm text-[#556478] hover:bg-[#f1f5f9] hover:text-[#0f172a]"
+                      className="h-11 min-w-[76px] rounded-lg border-[#e5e7eb] bg-transparent text-sm text-[#556478] hover:bg-[#f1f5f9] hover:text-[#0f172a]"
                     >
                       <Settings className="h-4 w-4 mr-2" aria-hidden="true" />
                       {selectedDuration / 60}m
@@ -555,7 +555,7 @@ export function TimerWidget({
                           setTotalTime(duration.value);
                         }}
                         data-testid={`menu-duration-${duration.value / 60}`}
-                        className="min-h-[44px] lg:min-h-0 text-sm focus:bg-[#eef2ff] focus:text-[#4f46e5] cursor-pointer rounded-md"
+                        className="min-h-[44px] text-sm focus:bg-[#eef2ff] focus:text-[#4f46e5] cursor-pointer rounded-md"
                       >
                         {duration.label}
                         {selectedDuration === duration.value && <span className="ml-auto text-[#4f46e5]">✓</span>}
@@ -566,7 +566,7 @@ export function TimerWidget({
                 <Button
                   onClick={startTimer}
                   data-testid="button-start-timer"
-                  className="h-11 lg:h-9 flex-1 rounded-lg bg-[#4f46e5] px-4 text-sm font-medium text-white hover:bg-[#4338ca]"
+                  className="h-11 flex-1 rounded-lg bg-[#4f46e5] px-4 text-sm font-medium text-white hover:bg-[#4338ca]"
                 >
                   <Play className="h-4 w-4 mr-1.5 fill-current" aria-hidden="true" />
                   Iniciar
@@ -575,12 +575,12 @@ export function TimerWidget({
             ) : (
               <>
                 {isPaused ? (
-                  <Button onClick={resumeTimer} className="h-11 lg:h-9 flex-1 rounded-lg bg-[#4f46e5] text-sm font-medium text-white hover:bg-[#4338ca]" data-testid="button-resume-timer">
+                  <Button onClick={resumeTimer} className="h-11 flex-1 rounded-lg bg-[#4f46e5] text-sm font-medium text-white hover:bg-[#4338ca]" data-testid="button-resume-timer">
                     <Play className="h-4 w-4 mr-1.5 fill-current" aria-hidden="true" />
                     Retomar
                   </Button>
                 ) : (
-                  <Button onClick={pauseTimer} variant="outline" className="h-11 lg:h-9 flex-1 rounded-lg border-[#4f46e5] bg-transparent text-sm font-medium text-[#4f46e5] hover:bg-[#eef2ff]" data-testid="button-pause-timer">
+                  <Button onClick={pauseTimer} variant="outline" className="h-11 flex-1 rounded-lg border-[#4f46e5] bg-transparent text-sm font-medium text-[#4f46e5] hover:bg-[#eef2ff]" data-testid="button-pause-timer">
                     <Pause className="h-4 w-4 mr-1.5 fill-current" aria-hidden="true" />
                     Pausar
                   </Button>
@@ -588,7 +588,7 @@ export function TimerWidget({
                 <Button
                   onClick={stopTimer}
                   variant="destructive"
-                  className="h-11 lg:h-9 rounded-lg bg-[#b91c1c] px-3 text-sm font-medium hover:bg-[#991b1b]"
+                  className="h-11 rounded-lg bg-[#b91c1c] px-3 text-sm font-medium hover:bg-[#991b1b]"
                   data-testid="button-stop-timer"
                   title="Finalizar e salvar sessão"
                 >
@@ -605,7 +605,7 @@ export function TimerWidget({
                 variant="outline"
                 size="sm"
                 onClick={() => startBreak('short')}
-                className="h-11 lg:h-9 rounded-lg border-[#e5e7eb] px-2 text-sm text-[#15803d] hover:bg-[#f0fdf4] hover:border-[#86efac]"
+                className="h-11 rounded-lg border-[#e5e7eb] px-2 text-sm text-[#15803d] hover:bg-[#f0fdf4] hover:border-[#86efac]"
                 data-testid="button-short-break"
               >
                 <Coffee className="h-4 w-4 mr-1.5" aria-hidden="true" />
@@ -615,7 +615,7 @@ export function TimerWidget({
                 variant="outline"
                 size="sm"
                 onClick={() => startBreak('long')}
-                className="h-11 lg:h-9 rounded-lg border-[#e5e7eb] px-2 text-sm text-[#15803d] hover:bg-[#f0fdf4] hover:border-[#86efac]"
+                className="h-11 rounded-lg border-[#e5e7eb] px-2 text-sm text-[#15803d] hover:bg-[#f0fdf4] hover:border-[#86efac]"
                 data-testid="button-long-break"
               >
                 <Coffee className="h-4 w-4 mr-1.5" aria-hidden="true" />
@@ -633,7 +633,7 @@ export function TimerWidget({
           aria-expanded={showDetails}
           aria-controls="timer-details"
           data-testid="button-timer-details"
-          className="flex h-11 lg:h-9 w-full items-center justify-between px-3 text-sm font-medium text-[#334155] hover:bg-[#f1f5f9] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#4f46e5]"
+          className="flex h-11 w-full items-center justify-between px-3 text-sm font-medium text-[#334155] hover:bg-[#f1f5f9]"
         >
           Detalhes
           <ChevronDown className={cn('h-4 w-4 transition-transform', showDetails && 'rotate-180')} aria-hidden="true" />
