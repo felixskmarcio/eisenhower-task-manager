@@ -10,7 +10,7 @@
   position: relative;
   background: var(--stage);
   color: var(--text);
-  font-family: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   width: 100%;
 }
@@ -186,7 +186,7 @@ body:has(.fib-root) { background: #0e0904; }
 .fib-submit-sm { padding: 0 26px; height: 44px; justify-content: center; }
 .fib-or { display: flex; align-items: center; gap: 14px; margin: calc(22 * var(--u)) 0; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.2em; }
 .fib-or::before, .fib-or::after { content: ''; flex: 1; height: 1px; background: rgba(245, 244, 247, 0.12); }
-.fib-dialog { background: #151210; border: 1px solid rgba(231, 189, 100, 0.2); color: var(--text); border-radius: 18px; font-family: 'Geist', system-ui, sans-serif; }
+.fib-dialog { background: #151210; border: 1px solid rgba(231, 189, 100, 0.2); color: var(--text); border-radius: 18px; font-family: var(--font-sans); }
 .fib-dialog-t { font-weight: 500; font-size: 22px; letter-spacing: -0.02em; }
 .fib-dialog-d { color: var(--muted); }
 .fib-ghost { color: var(--muted); border-radius: 999px; }
@@ -229,7 +229,7 @@ body:has(.fib-root) { background: #0e0904; }
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid rgba(231, 189, 100, 0.14) !important;
-  font-family: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: var(--font-sans);
   --primary: 38 72% 62%;
   --muted-foreground: 32 14% 68%;
 }
@@ -259,7 +259,7 @@ body:has(.fib-root) { background: #0e0904; }
   --glass-border: rgba(231, 189, 100, 0.16);
   --glass-blur: 14px;
   --color-accent: #e7bd64;
-  font-family: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: var(--font-sans);
 
   /* tokens shadcn (hsl) — reescala a paleta clara padrão para o escuro Energy Fibres */
   --background: 24 55% 4%;

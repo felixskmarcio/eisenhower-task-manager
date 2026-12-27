@@ -5,7 +5,7 @@
 body {
   background-color: #f7f8fa;
   color: var(--color-light);
-  font-family: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: var(--font-sans);
 }
 
 /* Container principal */
@@ -219,7 +219,7 @@ button[type="submit"] {
   border: 1px dashed var(--industrial-border);
   color: var(--industrial-text-muted);
   font-size: 0.7rem;
-  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  font-family: var(--font-mono);
   text-transform: uppercase;
   letter-spacing: 0.1em;
   cursor: pointer;

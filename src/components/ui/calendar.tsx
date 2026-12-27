@@ -18,6 +18,7 @@ function Calendar({
   return (
     <DayPicker
       locale={ptBR}
+      labels={{ labelPrevious: () => "Mês anterior", labelNext: () => "Próximo mês" }}
       showOutsideDays={showOutsideDays}
       className={cn("p-3 pointer-events-auto", className)}
       classNames={{

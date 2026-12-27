@@ -16,7 +16,7 @@
     background: #fff;
     border-top: 1px solid #e5e7eb;
     padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-    font-family: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    font-family: var(--font-sans);
   }
 
   .op-tabbar a {

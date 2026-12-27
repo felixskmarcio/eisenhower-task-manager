@@ -19,9 +19,6 @@ import {
   DialogTitle,
 } from "../components/ui/dialog";
 import { renderGoogleButton } from '../services/googleIdentity';
-import '@fontsource/geist/400.css';
-import '@fontsource/geist/500.css';
-import '@fontsource/geist/600.css';
 import '@/styles/op-light.css';
 import '@/styles/adapt.css';
 

@@ -46,7 +46,7 @@
   --quadrant-eliminar-surface: #f1f5f9;
   --quadrant-eliminar-border: rgba(100, 116, 139, 0.2);
 
-  font-family: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: var(--font-sans);
 
   /* tokens shadcn (hsl) — paleta clara consistente */
   --background: 240 20% 98%;
@@ -83,8 +83,7 @@
   color: #0f172a;
 }
 
-.op-light .font-mono,
-.op-light .font-display {
+.op-light .font-mono {
   font-family: inherit !important;
   font-style: normal !important;
 }
@@ -110,7 +109,7 @@
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   border-bottom: 1px solid #e5e7eb !important;
-  font-family: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: var(--font-sans);
   --primary: 243 75% 59%;
   --muted-foreground: 215 19% 38%;
 }
@@ -257,7 +256,7 @@ main.op-light-main,
   background: radial-gradient(ellipse 90% 70% at 50% 55%, #3a2811 0%, #0e0904 100%) #0e0904;
   display: flex;
   flex-direction: column;
-  font-family: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: var(--font-sans);
   color: #0f172a;
 }
 
@@ -327,9 +326,6 @@ main.op-light-main,
 .op-auth-dialog-t { color: #0f172a; }
 .op-auth-dialog-d { color: #556478; }
 
-/* botão primário "industrial" (Admin) no mundo claro */
-.op-light .btn-industrial-primary { color: #fff !important; }
-
 /* botão de fechar dos diálogos no mundo claro */
 .op-light[role="dialog"] > button.absolute { color: #556478; }
 
@@ -359,7 +355,7 @@ main.op-light-main,
 .op-page-header-main { display: flex; align-items: center; gap: 8px; min-width: 0; }
 
 .op-page-header h1 {
-  font-family: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: var(--font-sans);
   font-size: 26px;
   font-weight: 600;
   letter-spacing: -0.015em;
@@ -454,6 +450,9 @@ main.op-light-main,
 .op-light .task-grip:hover { background: #f1f5f9; color: var(--industrial-text); }
 .op-light .task-grip:active { cursor: grabbing; }
 @media (pointer: coarse) { .op-light .task-grip { display: none; } }
+/* sem alça no toque: uma linha diz como mover */
+.op-light .touch-move-hint { display: none; margin: 0; font-size: 13px; line-height: 1.5; color: #556478; }
+@media (pointer: coarse) { .op-light .touch-move-hint { display: block; } }
 /* o cartão não é mais alça: texto selecionável, cursor normal */
 .op-light .matrix-card-draggable { cursor: default; user-select: text; -webkit-user-select: text; }
 .op-light .matrix-card-draggable:active { cursor: default; }
@@ -554,13 +553,6 @@ main.op-light-main,
 .op-light [class*="text-[9px]"],
 .op-light [class*="text-[10px]"],
 .op-light [class*="text-[11px]"] { font-size: 12px; }
-.op-light .btn-industrial,
-.op-light .input-industrial,
-.op-light .input-industrial input {
-  text-transform: none;
-  letter-spacing: 0;
-  font-family: inherit;
-}
 
 /* prazo da tarefa: texto + ícone, nunca só cor (contraste >= 4.5:1 sobre o fundo de cada chip) */
 .op-light .task-row-meta > .task-due { padding: 0 6px; border-radius: 6px; border: 1px solid transparent; font-weight: 500; }
@@ -620,11 +612,11 @@ html body:has(.op-auth-page) { background-color: #0e0904; }
 /* ---------- foco visível: um único token para o app inteiro ----------
    2px índigo com 2px de afastamento em links, botões, chips, abas, cartões e campos.
    Substitui os anéis (ring) e contornos soltos de cada componente. */
-.op-light, .op-shell-header, .op-tabbar,
+.op-light, .op-shell-header, .op-tabbar, .op-timer-panel, [data-sonner-toast],
 [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="tooltip"] { --focus-ring: #4f46e5; }
 
 /* inclui o que o Radix renderiza em portais, fora de .op-light (painel de filtro, menu "...", calendário, selects, diálogos) */
-:is(.op-light, .op-shell-header, .op-tabbar, [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"])
+:is(.op-light, .op-shell-header, .op-tabbar, .op-timer-panel, [data-sonner-toast], [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"])
   :is(a, button, input, textarea, select, summary, [role="button"], [role="tab"], [role="switch"],
       [role="checkbox"], [role="combobox"], [role="slider"], [role="menuitem"], [role="option"], [tabindex]:not([tabindex="-1"])):focus-visible {
   outline: 2px solid var(--focus-ring);
@@ -632,8 +624,12 @@ html body:has(.op-auth-page) { background-color: #0e0904; }
   box-shadow: none;
 }
 /* main.css pinta a borda de qualquer campo focado de amarelo (legado); em portais e no app a borda fica neutra */
-:is(.op-light, [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]) :is(input, textarea, select):focus,
-:is(.op-light, [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]) :is(input, textarea, select):focus-visible { border-color: #4f46e5; }
+:is(.op-light, .op-timer-panel, [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]) :is(input, textarea, select):focus,
+:is(.op-light, .op-timer-panel, [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]) :is(input, textarea, select):focus-visible { border-color: #4f46e5; }
 
 /* barra inferior encostada nas bordas da tela: o contorno fica por dentro */
 .op-tabbar a:focus-visible { outline-offset: -4px; }
+/* o cartão, o rodapé do painel de foco e a lista de tags do filtro cortam o que passa da borda: o contorno também fica por dentro */
+.op-light .matrix-task-card :is(.task-icon-btn, .task-complete-btn, .task-grip):focus-visible,
+.op-timer-panel button[aria-expanded]:not([aria-haspopup]):focus-visible,
+[data-radix-popper-content-wrapper] .tag-filter-panel [role="group"] button:focus-visible { outline-offset: -2px; }

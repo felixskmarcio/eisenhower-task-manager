@@ -1,5 +1,8 @@
 // Prazo da tarefa: o campo start_date do servidor é tratado como o prazo em toda a interface.
-// Os dias são comparados no fuso local do usuário (o calendário grava a meia-noite local).
+// O prazo é um DIA de calendário, não um instante: o app envia só 'YYYY-MM-DD' e o servidor devolve
+// '...T00:00:00.000Z'. As duas formas valem o mesmo dia em qualquer fuso. Prazos antigos foram gravados
+// como a meia-noite local de quem criou (ex.: 03:00Z em São Paulo) e continuam lidos como dia local.
+// Todo ponto que lê ou grava start_date usa parseDue, toDueDay e dueForServer; nunca new Date(start_date).
 
 export type DueState = 'overdue' | 'today' | 'tomorrow' | 'later';
 
@@ -23,10 +26,12 @@ const civilDay = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(
 const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /**
- * Lê o prazo. Texto só com data ("2026-12-27") é o dia LOCAL daquela data (não meia-noite UTC,
- * que no fuso -03 cairia no dia anterior). Data com hora segue como instante e é vista no fuso local.
+ * Lê o prazo como Date local, pronto para o calendário e para format(). Dia de calendário ("2026-12-27"
+ * ou exatamente meia-noite UTC) vira o começo daquele dia no fuso de quem vê. Qualquer outro instante é
+ * legado e é visto no fuso local. Um Date já é local e passa direto.
  */
-export function parseDue(value: string | Date): Date | null {
+export function parseDue(value?: string | Date | null): Date | null {
+  if (!value) return null;
   if (typeof value === 'string') {
     const m = DATE_ONLY.exec(value.trim());
     if (m) {
@@ -37,20 +42,40 @@ export function parseDue(value: string | Date): Date | null {
     }
   }
   const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? null : d;
+  if (Number.isNaN(d.getTime())) return null;
+  if (typeof value === 'string' && d.getTime() % DAY_MS === 0) return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+  return d;
 }
 
 const two = (n: number) => String(n).padStart(2, '0');
 
+/** Grava o prazo: o dia local de um Date (o que o calendário devolve) como 'YYYY-MM-DD'. */
+export const toDueDay = (d: Date): string => `${String(d.getFullYear()).padStart(4, '0')}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+
+/**
+ * Prazo como vai para o servidor: dia de calendário sai como 'YYYY-MM-DD'; instante legado sai intacto,
+ * para que editar outro campo ou desfazer não mude o dia dele. Vazio vira null.
+ */
+export function dueForServer(value?: string | null): string | null {
+  if (!value) return null;
+  const t = new Date(value).getTime();
+  return t % DAY_MS === 0 ? new Date(t).toISOString().slice(0, 10) : value;
+}
+
+/** Dia 'YYYY-MM-DD' quando o prazo não tem hora (dia de calendário ou meia-noite local legada); senão null. */
+export function dueDayOnly(value: string | Date): string | null {
+  const d = parseDue(value);
+  // Compara com o começo do dia local: em alguns fusos o horário de verão começa à meia-noite e o dia abre à 1h.
+  return d && d.getTime() === new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() ? toDueDay(d) : null;
+}
+
 /** Número do dia local (inteiro) do prazo, ou null se vazio ou inválido. */
 export function dueDayNumber(value?: string | Date | null): number | null {
-  if (!value) return null;
   const d = parseDue(value);
   return d ? civilDay(d) : null;
 }
 
 export function getDueInfo(value?: string | Date | null, now: Date = new Date()): DueInfo | null {
-  if (!value) return null;
   const d = parseDue(value);
   if (!d) return null;
   const days = civilDay(d) - civilDay(now);

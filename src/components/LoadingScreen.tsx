@@ -1,6 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import '@fontsource/geist/400.css';
-import '@fontsource/geist/500.css';
 import '@/styles/fibres.css';
 import { motion, AnimatePresence } from 'framer-motion';
 

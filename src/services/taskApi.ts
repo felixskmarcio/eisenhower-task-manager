@@ -1,4 +1,5 @@
 import { apiRequest } from './apiClient';
+import { dueForServer } from '@/lib/taskDue';
 import type { Task } from './types';
 
 /**
@@ -6,12 +7,6 @@ import type { Task } from './types';
  * o servidor rejeita campos que ele mesmo calcula (completed_at, created_at, user_id),
  * então eles são descartados aqui. O dono da tarefa é sempre o usuário do token.
  */
-
-const dateField = (v: string | null | undefined): string | null | undefined => {
-  if (v === undefined) return undefined;
-  if (v === null || v === '') return null;
-  return v;
-};
 
 function toPayload(task: Partial<Task>, opts: { withId: boolean }): Record<string, unknown> {
   const payload: Record<string, unknown> = {
@@ -24,7 +19,7 @@ function toPayload(task: Partial<Task>, opts: { withId: boolean }): Record<strin
     completed: task.completed,
     tags: task.tags,
     time_spent: task.time_spent,
-    start_date: dateField(task.start_date),
+    start_date: task.start_date === undefined ? undefined : dueForServer(task.start_date),
   };
   // undefined = "não mexa nesse campo": tira do corpo em vez de mandar null por engano.
   for (const key of Object.keys(payload)) if (payload[key] === undefined) delete payload[key];

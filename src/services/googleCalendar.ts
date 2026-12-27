@@ -1,6 +1,7 @@
 import { getCalendarAccessToken as getAccessToken } from './googleIdentity';
 import { logError, ErrorType } from '@/lib/logError';
 import { QUADRANT_LABELS } from '@/lib/quadrants';
+import { dueDayOnly } from '@/lib/taskDue';
 import { toast } from '@/hooks/use-toast';
 
 // Adicionar declaração para o tipo Window global com gapi
@@ -149,20 +150,16 @@ export const eventIdFor = (taskId: string): string => {
   return 'task' + Array.from(taskId, c => c.charCodeAt(0).toString(16).padStart(4, '0')).join('');
 };
 
-const pad = (n: number) => String(n).padStart(2, '0');
-const localDay = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-
-// Data sem hora (meia-noite local ou UTC) vira evento de dia inteiro. Os campos que não se usam vão
+// Prazo sem hora (dia de calendário ou meia-noite local legada) vira evento de dia inteiro. Os campos que não se usam vão
 // como null para o patch conseguir trocar entre dia inteiro e horário.
 const eventTimes = (value: string | Date) => {
-  const start = new Date(value);
-  const utcMidnight = start.toISOString().endsWith('T00:00:00.000Z');
-  if (utcMidnight || (start.getHours() === 0 && start.getMinutes() === 0)) {
-    const day = utcMidnight ? start.toISOString().slice(0, 10) : localDay(start);
+  const day = dueDayOnly(value);
+  if (day) {
     const next = new Date(`${day}T12:00:00Z`);
     next.setUTCDate(next.getUTCDate() + 1);
     return { start: { date: day, dateTime: null }, end: { date: next.toISOString().slice(0, 10), dateTime: null } };
   }
+  const start = new Date(value);
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const end = new Date(start.getTime() + 60 * 60 * 1000);
   return {

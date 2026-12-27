@@ -34,10 +34,8 @@ export const getAllUsers = async (
     role?: UserRole | '';
     active?: boolean | null;
   },
-  _sortBy?: string,
-  _sortOrder?: 'asc' | 'desc',
 ): Promise<{ users: UserProfile[]; total: number }> => {
-  // O servidor ordena por criado_em (mais novos primeiro); sortBy/sortOrder não são enviados.
+  // O servidor ordena por criado_em (mais novos primeiro).
   try {
     const qs = new URLSearchParams({ limit: String(pageSize), offset: String((page - 1) * pageSize) });
     if (filters?.search) qs.set('q', filters.search);

@@ -14,6 +14,7 @@ import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
+import { parseDue, toDueDay } from '@/lib/taskDue';
 
 interface AddTaskModalProps {
   isOpen: boolean;
@@ -24,7 +25,7 @@ interface AddTaskModalProps {
     urgency: number;
     importance: number;
     tags?: string[];
-    start_date?: string | Date | null;
+    start_date?: string | null;
   };
   setNewTask: React.Dispatch<React.SetStateAction<{
     title: string;
@@ -32,7 +33,7 @@ interface AddTaskModalProps {
     urgency: number;
     importance: number;
     tags?: string[];
-    start_date?: string | Date | null;
+    start_date?: string | null;
   }>>;
   onAddTask: () => void;
   // Respostas de Urgente/Importante: a tarefa só é criada depois das duas.
@@ -62,6 +63,7 @@ const AddTaskModal = ({
 
   if (!isOpen) return null;
 
+  const due = parseDue(newTask.start_date);
   const titleLength = newTask.title.trim().length;
   const titleTooLong = titleLength > TITLE_MAX;
   const missingAnswers = !(answered.urgent && answered.important);
@@ -89,7 +91,7 @@ const AddTaskModal = ({
   const handleDateSelect = (date: Date | undefined) => {
     setNewTask({
       ...newTask,
-      start_date: date ? date.toISOString() : null
+      start_date: date ? toDueDay(date) : null
     });
     setTimeout(() => setCalendarOpen(false), 100);
   };
@@ -222,8 +224,8 @@ const AddTaskModal = ({
                         `}
                     >
                       <CalendarIcon className="mr-2 h-4 w-4" />
-                      {newTask.start_date ? (
-                        format(new Date(newTask.start_date), "PPP", { locale: ptBR })
+                      {due ? (
+                        format(due, "PPP", { locale: ptBR })
                       ) : (
                         <span>Definir prazo (opcional)</span>
                       )}
@@ -232,7 +234,8 @@ const AddTaskModal = ({
                   <PopoverContent className="w-auto p-0 border-[#e5e7eb] bg-white rounded-lg" align="start">
                     <Calendar
                       mode="single"
-                      selected={newTask.start_date ? new Date(newTask.start_date) : undefined}
+                      selected={due ?? undefined}
+                      defaultMonth={due ?? undefined}
                       onSelect={handleDateSelect}
                       initialFocus
                       className="p-3 bg-white text-[#0f172a] border-[#e5e7eb]"

@@ -19,6 +19,7 @@ import { ptBR } from 'date-fns/locale';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { TITLE_MAX } from '@/lib/quadrants';
+import { parseDue, toDueDay } from '@/lib/taskDue';
 
 interface EditTaskModalProps {
   isOpen: boolean;
@@ -30,7 +31,7 @@ interface EditTaskModalProps {
     urgency: number;
     importance: number;
     completed: boolean;
-    start_date?: string | Date | null;
+    start_date?: string | null;
     tags?: string[];
   };
   onSave: (task: {
@@ -40,7 +41,7 @@ interface EditTaskModalProps {
     urgency: number;
     importance: number;
     completed: boolean;
-    start_date?: string | Date | null;
+    start_date?: string | null;
     tags?: string[];
   }) => void;
   onDelete?: (taskId: string) => void;
@@ -61,6 +62,8 @@ const EditTaskModal = ({
   const [errors, setErrors] = useState<{ title?: string }>({});
   const [touched, setTouched] = useState<{ title?: boolean; description?: boolean }>({});
   const titleInputRef = useRef<HTMLInputElement>(null);
+  // Ao cancelar a exclusão, o foco volta ao botão Excluir (que é montado de novo).
+  const returnToDelete = useRef(false);
 
   useEffect(() => {
     setEditedTask(task);
@@ -121,26 +124,33 @@ const EditTaskModal = ({
     onClose();
   };
 
+  const cancelDelete = () => {
+    returnToDelete.current = true;
+    setShowDeleteConfirm(false);
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && e.ctrlKey) {
       handleSubmit();
     }
-    if (e.key === 'Escape') {
-      if (showDeleteConfirm) {
-        setShowDeleteConfirm(false);
-      } else {
-        onClose();
-      }
-    }
   };
 
   if (!isOpen) return null;
+
+  const due = parseDue(editedTask.start_date);
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         className="op-light sm:max-w-[540px] max-h-[90vh] overflow-y-auto p-0 gap-0 border-[1px] rounded-2xl shadow-xl bg-white text-[#0f172a] border-[#e5e7eb]"
         onKeyDown={handleKeyDown}
+        onEscapeKeyDown={(e) => {
+          // Esc na confirmação desiste só da exclusão; o diálogo continua aberto.
+          if (showDeleteConfirm) {
+            e.preventDefault();
+            cancelDelete();
+          }
+        }}
         aria-labelledby="edit-task-title"
         aria-describedby="edit-task-description"
       >
@@ -250,15 +260,15 @@ const EditTaskModal = ({
                   <PopoverTrigger asChild>
                     <Button
                       variant="outline"
-                      aria-label={editedTask.start_date ? `Prazo selecionado: ${format(new Date(editedTask.start_date), "PPP", { locale: ptBR })}` : "Definir prazo"}
+                      aria-label={due ? `Prazo selecionado: ${format(due, "PPP", { locale: ptBR })}` : "Definir prazo"}
                       className={cn(
                         "w-full justify-start text-left h-9 text-xs rounded-lg border bg-white border-[#e5e7eb] hover:bg-[#f1f5f9] hover:text-[#4f46e5]",
                         !editedTask.start_date && "text-[#556478]"
                       )}
                     >
                       <span className="truncate">
-                        {editedTask.start_date
-                          ? format(new Date(editedTask.start_date), "dd/MM/yyyy", { locale: ptBR })
+                        {due
+                          ? format(due, "dd/MM/yyyy", { locale: ptBR })
                           : "Definir prazo"
                         }
                       </span>
@@ -267,8 +277,9 @@ const EditTaskModal = ({
                   <PopoverContent className="w-auto p-0 border-[#e5e7eb] bg-white rounded-lg" align="start">
                     <Calendar
                       mode="single"
-                      selected={editedTask.start_date ? new Date(editedTask.start_date) : undefined}
-                      onSelect={(date) => setEditedTask(prev => ({ ...prev, start_date: date?.toISOString() || null }))}
+                      selected={due ?? undefined}
+                      defaultMonth={due ?? undefined}
+                      onSelect={(date) => setEditedTask(prev => ({ ...prev, start_date: date ? toDueDay(date) : null }))}
                       initialFocus
                       className="p-3 bg-white text-[#0f172a] border-[#e5e7eb]"
                     />
@@ -278,7 +289,7 @@ const EditTaskModal = ({
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="text-[10px] h-6 px-2 text-[#b91c1c] hover:text-[#ef4444] hover:bg-[#ef4444]/10 border border-[#e5e7eb] rounded-lg w-full"
+                    className="text-[10px] h-6 px-2 text-[#b91c1c] hover:text-[#991b1b] hover:bg-[#ef4444]/10 border border-[#e5e7eb] rounded-lg w-full"
                     onClick={() => setEditedTask(prev => ({ ...prev, start_date: null }))}
                   >
                     Limpar prazo
@@ -357,16 +368,17 @@ const EditTaskModal = ({
                 exit={{ opacity: 0, y: -10 }}
                 className="flex flex-col gap-3"
               >
-                <div className="flex items-center gap-2 p-3 border bg-[#ef4444]/10 border-[#ef4444]/30 rounded-lg">
+                <div role="alert" className="flex items-center gap-2 p-3 border bg-[#ef4444]/10 border-[#ef4444]/30 rounded-lg">
                   <AlertTriangle className="h-4 w-4 text-[#b91c1c] flex-shrink-0" />
-                  <p className="text-xs text-[#dc2626]">
-                    Confirmar exclusão? Você poderá desfazer com Ctrl+Z.
+                  <p className="text-xs text-[#991b1b]">
+                    Confirmar exclusão? Você poderá desfazer pelo aviso ou com Ctrl+Z.
                   </p>
                 </div>
                 <div className="flex justify-end gap-2">
                   <Button
                     variant="outline"
-                    onClick={() => setShowDeleteConfirm(false)}
+                    autoFocus
+                    onClick={cancelDelete}
                     className="rounded-lg border-[#e5e7eb] text-[#556478] hover:bg-[#e5e7eb] hover:text-[#0f172a] text-xs"
                   >
                     Cancelar
@@ -374,7 +386,7 @@ const EditTaskModal = ({
                   <Button
                     variant="destructive"
                     onClick={handleDelete}
-                    className="rounded-lg bg-[#ef4444] hover:bg-[#dc2626] text-xs"
+                    className="rounded-lg bg-[#dc2626] text-white hover:bg-[#b91c1c] text-xs"
                   >
                     <Trash2 className="h-4 w-4 mr-1" />
                     Excluir
@@ -391,8 +403,14 @@ const EditTaskModal = ({
               >
                 <Button
                   variant="ghost"
+                  ref={(el) => {
+                    if (el && returnToDelete.current) {
+                      returnToDelete.current = false;
+                      el.focus();
+                    }
+                  }}
                   onClick={() => setShowDeleteConfirm(true)}
-                  className="rounded-lg text-[#b91c1c] hover:text-[#ef4444] hover:bg-[#ef4444]/10 text-xs"
+                  className="rounded-lg text-[#b91c1c] hover:text-[#991b1b] hover:bg-[#ef4444]/10 text-xs"
                 >
                   <Trash2 className="h-4 w-4 mr-1" />
                   Excluir

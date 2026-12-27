@@ -1,7 +1,6 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
   isAdmin,
   getAllUsers,
@@ -15,10 +14,11 @@ import {
   UserRole
 } from '@/services/authorization';
 import { toast } from '@/hooks/use-toast';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { PageHeader } from '@/components/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
 import {
   Dialog,
   DialogContent,
@@ -45,7 +45,6 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import {
-  Users,
   Plus,
   Pencil,
   KeyRound,
@@ -54,16 +53,85 @@ import {
   ChevronLeft,
   ChevronRight,
   Shield,
-  ShieldOff,
+  User,
   RefreshCw,
   UserCheck,
   UserX,
-  Server
+  type LucideIcon,
 } from 'lucide-react';
 
+const FIELD_CLASS =
+  'h-11 rounded-lg border-[#cbd5e1] bg-white text-sm text-[#0f172a] placeholder:text-[#64748b] focus-visible:ring-[#4f46e5]';
+const SELECT_ITEM_CLASS = 'min-h-[44px] rounded-md focus:bg-[#eef2ff] focus:text-[#3730a3]';
+
+interface UserAction {
+  key: 'toggle' | 'edit' | 'password' | 'delete';
+  /** Texto curto, visível no celular. */
+  label: string;
+  /** Nome acessível: diz a ação e a pessoa. */
+  name: string;
+  icon: LucideIcon;
+  danger?: boolean;
+  run: () => void;
+}
+
+const formatDate = (iso: string) => new Date(iso).toLocaleDateString('pt-BR');
+
+const RoleTag = ({ role }: { role: UserRole }) => {
+  const admin = role === 'ADM';
+  const Icon = admin ? Shield : User;
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border px-2 py-1 text-xs font-medium ${
+        admin ? 'border-[#c7d2fe] bg-[#eef2ff] text-[#3730a3]' : 'border-[#e5e7eb] bg-[#f8fafc] text-[#475569]'
+      }`}
+    >
+      <Icon className="h-3 w-3" aria-hidden="true" />
+      {admin ? 'Administrador' : 'Usuário'}
+    </span>
+  );
+};
+
+const StatusTag = ({ active }: { active: boolean }) => (
+  <span className={`inline-flex items-center gap-2 text-xs ${active ? 'text-[#0f172a]' : 'text-[#556478]'}`}>
+    <span className={`h-1.5 w-1.5 rounded-full ${active ? 'bg-[#15803d]' : 'bg-[#b91c1c]'}`} aria-hidden="true" />
+    {active ? 'Ativo' : 'Inativo'}
+  </span>
+);
+
+const UserIdentity = ({ user }: { user: UserProfile }) => (
+  <>
+    <p className="text-sm font-medium text-[#0f172a] [overflow-wrap:anywhere]">{user.nome || 'Sem nome'}</p>
+    <p className="mt-0.5 text-sm text-[#556478] [overflow-wrap:anywhere]">{user.email || 'Sem e-mail'}</p>
+  </>
+);
+
+/** As mesmas ações nas duas visões; no celular o texto aparece sob o ícone. */
+const UserActions = ({ userId, actions, showLabels }: { userId: string; actions: UserAction[]; showLabels: boolean }) => (
+  <div className={showLabels ? 'grid grid-cols-4' : 'flex justify-end'}>
+    {actions.map(({ key, label, name, icon: Icon, danger, run }) => (
+      <button
+        key={key}
+        type="button"
+        onClick={run}
+        aria-label={name}
+        title={showLabels ? undefined : name}
+        data-testid={`button-${key}-${userId}`}
+        className={`inline-flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-1 rounded-lg py-1.5 text-xs text-[#556478] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4f46e5] ${
+          danger ? 'hover:bg-red-50 hover:text-red-700' : 'hover:bg-[#f1f5f9] hover:text-[#0f172a]'
+        }`}
+      >
+        <Icon className="h-4 w-4" aria-hidden="true" />
+        {showLabels && label}
+      </button>
+    ))}
+  </div>
+);
+
 const AdminPage = () => {
-  const { user, profile } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
 
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [totalUsers, setTotalUsers] = useState(0);
@@ -75,8 +143,6 @@ const AdminPage = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [roleFilter, setRoleFilter] = useState<UserRole | ''>('');
   const [activeFilter, setActiveFilter] = useState<boolean | null>(null);
-  const [sortBy, setSortBy] = useState('criado_em');
-  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -85,6 +151,15 @@ const AdminPage = () => {
   const [newPassword, setNewPassword] = useState('');
   const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
   const [formLoading, setFormLoading] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
+  // Os diálogos não têm gatilho próprio, então o Radix não devolve o foco sozinho: guardamos quem abriu.
+  const openerRef = useRef<HTMLElement | null>(null);
+  const rememberOpener = () => {
+    openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  };
+  const returnFocus = () => {
+    if (openerRef.current?.isConnected) openerRef.current.focus();
+  };
 
   const [formData, setFormData] = useState({
     nome: '',
@@ -121,9 +196,7 @@ const AdminPage = () => {
       const { users: loadedUsers, total } = await getAllUsers(
         page,
         pageSize,
-        { search: searchTerm, role: roleFilter, active: activeFilter },
-        sortBy,
-        sortOrder
+        { search: searchTerm, role: roleFilter, active: activeFilter }
       );
       setUsers(loadedUsers);
       setTotalUsers(total);
@@ -137,7 +210,7 @@ const AdminPage = () => {
     } finally {
       setLoading(false);
     }
-  }, [page, pageSize, searchTerm, roleFilter, activeFilter, sortBy, sortOrder]);
+  }, [page, pageSize, searchTerm, roleFilter, activeFilter]);
 
   useEffect(() => {
     checkAdminAccess();
@@ -229,7 +302,9 @@ const AdminPage = () => {
       });
       setIsDeleteDialogOpen(false);
       setSelectedUser(null);
-      loadUsers();
+      await loadUsers();
+      // A linha sumiu com o botão que tinha o foco: a lista recebe o foco no lugar dele.
+      window.setTimeout(() => listRef.current?.focus(), 0);
     } else {
       toast({
         title: 'Não foi possível excluir',
@@ -260,6 +335,7 @@ const AdminPage = () => {
   };
 
   const openEditModal = (userToEdit: UserProfile) => {
+    rememberOpener();
     setSelectedUser(userToEdit);
     setFormData({
       nome: userToEdit.nome || '',
@@ -271,6 +347,7 @@ const AdminPage = () => {
   };
 
   const openPasswordDialog = (target: UserProfile) => {
+    rememberOpener();
     setSelectedUser(target);
     setNewPassword('');
     setIsPasswordDialogOpen(true);
@@ -292,6 +369,7 @@ const AdminPage = () => {
   };
 
   const openDeleteDialog = (userToDelete: UserProfile) => {
+    rememberOpener();
     setSelectedUser(userToDelete);
     setIsDeleteDialogOpen(true);
   };
@@ -308,392 +386,260 @@ const AdminPage = () => {
 
   const totalPages = Math.ceil(totalUsers / pageSize);
 
+  const actionsFor = (u: UserProfile): UserAction[] => {
+    const who = u.nome || u.email || 'usuário sem nome';
+    return [
+      u.active
+        ? { key: 'toggle', label: 'Desativar', name: `Desativar ${who}`, icon: UserX, run: () => handleToggleUserStatus(u) }
+        : { key: 'toggle', label: 'Reativar', name: `Reativar ${who}`, icon: UserCheck, run: () => handleToggleUserStatus(u) },
+      { key: 'edit', label: 'Editar', name: `Editar ${who}`, icon: Pencil, run: () => openEditModal(u) },
+      { key: 'password', label: 'Senha', name: `Redefinir a senha de ${who}`, icon: KeyRound, run: () => openPasswordDialog(u) },
+      { key: 'delete', label: 'Excluir', name: `Excluir ${who}`, icon: Trash2, danger: true, run: () => openDeleteDialog(u) },
+    ];
+  };
+
   if (!hasAdminAccess) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-transparent w-full">
-        <div className="flex flex-col items-center space-y-4">
-          {/* Industrial Loader */}
-          <div className="relative w-16 h-16">
-            <div className="absolute inset-0 border-2 border-[var(--industrial-border)] rounded-sm"></div>
-            <div className="absolute inset-x-0 top-0 h-0.5 bg-[#4f46e5] animate-[scan_2s_ease-in-out_infinite]"></div>
-          </div>
-          <p className="text-[#4f46e5] font-mono text-sm uppercase tracking-widest animate-pulse">
-            Verificando permissão...
-          </p>
-        </div>
-      </div>
+      <p role="status" className="py-20 text-center text-sm text-[#556478]">
+        Verificando permissão...
+      </p>
     );
   }
 
-  // Animation variants
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    show: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.05
-      }
-    }
-  };
-
-  const itemVariants = {
-    hidden: { y: 20, opacity: 0 },
-    show: { y: 0, opacity: 1, transition: { type: "spring" as const, stiffness: 300, damping: 24 } }
-  };
-
   return (
-    <div className="min-h-screen w-full relative bg-transparent text-[#0f172a] font-sans selection:bg-[#4f46e5] selection:text-[#0f172a] pb-20">
+    <div className="min-h-screen bg-transparent text-[#0f172a] font-sans pb-8 lg:px-8 relative">
+      <div className="container mx-auto max-w-7xl">
+        <PageHeader
+          title="Administração"
+          subtitle="Gerencie usuários e permissões de acesso."
+          actions={
+            <Button
+              onClick={() => { rememberOpener(); resetForm(); setIsCreateModalOpen(true); }}
+              className="h-11 rounded-lg"
+              data-testid="button-create-user"
+            >
+              <Plus aria-hidden="true" />
+              Novo usuário
+            </Button>
+          }
+        />
 
-      {/* Background layer */}
-      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#4f46e5] to-transparent opacity-50 z-0"></div>
-
-      <div className="container mx-auto p-4 md:p-8 max-w-7xl relative z-10 pt-20">
-
-        {/* Header Module */}
-        <div className="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
-          <div className="flex items-start gap-4">
-            <div className="hidden sm:block p-3 bg-[#4f46e5]/10 border border-[#4f46e5]/30 rounded-lg shrink-0">
-              <Server className="h-8 w-8 text-[#4f46e5]" strokeWidth={1.5} />
-            </div>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-display font-medium text-[#0f172a] mb-1 uppercase sm:tracking-wider flex items-center gap-3">
-                Administração
-              </h1>
-              <p className="text-sm font-mono text-[#556478] uppercase tracking-widest">
-                Gerencie usuários e permissões de acesso
-              </p>
-            </div>
+        {/* Busca e filtros */}
+        <div className="mb-4 flex flex-col gap-2 lg:flex-row">
+          <div className="relative flex-1">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#556478]"
+              aria-hidden="true"
+            />
+            <Input
+              placeholder="Nome ou e-mail"
+              aria-label="Buscar usuários por nome ou e-mail"
+              value={searchTerm}
+              onChange={(e) => { setSearchTerm(e.target.value); setPage(1); }}
+              className={`${FIELD_CLASS} pl-10`}
+              data-testid="input-search-users"
+            />
           </div>
 
-          <Button
-            onClick={() => { resetForm(); setIsCreateModalOpen(true); }}
-            className="btn-industrial btn-industrial-primary text-white rounded-lg h-12 px-6 flex items-center gap-2"
-            data-testid="button-create-user"
-          >
-            <Plus className="h-4 w-4" />
-            Novo usuário
-          </Button>
-        </div>
+          <div className="flex flex-wrap gap-2">
+            <Select value={roleFilter || 'all'} onValueChange={(v) => { setRoleFilter(v === 'all' ? '' : v as UserRole); setPage(1); }}>
+              <SelectTrigger className={`${FIELD_CLASS} sm:w-[200px]`} data-testid="select-role-filter" aria-label="Filtrar por perfil">
+                <SelectValue placeholder="Perfil" />
+              </SelectTrigger>
+              <SelectContent className="op-light rounded-lg border-[#e5e7eb] bg-white text-[#0f172a]">
+                <SelectItem value="all" className={SELECT_ITEM_CLASS}>Todos os perfis</SelectItem>
+                <SelectItem value="ADM" className={SELECT_ITEM_CLASS}>Administradores</SelectItem>
+                <SelectItem value="USER" className={SELECT_ITEM_CLASS}>Usuários</SelectItem>
+              </SelectContent>
+            </Select>
 
-        {/* Controls Module */}
-        <div className="bg-[#f8fafc] backdrop-blur-xl border border-[#e5e7eb] p-5 rounded-lg mb-8">
-          <div className="flex flex-col lg:flex-row gap-4">
-            <div className="flex-1 relative group">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <Search className="h-4 w-4 text-[#556478] group-focus-within:text-[#4f46e5] transition-colors" />
-              </div>
-              <Input
-                placeholder="Buscar por nome ou e-mail..."
-                aria-label="Buscar usuários por nome ou e-mail"
-                value={searchTerm}
-                onChange={(e) => { setSearchTerm(e.target.value); setPage(1); }}
-                className="pl-10 h-10 w-full input-industrial rounded-lg bg-white border-[#e5e7eb] focus-visible:ring-0 focus-visible:border-[#4f46e5] text-[#0f172a] placeholder:text-[#64748b]"
-                data-testid="input-search-users"
-              />
-            </div>
+            <Select
+              value={activeFilter === null ? 'all' : activeFilter ? 'active' : 'inactive'}
+              onValueChange={(v) => {
+                setActiveFilter(v === 'all' ? null : v === 'active');
+                setPage(1);
+              }}
+            >
+              <SelectTrigger className={`${FIELD_CLASS} w-auto flex-1 sm:w-[200px] sm:flex-none`} data-testid="select-status-filter" aria-label="Filtrar por situação">
+                <SelectValue placeholder="Situação" />
+              </SelectTrigger>
+              <SelectContent className="op-light rounded-lg border-[#e5e7eb] bg-white text-[#0f172a]">
+                <SelectItem value="all" className={SELECT_ITEM_CLASS}>Todas as situações</SelectItem>
+                <SelectItem value="active" className={SELECT_ITEM_CLASS}>Ativos</SelectItem>
+                <SelectItem value="inactive" className={SELECT_ITEM_CLASS}>Inativos</SelectItem>
+              </SelectContent>
+            </Select>
 
-            <div className="flex flex-wrap sm:flex-nowrap gap-4 shrink-0 overflow-x-auto pb-1 lg:pb-0">
-              <Select value={roleFilter || 'all'} onValueChange={(v) => { setRoleFilter(v === 'all' ? '' : v as UserRole); setPage(1); }}>
-                <SelectTrigger className="w-[200px] input-industrial rounded-lg border-[#e5e7eb] bg-white h-10 text-xs font-mono uppercase tracking-wider" data-testid="select-role-filter" aria-label="Filtrar por perfil">
-                  <SelectValue placeholder="Perfil" />
-                </SelectTrigger>
-                <SelectContent className="op-light rounded-lg border-[#e5e7eb] bg-white text-[#0f172a] font-mono text-xs uppercase">
-                  <SelectItem value="all" className="focus:bg-[#4f46e5]/20 focus:text-[#0f172a] rounded-lg">Todos os perfis</SelectItem>
-                  <SelectItem value="ADM" className="focus:bg-[#4f46e5]/20 focus:text-[#0f172a] rounded-lg">Administradores</SelectItem>
-                  <SelectItem value="USER" className="focus:bg-[#4f46e5]/20 focus:text-[#0f172a] rounded-lg">Usuários</SelectItem>
-                </SelectContent>
-              </Select>
-
-              <Select
-                value={activeFilter === null ? 'all' : activeFilter ? 'active' : 'inactive'}
-                onValueChange={(v) => {
-                  setActiveFilter(v === 'all' ? null : v === 'active');
-                  setPage(1);
-                }}
-              >
-                <SelectTrigger className="w-[200px] input-industrial rounded-lg border-[#e5e7eb] bg-white h-10 text-xs font-mono uppercase tracking-wider" data-testid="select-status-filter" aria-label="Filtrar por situação">
-                  <SelectValue placeholder="Situação" />
-                </SelectTrigger>
-                <SelectContent className="op-light rounded-lg border-[#e5e7eb] bg-white text-[#0f172a] font-mono text-xs uppercase">
-                  <SelectItem value="all" className="focus:bg-[#4f46e5]/20 focus:text-[#0f172a] rounded-lg">Todas as situações</SelectItem>
-                  <SelectItem value="active" className="focus:bg-[#4f46e5]/20 focus:text-[#0f172a] rounded-lg">Ativos</SelectItem>
-                  <SelectItem value="inactive" className="focus:bg-[#4f46e5]/20 focus:text-[#0f172a] rounded-lg">Inativos</SelectItem>
-                </SelectContent>
-              </Select>
-
-              <Button
-                variant="outline"
-                onClick={loadUsers}
-                className="btn-industrial-outline h-10 w-10 p-0 rounded-lg border-[#e5e7eb] bg-white hover:bg-[#4f46e5]/10 hover:border-[#4f46e5]/50 focus:ring-0 shrink-0"
-                data-testid="button-refresh"
-                title="Atualizar lista"
-              >
-                <RefreshCw className="h-4 w-4 text-[#556478] group-hover:text-[#4f46e5]" />
-              </Button>
-            </div>
+            <Button
+              variant="outline"
+              onClick={loadUsers}
+              className="h-11 w-11 shrink-0 rounded-lg border-[#cbd5e1] bg-white p-0 text-[#556478]"
+              data-testid="button-refresh"
+              aria-label="Atualizar lista"
+              title="Atualizar lista"
+            >
+              <RefreshCw aria-hidden="true" />
+            </Button>
           </div>
         </div>
 
-        {/* Data Table Module */}
-        <div className="bg-white border border-[#e5e7eb] backdrop-blur-md relative overflow-hidden">
-          {/* Top accent line */}
-          <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-[#f1f5f9] via-zinc-500 to-[#f1f5f9] opacity-30"></div>
-
-          {loading ? (
-            <div className="flex flex-col items-center justify-center py-20 min-h-[400px]">
-              <div className="w-12 h-12 border border-[var(--industrial-border)] rounded-lg flex items-center justify-center relative overflow-hidden">
-                <div className="absolute inset-0 bg-[#4f46e5]/10 animate-pulse"></div>
-                <div className="w-full h-[2px] bg-[#4f46e5] animate-[scan_1.5s_ease-in-out_infinite] absolute "></div>
-              </div>
-              <span className="text-xs font-mono text-[#556478] mt-4 uppercase tracking-[0.2em] animate-pulse">Carregando usuários...</span>
+        {/* Usuários: lista no celular, tabela a partir de 768px. Só uma das duas é renderizada. */}
+        <div
+          ref={listRef}
+          tabIndex={-1}
+          role="region"
+          aria-label="Lista de usuários"
+          aria-busy={loading}
+          className="overflow-hidden rounded-lg border border-[#e5e7eb] bg-white focus:outline-none"
+        >
+          {/* Ao recarregar, a lista atual continua na tela: trocá-la pelo aviso apagaria o foco e faria a página pular. */}
+          {loading && users.length === 0 ? (
+            <p role="status" className="flex min-h-[300px] items-center justify-center text-sm text-[#556478]">
+              Carregando usuários...
+            </p>
+          ) : users.length === 0 ? (
+            <div className="flex min-h-[300px] flex-col items-center justify-center px-4 text-center">
+              <p className="text-sm font-medium text-[#0f172a]">Nenhum usuário encontrado</p>
+              <p className="mt-1 text-sm text-[#556478]">Mude a busca ou os filtros.</p>
             </div>
+          ) : isMobile ? (
+            <ul aria-label="Usuários" className="divide-y divide-[#e5e7eb]">
+              {users.map((u) => (
+                <li key={u.id} className="px-3 pb-2 pt-4" data-testid={`row-user-${u.id}`}>
+                  <UserIdentity user={u} />
+                  <div className="mb-2 mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <RoleTag role={u.role} />
+                    <StatusTag active={u.active} />
+                    <span className="text-xs tabular-nums text-[#556478]">Criado em {formatDate(u.criado_em)}</span>
+                  </div>
+                  <UserActions userId={u.id} actions={actionsFor(u)} showLabels />
+                </li>
+              ))}
+            </ul>
           ) : (
-            <div className="overflow-x-auto" role="region" aria-label="Tabela de usuários (role para os lados)" tabIndex={0}>
-              <div className="min-w-[1000px] md:min-w-[800px]">
-                {/* Header Row */}
-                <div className="grid grid-cols-12 gap-4 px-6 py-4 border-b border-[#e5e7eb] bg-white font-mono text-[10px] md:text-xs uppercase tracking-widest text-[#556478] font-semibold">
-                  <div
-                    className="col-span-2 cursor-pointer hover:text-[#4f46e5] transition-colors flex items-center group"
-                    onClick={() => { setSortBy('nome'); setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc'); }}
-                  >
-                    Nome
-                    {sortBy === 'nome' && <span className="ml-1 text-[#4f46e5]">{sortOrder === 'asc' ? '▲' : '▼'}</span>}
-                  </div>
-                  <div
-                    className="col-span-3 cursor-pointer hover:text-[#4f46e5] transition-colors flex items-center"
-                    onClick={() => { setSortBy('email'); setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc'); }}
-                  >
-                    E-mail
-                    {sortBy === 'email' && <span className="ml-1 text-[#4f46e5]">{sortOrder === 'asc' ? '▲' : '▼'}</span>}
-                  </div>
-                  <div className="col-span-2">Perfil</div>
-                  <div className="col-span-1">Situação</div>
-                  <div
-                    className="col-span-2 cursor-pointer hover:text-[#4f46e5] transition-colors flex items-center"
-                    onClick={() => { setSortBy('criado_em'); setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc'); }}
-                  >
-                    Criado em
-                    {sortBy === 'criado_em' && <span className="ml-1 text-[#4f46e5]">{sortOrder === 'asc' ? '▲' : '▼'}</span>}
-                  </div>
-                  <div className="col-span-2 text-right">Ações</div>
-                </div>
-
-                {/* Rows Content */}
-                <div className="min-h-[300px]">
-                  {users.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-20 text-center">
-                      <ShieldOff className="h-10 w-10 text-[#556478] mb-4" strokeWidth={1} />
-                      <p className="font-mono text-sm uppercase tracking-widest text-[#556478]">Nenhum usuário</p>
-                      <p className="text-xs text-[#556478] font-mono mt-1">Nenhum resultado para esses filtros.</p>
-                    </div>
-                  ) : (
-                    <motion.div
-                      variants={containerVariants}
-                      initial="hidden"
-                      animate="show"
-                      className="flex flex-col"
-                    >
-                      {users.map((u, i) => (
-                        <motion.div
-                          key={u.id}
-                          variants={itemVariants}
-                          className="grid grid-cols-12 gap-4 px-6 py-4 border-b border-[#e5e7eb] items-center hover:bg-white transition-colors group relative"
-                          data-testid={`row-user-${u.id}`}
-                        >
-                          {/* Accent bar on hover */}
-                          <div className="absolute left-0 top-0 bottom-0 w-[2px] bg-[#4f46e5] scale-y-0 group-hover:scale-y-100 origin-center transition-transform duration-200"></div>
-
-                          <div className="col-span-2 font-medium text-sm text-[#0f172a] truncate">{u.nome || 'Sem nome'}</div>
-                          <div className="col-span-3 text-sm text-[#556478] font-mono truncate">{u.email || '-'}</div>
-
-                          <div className="col-span-2">
-                            {u.role === 'ADM' ? (
-                              <span className="inline-flex items-center px-2 py-1 text-[10px] uppercase font-mono tracking-widest bg-[#4f46e5]/10 text-[#4f46e5] border border-[#4f46e5]/30 rounded-lg">
-                                <Shield className="h-3 w-3 mr-1.5" /> admin
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center px-2 py-1 text-[10px] uppercase font-mono tracking-widest bg-[#f1f5f9] text-[#556478] border border-[#e5e7eb] rounded-lg">
-                                <ShieldOff className="h-3 w-3 mr-1.5" /> usuário
-                              </span>
-                            )}
-                          </div>
-
-                          <div className="col-span-1">
-                            {u.active ? (
-                              <div className="flex items-center gap-2">
-                                <div className="w-1.5 h-1.5 rounded-full bg-[#4f46e5] "></div>
-                                <span className="text-[10px] font-mono tracking-widest uppercase text-[#0f172a]">Ativo</span>
-                              </div>
-                            ) : (
-                              <div className="flex items-center gap-2">
-                                <div className="w-1.5 h-1.5 rounded-full bg-red-500 "></div>
-                                <span className="text-[10px] font-mono tracking-widest uppercase text-[#556478]">Inativo</span>
-                              </div>
-                            )}
-                          </div>
-
-                          <div className="col-span-2 text-xs font-mono text-[#556478] tracking-wider">
-                            {new Date(u.criado_em).toLocaleDateString('pt-BR')}
-                          </div>
-
-                          <div className="col-span-2 flex justify-end gap-1">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => handleToggleUserStatus(u)}
-                              title={u.active ? 'Desativar usuário' : 'Reativar usuário'}
-                              className="h-11 w-11 md:h-8 md:w-8 rounded-lg hover:bg-[#f1f5f9] text-[#556478] hover:text-[#0f172a]"
-                              data-testid={`button-toggle-${u.id}`}
-                            >
-                              {u.active ? <UserX className="h-4 w-4" /> : <UserCheck className="h-4 w-4 text-[#4f46e5]" />}
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => openEditModal(u)}
-                              className="h-11 w-11 md:h-8 md:w-8 rounded-lg hover:bg-[#f1f5f9] text-[#556478] hover:text-[#4f46e5]"
-                              data-testid={`button-edit-${u.id}`}
-                              aria-label={`Editar ${u.nome || u.email}`}
-                            >
-                              <Pencil className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => openPasswordDialog(u)}
-                              className="h-11 w-11 md:h-8 md:w-8 rounded-lg hover:bg-[#f1f5f9] text-[#556478] hover:text-[#4f46e5]"
-                              data-testid={`button-password-${u.id}`}
-                              aria-label={`Redefinir a senha de ${u.nome || u.email}`}
-                              title="Redefinir senha"
-                            >
-                              <KeyRound className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => openDeleteDialog(u)}
-                              className="h-11 w-11 md:h-8 md:w-8 rounded-lg hover:bg-red-50 text-[#556478] hover:text-red-600"
-                              data-testid={`button-delete-${u.id}`}
-                              aria-label={`Excluir ${u.nome || u.email}`}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </motion.div>
-                      ))}
-                    </motion.div>
-                  )}
-                </div>
-              </div>
-            </div>
+            <table className="w-full text-left" aria-label="Usuários">
+              <thead className="border-b border-[#e5e7eb] text-xs text-[#556478]">
+                <tr>
+                  <th scope="col" className="py-3 pl-4 pr-3 font-semibold">Usuário</th>
+                  <th scope="col" className="whitespace-nowrap px-3 py-3 font-semibold">Perfil e situação</th>
+                  <th scope="col" className="whitespace-nowrap px-3 py-3 font-semibold">Criado em</th>
+                  <th scope="col" className="py-3 pl-3 pr-4 text-right font-semibold">Ações</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#e5e7eb]">
+                {users.map((u) => (
+                  <tr key={u.id} className="transition-colors hover:bg-[#f8fafc]" data-testid={`row-user-${u.id}`}>
+                    <td className="py-3 pl-4 pr-3"><UserIdentity user={u} /></td>
+                    <td className="px-3 py-3">
+                      <div className="flex flex-col items-start gap-1.5 lg:flex-row lg:items-center lg:gap-4">
+                        <RoleTag role={u.role} />
+                        <StatusTag active={u.active} />
+                      </div>
+                    </td>
+                    <td className="px-3 py-3 text-xs tabular-nums text-[#556478]">{formatDate(u.criado_em)}</td>
+                    <td className="py-3 pl-3 pr-4"><UserActions userId={u.id} actions={actionsFor(u)} showLabels={false} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           )}
 
-          {/* Footer Pagination */}
-          <div className="border-t border-[#e5e7eb] bg-white p-4 flex items-center justify-between text-xs text-[#556478]">
-            <div>
-              <span className="text-[#0f172a]">{users.length}</span> de <span className="text-[#0f172a]">{totalUsers}</span> usuários
-            </div>
-
-            <div className="flex items-center gap-1">
+          {/* Paginação */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#e5e7eb] px-3 py-3 text-xs text-[#556478] sm:px-4">
+            <p className="tabular-nums">{users.length} de {totalUsers} usuários</p>
+            <div className="flex items-center gap-2">
               <Button
                 variant="outline"
-                size="sm"
                 onClick={() => setPage(p => Math.max(1, p - 1))}
                 disabled={page === 1}
-                className="h-8 rounded-lg border-[#e5e7eb] bg-white hover:bg-white hover:text-[#0f172a] disabled:opacity-30 disabled:border-transparent"
+                className="h-11 rounded-lg border-[#cbd5e1] bg-white px-3 text-[#0f172a]"
                 data-testid="button-prev-page"
+                aria-label="Página anterior"
               >
-                <ChevronLeft className="h-4 w-4 mr-1" /> Anterior
+                <ChevronLeft aria-hidden="true" /> <span className="hidden sm:inline">Anterior</span>
               </Button>
-              <div className="px-4 py-1.5 border-y border-[#e5e7eb] bg-white">
-                Pág. <span className="text-[#0f172a]">{page}</span>/{totalPages || 1}
-              </div>
+              <p className="whitespace-nowrap tabular-nums">Pág. {page} de {totalPages || 1}</p>
               <Button
                 variant="outline"
-                size="sm"
                 onClick={() => setPage(p => Math.min(totalPages, p + 1))}
                 disabled={page >= totalPages}
-                className="h-8 rounded-lg border-[#e5e7eb] bg-white hover:bg-white hover:text-[#0f172a] disabled:opacity-30 disabled:border-transparent"
+                className="h-11 rounded-lg border-[#cbd5e1] bg-white px-3 text-[#0f172a]"
                 data-testid="button-next-page"
+                aria-label="Próxima página"
               >
-                Próxima <ChevronRight className="h-4 w-4 ml-1" />
+                <span className="hidden sm:inline">Próxima</span> <ChevronRight aria-hidden="true" />
               </Button>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Industrial Modals */}
-
-      {/* CREATE USER MODAL */}
+      {/* Novo usuário */}
       <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
-        <DialogContent className="op-light bg-white border-[#e5e7eb] border-l-[3px] border-l-[#4f46e5] rounded-lg p-0 overflow-hidden sm:max-w-[450px]">
+        <DialogContent onCloseAutoFocus={returnFocus} className="op-light bg-white border-[#e5e7eb] rounded-lg p-0 overflow-hidden sm:max-w-[450px]">
           <div className="p-6">
             <DialogHeader className="mb-6">
-              <DialogTitle className="font-display uppercase tracking-widest text-xl text-[#0f172a] flex items-center gap-2">
-                <Plus className="text-[#4f46e5] h-5 w-5" />
-                Novo usuário
-              </DialogTitle>
-              <DialogDescription className="font-mono text-xs uppercase text-[#556478] tracking-wider">
+              <DialogTitle className="text-xl text-[#0f172a]">Novo usuário</DialogTitle>
+              <DialogDescription className="text-sm text-[#556478]">
                 Crie uma conta de acesso.
               </DialogDescription>
             </DialogHeader>
 
-            <div className="space-y-5 flex flex-col font-mono">
+            <div className="space-y-5 flex flex-col">
               <div className="space-y-1.5">
-                <Label htmlFor="nome" className="text-xs text-[#556478] uppercase tracking-widest">Nome</Label>
+                <Label htmlFor="nome" className="text-sm text-[#0f172a]">Nome</Label>
                 <Input
                   id="nome"
                   value={formData.nome}
                   onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
                   placeholder="Nome completo"
-                  className="input-industrial h-11 bg-white"
+                  className={FIELD_CLASS}
                   data-testid="input-nome"
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="email" className="text-xs text-[#556478] uppercase tracking-widest">E-mail</Label>
+                <Label htmlFor="email" className="text-sm text-[#0f172a]">E-mail</Label>
                 <Input
                   id="email"
                   type="email"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                   placeholder="nome@exemplo.com"
-                  className="input-industrial h-11 bg-white"
+                  className={FIELD_CLASS}
                   data-testid="input-email"
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="senha" className="text-xs text-[#556478] uppercase tracking-widest">Senha</Label>
+                <Label htmlFor="senha" className="text-sm text-[#0f172a]">Senha</Label>
                 <Input
                   id="senha"
                   type="password"
                   value={formData.senha}
                   onChange={(e) => setFormData({ ...formData, senha: e.target.value })}
-                  placeholder="********"
-                  className="input-industrial h-11 bg-white"
+                  placeholder="Mínimo de 8 caracteres"
+                  className={FIELD_CLASS}
                   data-testid="input-senha"
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="role" className="text-xs text-[#556478] uppercase tracking-widest">Perfil</Label>
+                <Label htmlFor="role" className="text-sm text-[#0f172a]">Perfil</Label>
                 <Select value={formData.role} onValueChange={(v) => setFormData({ ...formData, role: v as UserRole })}>
-                  <SelectTrigger className="input-industrial h-11 bg-white uppercase tracking-wider" data-testid="select-role">
+                  <SelectTrigger id="role" className={FIELD_CLASS} data-testid="select-role">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent className="op-light bg-white border-[#e5e7eb] text-[#0f172a] font-mono rounded-lg uppercase text-xs">
-                    <SelectItem value="USER" className="focus:bg-[#4f46e5]/20 focus:text-[#0f172a] rounded-lg py-2 border-b border-[#e5e7eb]">Usuário comum</SelectItem>
-                    <SelectItem value="ADM" className="focus:bg-[#4f46e5]/20 focus:text-[#0f172a] rounded-lg py-2 text-[#4f46e5]">Administrador</SelectItem>
+                  <SelectContent className="op-light rounded-lg border-[#e5e7eb] bg-white text-[#0f172a]">
+                    <SelectItem value="USER" className={SELECT_ITEM_CLASS}>Usuário comum</SelectItem>
+                    <SelectItem value="ADM" className={SELECT_ITEM_CLASS}>Administrador</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             </div>
 
             <div className="mt-8 flex gap-3">
-              <Button variant="outline" className="flex-1 btn-industrial-outline h-11 border-[#e5e7eb] text-[#556478]" onClick={() => setIsCreateModalOpen(false)}>
+              <Button variant="outline" className="h-11 flex-1 rounded-lg border-[#cbd5e1] bg-white text-[#0f172a]" onClick={() => setIsCreateModalOpen(false)}>
                 Cancelar
               </Button>
-              <Button className="flex-1 btn-industrial btn-industrial-primary text-white h-11" onClick={handleCreateUser} disabled={formLoading} data-testid="button-confirm-create">
+              <Button className="h-11 flex-1 rounded-lg" onClick={handleCreateUser} disabled={formLoading} data-testid="button-confirm-create">
                 {formLoading ? 'Criando...' : 'Criar usuário'}
               </Button>
             </div>
@@ -701,62 +647,59 @@ const AdminPage = () => {
         </DialogContent>
       </Dialog>
 
-      {/* EDIT USER MODAL */}
+      {/* Editar usuário */}
       <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
-        <DialogContent className="op-light bg-white border-[#e5e7eb] border-l-[3px] border-l-blue-500 rounded-lg p-0 overflow-hidden sm:max-w-[450px]">
+        <DialogContent onCloseAutoFocus={returnFocus} className="op-light bg-white border-[#e5e7eb] rounded-lg p-0 overflow-hidden sm:max-w-[450px]">
           <div className="p-6">
             <DialogHeader className="mb-6">
-              <DialogTitle className="font-display uppercase tracking-widest text-xl text-[#0f172a] flex items-center gap-2">
-                <Pencil className="text-blue-500 h-5 w-5" />
-                Editar usuário
-              </DialogTitle>
-              <DialogDescription className="font-mono text-xs uppercase text-[#556478] tracking-wider">
-                Alterando a conta: <span className="text-[#0f172a]">{selectedUser?.id.substring(0, 8)}...</span>
+              <DialogTitle className="text-xl text-[#0f172a]">Editar usuário</DialogTitle>
+              <DialogDescription className="text-sm text-[#556478]">
+                Mude o nome ou o perfil de acesso.
               </DialogDescription>
             </DialogHeader>
 
-            <div className="space-y-5 flex flex-col font-mono">
+            <div className="space-y-5 flex flex-col">
               <div className="space-y-1.5">
-                <Label htmlFor="edit-nome" className="text-xs text-[#556478] uppercase tracking-widest">Nome</Label>
+                <Label htmlFor="edit-nome" className="text-sm text-[#0f172a]">Nome</Label>
                 <Input
                   id="edit-nome"
                   value={formData.nome}
                   onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
-                  className="input-industrial h-11 bg-white"
+                  className={FIELD_CLASS}
                   data-testid="input-edit-nome"
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="edit-email" className="text-xs text-[#556478] uppercase tracking-widest">E-mail</Label>
+                <Label htmlFor="edit-email" className="text-sm text-[#0f172a]">E-mail</Label>
                 <Input
                   id="edit-email"
                   type="email"
                   value={formData.email}
                   readOnly
                   aria-readonly="true"
-                  className="input-industrial h-11 bg-[#f1f5f9] text-[#556478]"
+                  className={`${FIELD_CLASS} bg-[#f1f5f9] text-[#475569]`}
                   data-testid="input-edit-email"
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="edit-role" className="text-xs text-[#556478] uppercase tracking-widest">Perfil</Label>
+                <Label htmlFor="edit-role" className="text-sm text-[#0f172a]">Perfil</Label>
                 <Select value={formData.role} onValueChange={(v) => setFormData({ ...formData, role: v as UserRole })}>
-                  <SelectTrigger className="input-industrial h-11 bg-white uppercase tracking-wider" data-testid="select-edit-role">
+                  <SelectTrigger id="edit-role" className={FIELD_CLASS} data-testid="select-edit-role">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent className="op-light bg-white border-[#e5e7eb] text-[#0f172a] font-mono rounded-lg uppercase text-xs">
-                    <SelectItem value="USER" className="focus:bg-blue-500/20 focus:text-[#0f172a] rounded-lg py-2 border-b border-[#e5e7eb]">Usuário comum</SelectItem>
-                    <SelectItem value="ADM" className="focus:bg-blue-500/20 focus:text-blue-400 rounded-lg py-2 text-[#4f46e5]">Administrador</SelectItem>
+                  <SelectContent className="op-light rounded-lg border-[#e5e7eb] bg-white text-[#0f172a]">
+                    <SelectItem value="USER" className={SELECT_ITEM_CLASS}>Usuário comum</SelectItem>
+                    <SelectItem value="ADM" className={SELECT_ITEM_CLASS}>Administrador</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             </div>
 
             <div className="mt-8 flex gap-3">
-              <Button variant="outline" className="flex-1 btn-industrial-outline h-11 border-[#e5e7eb] text-[#556478]" onClick={() => setIsEditModalOpen(false)}>
+              <Button variant="outline" className="h-11 flex-1 rounded-lg border-[#cbd5e1] bg-white text-[#0f172a]" onClick={() => setIsEditModalOpen(false)}>
                 Cancelar
               </Button>
-              <Button className="flex-1 btn-industrial bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-mono uppercase tracking-widest h-11" onClick={handleUpdateUser} disabled={formLoading} data-testid="button-confirm-edit">
+              <Button className="h-11 flex-1 rounded-lg" onClick={handleUpdateUser} disabled={formLoading} data-testid="button-confirm-edit">
                 {formLoading ? 'Salvando...' : 'Salvar alterações'}
               </Button>
             </div>
@@ -764,9 +707,9 @@ const AdminPage = () => {
         </DialogContent>
       </Dialog>
 
-      {/* DELETE DIALOG */}
+      {/* Redefinir senha */}
       <Dialog open={isPasswordDialogOpen} onOpenChange={setIsPasswordDialogOpen}>
-        <DialogContent className="op-light bg-white border-[#e5e7eb] rounded-lg sm:max-w-[420px]">
+        <DialogContent onCloseAutoFocus={returnFocus} className="op-light bg-white border-[#e5e7eb] rounded-lg sm:max-w-[420px]">
           <form onSubmit={handleResetPassword} className="space-y-4">
             <DialogHeader>
               <DialogTitle className="text-xl text-[#0f172a]">Redefinir senha</DialogTitle>
@@ -785,7 +728,7 @@ const AdminPage = () => {
                 required
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                className="h-10 bg-white border-[#e5e7eb] text-[#0f172a]"
+                className={FIELD_CLASS}
               />
             </div>
             <DialogFooter>
@@ -796,40 +739,28 @@ const AdminPage = () => {
         </DialogContent>
       </Dialog>
 
+      {/* Excluir usuário */}
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent className="op-light bg-white border-red-200 border-t-[3px] border-t-red-600 rounded-lg p-0 overflow-hidden sm:max-w-[450px]">
+        <AlertDialogContent onCloseAutoFocus={returnFocus} className="op-light bg-white border-[#e5e7eb] rounded-lg p-0 overflow-hidden sm:max-w-[450px]">
           <div className="p-6">
-            <div className="flex items-center gap-4 mb-4">
-              <div className="p-3 rounded-lg bg-red-50 border border-red-200">
-                <Trash2 className="h-6 w-6 text-red-600" />
-              </div>
-              <AlertDialogHeader className="text-left space-y-1">
-                <AlertDialogTitle className="font-display uppercase tracking-widest text-xl text-[#0f172a]">
-                  Excluir usuário
-                </AlertDialogTitle>
-                <AlertDialogDescription className="font-mono text-xs text-[#556478] tracking-wider uppercase">
-                  Esta ação não pode ser desfeita
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-            </div>
+            <AlertDialogHeader className="text-left sm:text-left">
+              <AlertDialogTitle className="text-xl text-[#0f172a]">Excluir usuário?</AlertDialogTitle>
+              <AlertDialogDescription className="text-sm text-[#556478]">
+                Você vai excluir a conta{' '}
+                <strong className="font-semibold text-[#0f172a] [overflow-wrap:anywhere]">
+                  {selectedUser?.email || selectedUser?.nome}
+                </strong>
+                . O perfil e o acesso são apagados e as sessões abertas são encerradas. Esta ação não pode ser desfeita.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
 
-            <div className="py-4 text-sm text-[#556478] font-mono leading-relaxed bg-[#f8fafc] px-4 border border-[#e5e7eb] my-4">
-              <p>Você vai excluir a conta:</p>
-              <p className="text-[#0f172a] mt-2 font-bold bg-white px-2 py-1 inline-block border border-[#e5e7eb]">
-                {selectedUser?.email || selectedUser?.nome}
-              </p>
-              <p className="mt-4 text-red-600 text-xs">
-                O perfil e o acesso serão excluídos, e as sessões abertas serão encerradas.
-              </p>
-            </div>
-
-            <div className="mt-6 flex gap-3 justify-end">
-              <AlertDialogCancel className="btn-industrial-outline rounded-lg font-mono tracking-widest uppercase border-[#e5e7eb] text-[#556478] hover:bg-[#f1f5f9] hover:text-[#0f172a] m-0">
+            <div className="mt-6 flex justify-end gap-3">
+              <AlertDialogCancel className="m-0 h-11 rounded-lg border-[#cbd5e1] bg-white text-[#0f172a]">
                 Cancelar
               </AlertDialogCancel>
               <AlertDialogAction
                 onClick={handleDeleteUser}
-                className="btn-industrial bg-red-600 hover:bg-red-500 text-white rounded-lg font-mono tracking-widest uppercase w-auto"
+                className="h-11 rounded-lg bg-red-700 text-white hover:bg-red-800"
                 data-testid="button-confirm-delete"
               >
                 {formLoading ? 'Excluindo...' : 'Excluir'}

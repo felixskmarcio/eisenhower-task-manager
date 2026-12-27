@@ -128,10 +128,10 @@ const SettingsPage = () => {
                 </p>
                 <Button
                   onClick={handleConnectCalendar}
-                  className="w-full bg-[#4f46e5] text-white hover:bg-[#4338ca] rounded-lg font-bold uppercase tracking-wider border-none h-12"
+                  className="w-full bg-[#4f46e5] text-white hover:bg-[#4338ca] rounded-lg font-semibold border-none h-auto min-h-12 px-3 py-2 whitespace-normal"
                   disabled={isLoading}
                 >
-                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  <CalendarIcon className="h-4 w-4" aria-hidden="true" />
                   {isLoading ? 'Conectando...' : 'Conectar Google Calendar'}
                 </Button>
               </div>

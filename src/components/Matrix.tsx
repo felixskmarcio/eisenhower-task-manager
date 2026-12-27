@@ -965,7 +965,7 @@ export const Matrix = () => {
     urgency: number;
     importance: number;
     completed: boolean;
-    start_date?: string | Date | null;
+    start_date?: string | null;
     tags?: string[];
   }) => {
     // Parte da tarefa atual: o modal não conhece o tempo de foco, que não pode se perder.
@@ -976,11 +976,7 @@ export const Matrix = () => {
       quadrant: calculateQuadrant(editedTask.urgency, editedTask.importance),
       createdAt: before?.createdAt || new Date(),
       completedAt: editedTask.completed ? (before?.completedAt || new Date()) : null,
-      start_date: editedTask.start_date ?
-        (typeof editedTask.start_date === 'string' ?
-          editedTask.start_date :
-          editedTask.start_date.toISOString()) :
-        null
+      start_date: editedTask.start_date || null
     };
 
     // Atualizar estado local imediatamente
@@ -1319,6 +1315,16 @@ export const Matrix = () => {
     const taskToUpdate = tasks.find(t => t.id === taskId);
     if (!taskToUpdate) return;
 
+    // Pelo teclado, o cartão concluído sai da matriz com o foco: passa para o vizinho.
+    const byKeyboard = !!document.activeElement?.closest('.matrix-card') && document.activeElement.matches(':focus-visible');
+    if (byKeyboard) {
+      rememberOpener(taskId);
+      window.setTimeout(() => {
+        if (document.activeElement !== document.body) return;
+        (cardMenuButton(taskId) ?? cardMenuButton(openerRef.current.neighborId) ?? newTaskButtonRef.current)?.focus({ preventScroll: true });
+      }, 50);
+    }
+
     const newCompleted = !taskToUpdate.completed;
     const completedAt = newCompleted ? new Date() : null;
 
@@ -1358,10 +1364,17 @@ export const Matrix = () => {
 
   // Os diálogos abrem sem gatilho próprio (e o título já nasce com foco), então o Radix não sabe para onde
   // devolver o foco ao fechar. Guardamos quem abriu; se ele sumiu (item do menu "…"), vai para o "…" do cartão.
-  const openerRef = useRef<{ el: HTMLElement | null; taskId: string | null }>({ el: null, taskId: null });
+  // Se a tarefa foi excluída, vai para o cartão vizinho ou, sem nenhum, para "Nova tarefa".
+  const openerRef = useRef<{ el: HTMLElement | null; taskId: string | null; neighborId: string | null }>({ el: null, taskId: null, neighborId: null });
+  const newTaskButtonRef = useRef<HTMLButtonElement>(null);
+  const cardMenuButton = (taskId: string | null) =>
+    taskId ? document.querySelector<HTMLElement>(`#task-${window.CSS.escape(taskId)} [data-testid^="button-more-"]`) : null;
   const rememberOpener = (taskId: string | null = null) => {
     const el = document.activeElement;
-    openerRef.current = { el: el instanceof HTMLElement && el !== document.body ? el : null, taskId };
+    const cards = Array.from(document.querySelectorAll('.matrix-card[id^="task-"]'), c => c.id.slice('task-'.length));
+    const at = taskId ? cards.indexOf(taskId) : -1;
+    const neighborId = at < 0 ? null : cards[at + 1] ?? cards[at - 1] ?? null;
+    openerRef.current = { el: el instanceof HTMLElement && el !== document.body ? el : null, taskId, neighborId };
   };
   const dialogOpen = isAddModalOpen || isEditModalOpen || isDeleteDialogOpen;
   const dialogWasOpen = useRef(false);
@@ -1372,16 +1385,25 @@ export const Matrix = () => {
     // espera a animação de saída do diálogo terminar (o Radix ainda segura o foco nesse tempo)
     let tries = 0;
     const timer = window.setInterval(() => {
-      const { el, taskId } = openerRef.current;
+      const { el, taskId, neighborId } = openerRef.current;
       const closing = !!document.querySelector('[role="dialog"], [role="alertdialog"]');
       if (closing && ++tries < 20) return;
       window.clearInterval(timer);
       if (closing) return;
-      const target = el?.isConnected ? el : taskId ? document.querySelector<HTMLElement>(`#task-${window.CSS.escape(taskId)} [data-testid^="button-more-"]`) : null;
-      if (target) target.focus({ preventScroll: true });
+      const target = el?.isConnected ? el : cardMenuButton(taskId) ?? cardMenuButton(neighborId) ?? newTaskButtonRef.current;
+      target?.focus({ preventScroll: true });
     }, 50);
     return () => window.clearInterval(timer);
   }, [dialogOpen]);
+
+  // "Mover para…" remonta o cartão no outro quadrante, e o foco se perderia com o "…" antigo.
+  const moveTaskFromMenu = (task: Task, quadrant: number) => {
+    void moveTaskToQuadrant(task, quadrant);
+    window.setTimeout(() => {
+      // no toque a página não pula; no teclado o cartão focado precisa ficar à vista
+      cardMenuButton(task.id)?.focus({ preventScroll: window.matchMedia('(pointer: coarse)').matches });
+    }, 50);
+  };
 
   // Função para confirmar a exclusão
   const confirmDeleteTask = (taskId: string) => {
@@ -1681,7 +1703,7 @@ export const Matrix = () => {
           ...task,
           createdAt: task.createdAt ? new Date(task.createdAt) : new Date(),
           completedAt: task.completedAt ? new Date(task.completedAt) : null,
-          // Manter start_date como string ISO para compatibilidade com o restante do código
+          // Prazo fica como texto, como veio; a leitura do dia é de lib/taskDue
           start_date: task.start_date || null
         }));
         setTasks(formattedTasks);
@@ -1697,7 +1719,7 @@ export const Matrix = () => {
     inlineEditingTaskId, inlineEditTitle, inlineEditDescription,
     setInlineEditTitle, setInlineEditDescription,
     startInlineEdit, saveInlineEdit, cancelInlineEdit,
-    handleEditTask, confirmDeleteTask, moveTask: moveTaskToQuadrant, activeTimer, stopTimer: requestTimerStop, formatTime,
+    handleEditTask, confirmDeleteTask, moveTask: moveTaskFromMenu, activeTimer, stopTimer: requestTimerStop, formatTime,
   };
 
   return (
@@ -1722,6 +1744,7 @@ export const Matrix = () => {
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <button
+                      ref={newTaskButtonRef}
                       onClick={() => openAddModal()}
                       aria-keyshortcuts="N"
                       className="min-h-[44px] px-4 py-2 bg-primary text-primary-foreground rounded-lg transition-all duration-300 hover:bg-primary/90 hover:shadow-md shadow-sm flex items-center gap-1.5 justify-center"
@@ -1801,6 +1824,12 @@ export const Matrix = () => {
                     <button type="button" className="all-done-btn" onClick={() => navigate('/productivity')}>Ver produtividade</button>
                   </div>
                 </section>
+              )}
+              {/* Em telas de toque não há alça de arraste: diz onde está a ação de mover. */}
+              {tasks.some(t => !t.completed) && (
+                <p className="touch-move-hint">
+                  Para mover uma tarefa, toque em <MoreHorizontal className="inline h-4 w-4 align-text-bottom" role="img" aria-label="Mais ações" /> e escolha o quadrante.
+                </p>
               )}
               <div className="matrix-grid grid grid-cols-1 md:grid-cols-[1.75rem_1fr_1fr] items-start gap-4 md:gap-x-5 md:gap-y-3">
                 {/* Eixos (só no desktop; no celular cada quadrante traz a sua regra) */}
@@ -1905,7 +1934,7 @@ export const Matrix = () => {
             <AlertDialogHeader>
               <AlertDialogTitle>Excluir esta tarefa?</AlertDialogTitle>
               <AlertDialogDescription className="break-words text-[#475569]">
-                “{tasks.find(t => t.id === taskToDelete)?.title || 'Tarefa'}” será excluída. Você poderá desfazer com Ctrl+Z.
+                “{tasks.find(t => t.id === taskToDelete)?.title || 'Tarefa'}” será excluída. Você poderá desfazer pelo aviso ou com Ctrl+Z.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

@@ -150,7 +150,7 @@ const ProductivityDashboard = () => {
     backgroundColor: '#ffffff',
     borderColor: '#e5e7eb',
     color: '#0f172a',
-    fontFamily: 'Geist, system-ui, sans-serif',
+    fontFamily: 'var(--font-sans)',
     fontSize: '12px',
   };
 

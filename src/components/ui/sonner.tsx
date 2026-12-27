@@ -9,6 +9,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       theme="light"
       className="toaster group"
+      // o sonner define a fonte do sistema no próprio CSS
+      style={{ fontFamily: 'var(--font-sans)' }}
       toastOptions={{
         classNames: {
           toast:

@@ -5,9 +5,6 @@ import { AnimatedNavigationTabs } from "@/components/ui/animated-navigation-tabs
 import { useAuth } from '@/contexts/AuthContext';
 import NavigationLink from './NavigationLink';
 import { useOnline } from '@/hooks/use-online';
-import '@fontsource/geist/400.css';
-import '@fontsource/geist/500.css';
-import '@fontsource/geist/600.css';
 import '@/styles/fibres.css';
 import '@/styles/op-light.css';
 import '@/styles/adapt.css';

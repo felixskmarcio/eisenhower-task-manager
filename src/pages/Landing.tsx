@@ -1,9 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useLenis } from '@studio-freight/react-lenis';
-import '@fontsource/geist/400.css';
-import '@fontsource/geist/500.css';
-import '@fontsource/geist/600.css';
 import '@/styles/fibres.css';
 import { FibreEngine } from '@/components/landing/fibres/engine';
 import { STORY_UNITS, sToTau, tauToS, tracks as T, ss } from '@/components/landing/fibres/story';

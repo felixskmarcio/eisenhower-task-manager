@@ -65,9 +65,9 @@ export default {
         sm: "calc(var(--radius) - 4px)",
       },
       fontFamily: {
-        "display": ["Rajdhani", "sans-serif"],
-        "body": ["Manrope", "sans-serif"],
-        "mono": ["JetBrains Mono", "monospace"],
+        // definidas em src/styles/index.css
+        "sans": ["var(--font-sans)"],
+        "mono": ["var(--font-mono)"],
       },
       boxShadow: {
         'neon': '0 0 20px rgba(168, 85, 247, 0.4), 0 0 40px rgba(168, 85, 247, 0.1)',

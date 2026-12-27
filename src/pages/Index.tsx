@@ -1,8 +1,5 @@
 import React from 'react';
 import { Matrix } from '../components/Matrix';
-import '@fontsource/geist/400.css';
-import '@fontsource/geist/500.css';
-import '@fontsource/geist/600.css';
 import '@/styles/op-light.css';
 
 const Index = () => {

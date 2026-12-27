@@ -438,7 +438,7 @@ export function TimerWidget({
       role="region"
       aria-label="Foco"
       className={cn(
-        'z-50 overflow-y-auto overscroll-contain border border-[#e5e7eb] bg-white shadow-xl rounded-xl',
+        'op-timer-panel z-50 overflow-y-auto overscroll-contain border border-[#e5e7eb] bg-white shadow-xl rounded-xl',
         isDesktop
           ? 'fixed w-72'
           : cn(
