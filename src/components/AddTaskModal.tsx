@@ -168,7 +168,7 @@ const AddTaskModal = ({
             {/* Date Input */}
             <div className="space-y-2">
               <Label htmlFor="start-date" className="text-xs font-medium text-[#556478]">
-                Data de início
+                Prazo
               </Label>
               <div className="flex gap-2">
                 <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
@@ -185,7 +185,7 @@ const AddTaskModal = ({
                       {newTask.start_date ? (
                         format(new Date(newTask.start_date), "PPP", { locale: ptBR })
                       ) : (
-                        <span>Selecionar data</span>
+                        <span>Definir prazo (opcional)</span>
                       )}
                     </Button>
                   </PopoverTrigger>
@@ -204,7 +204,7 @@ const AddTaskModal = ({
                     variant="ghost"
                     className="h-10 px-3 rounded-lg text-[#b91c1c] hover:bg-[#ef4444]/10 hover:text-[#ef4444] text-xs border border-[#e5e7eb]"
                     onClick={() => setNewTask({ ...newTask, start_date: null })}
-                    aria-label="Limpar data de início"
+                    aria-label="Limpar prazo"
                   >
                     <X className="h-4 w-4" />
                   </Button>

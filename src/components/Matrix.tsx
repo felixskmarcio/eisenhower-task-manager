@@ -4,11 +4,13 @@ import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react'
 import { Card, CardHeader, CardContent } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { useNavigate } from 'react-router-dom';
-import { Clock, CheckCircle, Plus, Trash2, List, Pencil, ChevronLeft, ChevronRight, Volume2, Headphones, X, LayoutGrid, AlertTriangle, Calendar as LucideCalendar, CalendarIcon, GripVertical, MoreHorizontal, Move, Flame, Users, Inbox, PartyPopper, Trophy, ArrowRight } from 'lucide-react';
-import { Check, Search } from 'lucide-react';
+import { Clock, CheckCircle, Plus, Trash2, List, Pencil, ChevronLeft, ChevronRight, Volume2, Headphones, X, LayoutGrid, AlertTriangle, Calendar as LucideCalendar, CalendarIcon, GripVertical, CalendarClock, MoreHorizontal, Move, Flame, Users, Inbox, PartyPopper, Trophy, ArrowRight } from 'lucide-react';
+import { Check, Search, ListFilter } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import AddTaskModal from './AddTaskModal';
 import { QUADRANT_LABELS, QUADRANT_LEVELS, QUADRANT_PRESETS, quadrantFor } from '@/lib/quadrants';
 import EditTaskModal from './EditTaskModal';
+import { compareByDue, getDueInfo } from '@/lib/taskDue';
 import { readTaskCache, writeTaskCache } from '@/lib/taskCache';
 import { TimerWidget } from './TimerWidget';
 import { PageHeader } from './PageHeader';
@@ -103,7 +105,8 @@ const QUADRANT_PANELS = [
     quadrantIndex: 0,
     taskQuadrant: 1,
     title: 'Fazer agora',
-    description: 'Crises, problemas urgentes, tarefas com prazo',
+    rule: 'Urgente e importante',
+    description: 'Prazo chegando, problema que não pode esperar',
     urgentLabel: 'Urgente',
     importantLabel: 'Importante',
     colorClass: 'bg-gradient-to-br from-red-50 to-orange-50 border-red-200/30',
@@ -112,7 +115,8 @@ const QUADRANT_PANELS = [
     quadrantIndex: 1,
     taskQuadrant: 2,
     title: 'Agendar',
-    description: 'Preparação, prevenção, planejamento e relacionamentos',
+    rule: 'Importante, mas sem pressa',
+    description: 'Planejar, estudar, cuidar da saúde',
     urgentLabel: 'Não urgente',
     importantLabel: 'Importante',
     colorClass: 'bg-gradient-to-br from-blue-50 to-purple-50 border-blue-200/30',
@@ -121,7 +125,8 @@ const QUADRANT_PANELS = [
     quadrantIndex: 2,
     taskQuadrant: 3,
     title: 'Delegar',
-    description: 'Interrupções, reuniões, e-mails, chamadas',
+    rule: 'Urgente, mas não importante',
+    description: 'Pedidos que outra pessoa pode assumir',
     urgentLabel: 'Urgente',
     importantLabel: 'Não importante',
     colorClass: 'bg-gradient-to-br from-yellow-50 to-orange-50 border-yellow-200/30',
@@ -130,12 +135,21 @@ const QUADRANT_PANELS = [
     quadrantIndex: 3,
     taskQuadrant: 4,
     title: 'Eliminar',
-    description: 'Distrações, tarefas triviais, tempo perdido',
+    rule: 'Nem urgente, nem importante',
+    description: 'Distrações e tarefas sem retorno',
     urgentLabel: 'Não urgente',
     importantLabel: 'Não importante',
     colorClass: 'bg-gradient-to-br from-green-50 to-teal-50 border-green-200/30',
   },
 ] as const;
+
+// Convite do estado vazio de cada quadrante (índice = número do quadrante, 1 a 4).
+const QUADRANT_EMPTY: Record<number, string> = {
+  1: 'Nada urgente por enquanto. Adicione aqui o que não pode esperar.',
+  2: 'Reserve aqui o que importa e ainda não tem pressa.',
+  3: 'Nada para repassar. Adicione o que outra pessoa pode fazer.',
+  4: 'Nada para descartar. Adicione o que só toma o seu tempo.',
+};
 
 // Texto sem acento e em minúsculas, para comparar buscas.
 const normalizeText = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -221,13 +235,11 @@ class CardKeyboardSensor extends KeyboardSensor {
 }
 
 // Componente de quadrante responsivo com useDroppable — Redesign Premium
-const QuadrantContainer = ({ title, description, children, urgentLabel, importantLabel, colorClass, quadrantIndex }: {
+const QuadrantContainer = ({ title, rule, description, children, quadrantIndex }: {
   title: string;
+  rule: string;
   description: string;
   children: React.ReactNode;
-  urgentLabel: string;
-  importantLabel: string;
-  colorClass: string;
   quadrantIndex: number;
 }) => {
   const { tasks, openAddModal, overQuadrant, activeId, matchesFilters, filterActive } = useMatrixCtx();
@@ -244,11 +256,13 @@ const QuadrantContainer = ({ title, description, children, urgentLabel, importan
   const openInQuadrant = tasks.filter(t => t.quadrant === quadrantIndex && !t.completed);
   const taskCount = openInQuadrant.length;
   const shownCount = filterActive ? openInQuadrant.filter(matchesFilters).length : taskCount;
+  // Sinal real: só aparece quando há tarefa atrasada neste quadrante.
+  const overdueCount = openInQuadrant.filter(t => getDueInfo(t.start_date)?.state === 'overdue').length;
 
   return (
     <motion.div
       ref={setNodeRef}
-      className={`quadrant-card q${quadrantIndex + 1} h-full flex flex-col ${isDropTarget ? 'is-drop-target' : ''}`}
+      className={`quadrant-card q${quadrantIndex + 1} flex flex-col ${isDropTarget ? 'is-drop-target' : ''}`}
       data-drop-target={isDropTarget ? 'true' : undefined}
       animate={{ scale: isDropTarget ? 1.01 : 1 }}
       transition={{ type: 'spring', damping: 20, stiffness: 300 }}
@@ -261,7 +275,14 @@ const QuadrantContainer = ({ title, description, children, urgentLabel, importan
           </div>
           <div className="quadrant-header-text">
             <h2>{title}</h2>
-            <p>{description}</p>
+            <p className="quadrant-rule">{rule}</p>
+            <p className="quadrant-example">{description}</p>
+            {overdueCount > 0 && (
+              <span className="quadrant-overdue" title={`${overdueCount} ${overdueCount === 1 ? 'tarefa atrasada' : 'tarefas atrasadas'} neste quadrante`}>
+                <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                {overdueCount} {overdueCount === 1 ? 'atrasada' : 'atrasadas'}
+              </span>
+            )}
           </div>
         </div>
         <div className="quadrant-header-right">
@@ -271,7 +292,6 @@ const QuadrantContainer = ({ title, description, children, urgentLabel, importan
           >
             {filterActive ? `${shownCount} de ${taskCount}` : taskCount}
           </span>
-          <div className="quadrant-indicator" />
         </div>
       </div>
 
@@ -291,15 +311,14 @@ const QuadrantContainer = ({ title, description, children, urgentLabel, importan
           )}
         </AnimatePresence>
         {children}
-      </div>
-
-      {/* Footer com botão Adicionar */}
-      <div className="quadrant-footer">
+        {/* O botão fica logo depois da última tarefa */}
         <button
+          type="button"
           onClick={() => openAddModal(quadrantIndex)}
           className="quadrant-add-btn"
+          aria-label={`Adicionar tarefa em ${title}`}
         >
-          <Plus className="w-3 h-3 quadrant-add-icon" />
+          <Plus className="w-3 h-3 quadrant-add-icon" aria-hidden="true" />
           <span>Adicionar</span>
         </button>
       </div>
@@ -312,7 +331,7 @@ const TaskSearch = () => {
   const { searchQuery, setSearchQuery } = useMatrixCtx();
   const inputRef = useRef<HTMLInputElement>(null);
   return (
-    <div className="task-search relative w-full md:w-64 flex-shrink-0" role="search" data-task-search="">
+    <div className="task-search relative min-w-0 flex-1 md:flex-none md:w-64" role="search" data-task-search="">
       <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#556478]" aria-hidden="true" />
       <input
         ref={inputRef}
@@ -363,33 +382,79 @@ const SearchEmpty = () => {
   );
 };
 
-// Filtro por tag: chips em uma linha (rolagem horizontal no celular, quebra de linha no desktop)
-const QuickTagSelector = () => {
+// Filtro por tag: um botão abre um painel com as tags agrupadas por tipo e uma busca.
+// Fica sempre no layout (invisível fora da matriz) para a barra não mudar de altura ao trocar de aba.
+const TAG_GROUPS = [
+  { type: 'project', label: 'Projeto' },
+  { type: 'context', label: 'Contexto' },
+  { type: 'lifearea', label: 'Área da vida' },
+] as const;
+
+const QuickTagSelector = ({ visible }: { visible: boolean }) => {
   const { tagFilters, handleTagFilter } = useMatrixCtx();
   const { tags } = useTags();
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState('');
   if (tags.length === 0) return null;
+  const selected = TAG_GROUPS.filter(g => !!tagFilters[g.type]).length;
+  const term = normalizeText(q.trim());
+  const groups = TAG_GROUPS
+    .map(g => ({ ...g, items: tags.filter(t => t.type === g.type && (!term || normalizeText(t.name).includes(term))) }))
+    .filter(g => g.items.length > 0);
   return (
-    <div className="tag-selector flex items-center gap-2 min-w-0" role="group" aria-label="Filtrar por tag" data-tag-filter="">
-      <span className="text-xs font-medium text-[#556478] whitespace-nowrap">Tags:</span>
-      <div className="flex flex-nowrap sm:flex-wrap gap-2 overflow-x-auto sm:overflow-visible min-w-0 py-0.5">
-        {tags.map(tag => (
+    <div className={`tag-selector flex-shrink-0 ${visible ? '' : 'invisible'}`} data-tag-filter="">
+      <Popover open={open && visible} onOpenChange={(o) => { setOpen(o); if (!o) setQ(''); }}>
+        <PopoverTrigger asChild>
           <button
-            key={tag.id}
             type="button"
-            aria-pressed={tagFilters.project === tag.id}
-            onClick={() => handleTagFilter('project', tagFilters.project === tag.id ? null : tag.id)}
-            className="px-3 py-1 rounded-full border text-xs font-medium flex items-center gap-1.5 transition-colors duration-200 whitespace-nowrap flex-shrink-0"
-            style={tagFilters.project === tag.id
-              ? { background: tag.color, color: onTag(tag.color), borderColor: tagEdge(tag.color) }
-              : { background: tagTint(tag.color), color: tagInk(tag.color), borderColor: 'transparent' }}
+            disabled={!visible}
+            className="tag-filter-btn"
+            data-active={selected > 0 ? 'true' : undefined}
           >
-            {tagFilters.project === tag.id
-              ? <Check className="w-3 h-3 flex-shrink-0" aria-hidden="true" />
-              : <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: tagEdge(tag.color) }} />}
-            <span>{tag.name}</span>
+            <ListFilter className="h-4 w-4" aria-hidden="true" />
+            <span>Filtrar<span className="sr-only md:not-sr-only"> por tag</span></span>
+            {selected > 0 && <span className="tag-filter-count" aria-label={`${selected} ${selected === 1 ? 'filtro ativo' : 'filtros ativos'}`}>{selected}</span>}
           </button>
-        ))}
-      </div>
+        </PopoverTrigger>
+        <PopoverContent align="start" className="tag-filter-panel w-[min(20rem,calc(100vw-2rem))] p-3 bg-white text-[#0f172a] border-[#cbd5e1]">
+          <input
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Buscar tag"
+            aria-label="Buscar tag"
+            autoComplete="off"
+            className="h-11 md:h-9 w-full rounded-lg border border-[#cbd5e1] bg-white px-3 text-sm text-[#0f172a] placeholder:text-[#556478] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#4f46e5]"
+          />
+          <div className="mt-2 max-h-72 overflow-y-auto">
+            {groups.length === 0 && <p className="px-1 py-3 text-sm text-[#556478]">Nenhuma tag com esse nome.</p>}
+            {groups.map(g => (
+              <div key={g.type} role="group" aria-label={g.label} className="mb-2">
+                <h3 className="px-1 pb-1 pt-1 text-xs font-semibold text-[#334155]">{g.label}</h3>
+                <div className="flex flex-col">
+                  {g.items.map(tag => {
+                    const on = tagFilters[g.type] === tag.id;
+                    return (
+                      <button
+                        key={tag.id}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => handleTagFilter(g.type, on ? null : tag.id)}
+                        className="flex min-h-[44px] md:min-h-[36px] items-center gap-2 rounded-md px-2 text-left text-sm text-[#0f172a] hover:bg-[#f1f5f9] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#4f46e5]"
+                        style={on ? { background: tagTint(tag.color) } : undefined}
+                      >
+                        <span className="h-3 w-3 flex-shrink-0 rounded-full" style={{ background: tagEdge(tag.color) }} aria-hidden="true" />
+                        <span className="min-w-0 flex-1 truncate" style={on ? { color: tagInk(tag.color), fontWeight: 600 } : undefined}>{tag.name}</span>
+                        {on && <Check className="h-4 w-4 flex-shrink-0" aria-hidden="true" style={{ color: tagInk(tag.color) }} />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </PopoverContent>
+      </Popover>
     </div>
   );
 };
@@ -427,8 +492,9 @@ const UNDO_LIMIT = 20; // ações guardadas na pilha de desfazer (e na de refaze
 
 // Conteúdo compacto de um cartão de tarefa: usado na matriz (arrastável) e nas listas (uma coluna).
 // Linha divisória e rodapé só existem se houver o que mostrar: tags, prazo e tempo aparecem quando existem.
-const TaskCardBody = ({ task, onSelectForTimer, isSelectedForTimer, showQuadrant }: {
+const TaskCardBody = ({ task, onSelectForTimer, isSelectedForTimer, showQuadrant, isNext }: {
   task: Task;
+  isNext?: boolean;
   onSelectForTimer: (task: Task) => void;
   isSelectedForTimer: boolean;
   showQuadrant?: boolean;
@@ -441,7 +507,9 @@ const TaskCardBody = ({ task, onSelectForTimer, isSelectedForTimer, showQuadrant
   const spentSeconds = task.timeSpent || 0;
   const hasTime = spentSeconds > 0 || activeTimer === task.id;
   const qName = QUADRANT_NAMES[task.quadrant];
-  const hasMeta = showQuadrant || tags.length > 0 || !!task.start_date || hasTime;
+  const due = getDueInfo(task.start_date);
+  const dueState = task.completed && due ? 'later' : due?.state;
+  const hasMeta = isNext || showQuadrant || tags.length > 0 || !!due || hasTime;
 
   return (
     <div className="matrix-task-card task-row group rounded-none">
@@ -519,6 +587,7 @@ const TaskCardBody = ({ task, onSelectForTimer, isSelectedForTimer, showQuadrant
               )}
               {hasMeta && (
                 <div className="task-row-meta">
+                  {isNext && <span className="task-next">Próxima tarefa</span>}
                   {showQuadrant && (
                     <span
                       className="task-chip task-row-quadrant"
@@ -540,10 +609,15 @@ const TaskCardBody = ({ task, onSelectForTimer, isSelectedForTimer, showQuadrant
                       {tag.name}
                     </span>
                   ))}
-                  {task.start_date && (
-                    <span>
-                      <CalendarIcon className="w-3 h-3" aria-hidden="true" />
-                      {new Date(task.start_date).toLocaleDateString('pt-BR')}
+                  {due && (
+                    <span className={`task-due is-${dueState}`} title={task.completed ? undefined : due.full}>
+                      {dueState === 'overdue'
+                        ? <AlertTriangle className="w-3 h-3" aria-hidden="true" />
+                        : dueState === 'today'
+                          ? <CalendarClock className="w-3 h-3" aria-hidden="true" />
+                          : <CalendarIcon className="w-3 h-3" aria-hidden="true" />}
+                      <span className="sr-only">Prazo: </span>
+                      {task.completed ? due.short : due.label}
                     </span>
                   )}
                   {hasTime && (
@@ -652,6 +726,7 @@ type TaskCardProps = {
   onSelectForTimer: (task: Task) => void;
   isSelectedForTimer: boolean;
   showQuadrant?: boolean;
+  isNext?: boolean;
 };
 
 // Cartão da matriz: arrastável entre quadrantes (mouse, toque e teclado).
@@ -1278,9 +1353,17 @@ export const Matrix = () => {
   const matchesList = (task: Task) => (searchActive ? matchesFilters(task) : matchesSearch(task));
   const loadingEmpty = isLoadingTasks && tasks.length === 0;
 
+  // Ordem do quadrante: prazo (atrasadas primeiro), depois urgência, importância e criação.
+  const quadrantTasks = (quadrantNumber: number) =>
+    tasks
+      .filter(task => task.quadrant === quadrantNumber - 1 && !task.completed && matchesFilters(task))
+      .sort(compareByDue);
+
+  // Próxima tarefa: a primeira de Fazer agora; se vazio, a primeira de Agendar.
+  const nextTaskId = (quadrantTasks(1)[0] ?? quadrantTasks(2)[0])?.id;
+
   const renderTasks = (quadrantNumber: number) => {
-    const filteredTasks = tasks.filter(task =>
-      task.quadrant === quadrantNumber - 1 && !task.completed && matchesFilters(task));
+    const filteredTasks = quadrantTasks(quadrantNumber);
 
     return (
       <div className="space-y-2">
@@ -1289,7 +1372,7 @@ export const Matrix = () => {
           strategy={verticalListSortingStrategy}
         >
           {filteredTasks.length === 0 ? (
-            <p className="empty-note">{loadingEmpty ? 'Carregando tarefas...' : filterActive ? 'Nenhuma tarefa com este filtro.' : 'Nenhuma tarefa aqui.'}</p>
+            <p className="empty-note">{loadingEmpty ? 'Carregando tarefas...' : filterActive ? 'Nenhuma tarefa com este filtro.' : QUADRANT_EMPTY[quadrantNumber]}</p>
           ) : (
             filteredTasks.map(task => (
               <SortableTaskCard
@@ -1297,6 +1380,7 @@ export const Matrix = () => {
                 task={task}
                 onSelectForTimer={handleSelectTaskForTimer}
                 isSelectedForTimer={selectedTimerTask?.id === task.id}
+                isNext={task.id === nextTaskId}
               />
             ))
           )}
@@ -1566,8 +1650,10 @@ export const Matrix = () => {
                 </div>
               </TabsTrigger>
             </TabsList>
-            <TaskSearch />
-            {tab === 'matriz' && <QuickTagSelector />}
+            <div className="flex min-w-0 flex-1 items-center gap-2">
+              <TaskSearch />
+              <QuickTagSelector visible={tab === 'matriz'} />
+            </div>
             </div>
 
             {(tab === 'matriz' || searchActive) && <FilterStrip />}
@@ -1576,11 +1662,20 @@ export const Matrix = () => {
               {/* Layout único: 1 coluna no celular, grid 2x2 a partir de md.
                   Cada quadrante é montado uma só vez (ids do dnd-kit únicos). */}
               {searchActive && !tasks.some(t => !t.completed && matchesFilters(t)) && <SearchEmpty />}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5">
-                {QUADRANT_PANELS.map(({ taskQuadrant, ...panel }) => (
-                  <QuadrantContainer key={panel.quadrantIndex} {...panel}>
-                    {renderTasks(taskQuadrant)}
-                  </QuadrantContainer>
+              <div className="matrix-grid grid grid-cols-1 md:grid-cols-[1.75rem_1fr_1fr] items-start gap-4 md:gap-x-5 md:gap-y-3">
+                {/* Eixos (só no desktop; no celular cada quadrante traz a sua regra) */}
+                <div className="hidden md:block" aria-hidden="true" />
+                <div className="matrix-axis matrix-axis-col hidden md:block" aria-hidden="true">Urgente</div>
+                <div className="matrix-axis matrix-axis-col hidden md:block" aria-hidden="true">Não urgente</div>
+                {QUADRANT_PANELS.map(({ taskQuadrant, urgentLabel: _u, importantLabel, colorClass: _c, ...panel }, i) => (
+                  <React.Fragment key={panel.quadrantIndex}>
+                    {i % 2 === 0 && (
+                      <div className="matrix-axis matrix-axis-row hidden md:flex self-stretch" aria-hidden="true">{importantLabel}</div>
+                    )}
+                    <QuadrantContainer {...panel}>
+                      {renderTasks(taskQuadrant)}
+                    </QuadrantContainer>
+                  </React.Fragment>
                 ))}
               </div>
             </TabsContent>

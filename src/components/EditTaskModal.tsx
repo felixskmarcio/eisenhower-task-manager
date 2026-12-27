@@ -242,14 +242,14 @@ const EditTaskModal = ({
             >
               <h3 id="date-heading" className="text-xs font-medium text-[#556478] mb-3 flex items-center gap-2">
                 <CalendarIcon className="h-3 w-3" />
-                Data de início
+                Prazo
               </h3>
               <div className="flex flex-col gap-2">
                 <Popover>
                   <PopoverTrigger asChild>
                     <Button
                       variant="outline"
-                      aria-label={editedTask.start_date ? `Data selecionada: ${format(new Date(editedTask.start_date), "PPP", { locale: ptBR })}` : "Selecionar data"}
+                      aria-label={editedTask.start_date ? `Prazo selecionado: ${format(new Date(editedTask.start_date), "PPP", { locale: ptBR })}` : "Definir prazo"}
                       className={cn(
                         "w-full justify-start text-left h-9 text-xs rounded-lg border bg-white border-[#e5e7eb] hover:bg-[#f1f5f9] hover:text-[#4f46e5]",
                         !editedTask.start_date && "text-[#556478]"
@@ -258,7 +258,7 @@ const EditTaskModal = ({
                       <span className="truncate">
                         {editedTask.start_date
                           ? format(new Date(editedTask.start_date), "dd/MM/yyyy", { locale: ptBR })
-                          : "Definir data"
+                          : "Definir prazo"
                         }
                       </span>
                     </Button>
@@ -280,7 +280,7 @@ const EditTaskModal = ({
                     className="text-[10px] h-6 px-2 text-[#b91c1c] hover:text-[#ef4444] hover:bg-[#ef4444]/10 border border-[#e5e7eb] rounded-lg w-full"
                     onClick={() => setEditedTask(prev => ({ ...prev, start_date: null }))}
                   >
-                    Limpar
+                    Limpar prazo
                   </Button>
                 )}
               </div>
