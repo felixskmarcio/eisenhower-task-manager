@@ -57,6 +57,7 @@ const AddTaskModal = ({
   const [isTitleFocused, setIsTitleFocused] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [submitTried, setSubmitTried] = useState(false);
+  const [titleTouched, setTitleTouched] = useState(false);
   const titleRef = useRef<HTMLInputElement>(null);
 
   if (!isOpen) return null;
@@ -93,7 +94,7 @@ const AddTaskModal = ({
     setTimeout(() => setCalendarOpen(false), 100);
   };
 
-  const showTitleError = (submitTried && !newTask.title.trim()) || titleTooLong;
+  const showTitleError = ((submitTried || titleTouched) && !newTask.title.trim()) || titleTooLong;
   const titleErrorText = titleTooLong
     ? `O título pode ter no máximo ${TITLE_MAX} caracteres. Tire ${titleLength - TITLE_MAX} para continuar.`
     : 'Escreva um título para adicionar a tarefa.';
@@ -146,7 +147,7 @@ const AddTaskModal = ({
                     title: e.target.value
                   })}
                   onFocus={() => setIsTitleFocused(true)}
-                  onBlur={() => { setIsTitleFocused(false); }}
+                  onBlur={() => { setIsTitleFocused(false); setTitleTouched(true); }}
                   className={`
                     w-full h-12 bg-white border rounded-lg text-sm transition-all
                     ${isTitleFocused
@@ -157,7 +158,8 @@ const AddTaskModal = ({
                 />
               </div>
               <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0 flex-1">
+                {/* altura de uma linha sempre reservada: a mensagem aparece ao sair do campo sem empurrar os botões (o clique em "Adicionar Tag" não pode perder o alvo entre mousedown e mouseup) */}
+                <div className="min-w-0 flex-1 min-h-4">
                   {showTitleError && (
                     <p id="title-error" role="alert" className="text-[#b91c1c] text-xs flex items-center gap-1">
                       <AlertTriangle size={12} aria-hidden="true" />

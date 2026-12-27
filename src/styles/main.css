@@ -5,7 +5,7 @@
 body {
   background-color: #f7f8fa;
   color: var(--color-light);
-  font-family: 'Roboto', Arial, sans-serif;
+  font-family: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
 /* Container principal */

@@ -17,23 +17,43 @@ export interface DueInfo {
 
 const DAY_MS = 86_400_000;
 
-const startOfLocalDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+/** Número do dia civil (y/m/d locais) sem depender de horário de verão: UTC puro, sempre inteiro. */
+const civilDay = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY_MS;
+
+const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/**
+ * Lê o prazo. Texto só com data ("2026-12-27") é o dia LOCAL daquela data (não meia-noite UTC,
+ * que no fuso -03 cairia no dia anterior). Data com hora segue como instante e é vista no fuso local.
+ */
+export function parseDue(value: string | Date): Date | null {
+  if (typeof value === 'string') {
+    const m = DATE_ONLY.exec(value.trim());
+    if (m) {
+      const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+      // recusa datas que o calendário não tem (ex.: 2026-02-31 viraria 03/03)
+      if (d.getMonth() !== Number(m[2]) - 1 || d.getDate() !== Number(m[3])) return null;
+      return d;
+    }
+  }
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
 
 const two = (n: number) => String(n).padStart(2, '0');
 
 /** Número do dia local (inteiro) do prazo, ou null se vazio ou inválido. */
 export function dueDayNumber(value?: string | Date | null): number | null {
   if (!value) return null;
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return null;
-  return Math.round(startOfLocalDay(d).getTime() / DAY_MS);
+  const d = parseDue(value);
+  return d ? civilDay(d) : null;
 }
 
 export function getDueInfo(value?: string | Date | null, now: Date = new Date()): DueInfo | null {
   if (!value) return null;
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return null;
-  const days = Math.round((startOfLocalDay(d).getTime() - startOfLocalDay(now).getTime()) / DAY_MS);
+  const d = parseDue(value);
+  if (!d) return null;
+  const days = civilDay(d) - civilDay(now);
   const short = `${two(d.getDate())}/${two(d.getMonth() + 1)}`;
   const long = `${short}/${d.getFullYear()}`;
   if (days < 0) return { short, state: 'overdue', label: `Atrasada há ${-days} d`, full: `Prazo: ${long} (atrasada há ${-days} ${-days === 1 ? 'dia' : 'dias'})`, days };

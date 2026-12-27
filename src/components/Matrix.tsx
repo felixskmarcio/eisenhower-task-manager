@@ -360,7 +360,7 @@ const TaskSearch = () => {
   const { searchQuery, setSearchQuery } = useMatrixCtx();
   const inputRef = useRef<HTMLInputElement>(null);
   return (
-    <div className="task-search relative min-w-0 flex-1 md:flex-none md:w-64" role="search" data-task-search="">
+    <div className="task-search relative min-w-0 flex-1 md:max-w-64" role="search" data-task-search="">
       <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#556478]" aria-hidden="true" />
       <input
         ref={inputRef}
@@ -859,7 +859,28 @@ const ListTaskCard = (props: TaskCardProps) => (
 );
 
 
+// Os rótulos de prazo ("Hoje", "Amanhã", "Atrasada há 1 d") dependem do dia de hoje: quem deixa a página
+// aberta pela noite precisa vê-los mudar à meia-noite (e ao voltar à aba), sem recarregar.
+const todayKey = () => { const n = new Date(); return `${n.getFullYear()}-${n.getMonth()}-${n.getDate()}`; };
+const useDayRollover = () => {
+  const [, setDay] = useState(todayKey);
+  useEffect(() => {
+    let timer: number;
+    const arm = () => {
+      const n = new Date();
+      const midnight = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1, 0, 0, 1).getTime();
+      timer = window.setTimeout(() => { setDay(todayKey()); arm(); }, Math.max(1000, midnight - n.getTime()));
+    };
+    const sync = () => { if (document.visibilityState === 'visible') setDay(todayKey()); };
+    arm();
+    document.addEventListener('visibilitychange', sync);
+    window.addEventListener('focus', sync);
+    return () => { window.clearTimeout(timer); document.removeEventListener('visibilitychange', sync); window.removeEventListener('focus', sync); };
+  }, []);
+};
+
 export const Matrix = () => {
+  useDayRollover();
   const { getTagById } = useTags();
   const { toast, dismiss: toastDismiss } = useToast();
   const { user } = useAuth();
@@ -932,6 +953,7 @@ export const Matrix = () => {
   const [isDarkMode] = useState(true); // Fixado como dark mode
 
   const handleEditTask = (task: Task) => {
+    rememberOpener(task.id);
     setSelectedTask(task);
     setIsEditModalOpen(true);
   };
@@ -1285,6 +1307,7 @@ export const Matrix = () => {
 
   // Abre "Nova tarefa". Vindo de um quadrante, ele já vem escolhido; pelo botão geral, volta ao padrão.
   const openAddModal = (quadrant?: number) => {
+    rememberOpener();
     const base = quadrant === undefined ? { urgency: 5, importance: 5 } : QUADRANT_PRESETS[quadrant];
     setNewTask(prev => ({ ...prev, ...base }));
     setAddPreset(quadrant ?? null);
@@ -1333,8 +1356,36 @@ export const Matrix = () => {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [taskToDelete, setTaskToDelete] = useState<string | null>(null);
 
+  // Os diálogos abrem sem gatilho próprio (e o título já nasce com foco), então o Radix não sabe para onde
+  // devolver o foco ao fechar. Guardamos quem abriu; se ele sumiu (item do menu "…"), vai para o "…" do cartão.
+  const openerRef = useRef<{ el: HTMLElement | null; taskId: string | null }>({ el: null, taskId: null });
+  const rememberOpener = (taskId: string | null = null) => {
+    const el = document.activeElement;
+    openerRef.current = { el: el instanceof HTMLElement && el !== document.body ? el : null, taskId };
+  };
+  const dialogOpen = isAddModalOpen || isEditModalOpen || isDeleteDialogOpen;
+  const dialogWasOpen = useRef(false);
+  useEffect(() => {
+    if (dialogOpen) { dialogWasOpen.current = true; return; }
+    if (!dialogWasOpen.current) return;
+    dialogWasOpen.current = false;
+    // espera a animação de saída do diálogo terminar (o Radix ainda segura o foco nesse tempo)
+    let tries = 0;
+    const timer = window.setInterval(() => {
+      const { el, taskId } = openerRef.current;
+      const closing = !!document.querySelector('[role="dialog"], [role="alertdialog"]');
+      if (closing && ++tries < 20) return;
+      window.clearInterval(timer);
+      if (closing) return;
+      const target = el?.isConnected ? el : taskId ? document.querySelector<HTMLElement>(`#task-${window.CSS.escape(taskId)} [data-testid^="button-more-"]`) : null;
+      if (target) target.focus({ preventScroll: true });
+    }, 50);
+    return () => window.clearInterval(timer);
+  }, [dialogOpen]);
+
   // Função para confirmar a exclusão
   const confirmDeleteTask = (taskId: string) => {
+    rememberOpener(taskId);
     setTaskToDelete(taskId);
     setIsDeleteDialogOpen(true);
   };

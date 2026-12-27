@@ -476,12 +476,21 @@ main.op-light-main,
     position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
     background: #fff; border-radius: 10px; box-shadow: 0 0 0 1px var(--industrial-border), 0 2px 6px rgba(15, 23, 42, 0.10);
   }
+  /* reserva à direita o espaço das 3 ações (3 x 44px + 2 vãos de 2px + 4px de borda): nenhuma ação cobre título ou "Próxima tarefa" */
+  .op-light .matrix-task-card:not(.is-focus) .task-row-body { padding-right: 140px; }
   .op-light .matrix-task-card.is-focus .task-row-actions { position: static; transform: none; background: transparent; box-shadow: none; }
   .op-light .task-row-actions { opacity: 0; transition: opacity 120ms ease-out; }
   .op-light .matrix-task-card:hover .task-row-actions,
   .op-light .matrix-task-card:focus-within .task-row-actions,
   .op-light .matrix-task-card.is-focus .task-row-actions,
   .op-light .task-row-actions:has([data-state="open"]) { opacity: 1; }
+}
+/* tablet (768–1023px): os quadrantes ficam com ~300px; só o botão "…" fica no cartão (Editar, Iniciar e Parar foco estão no menu) para o título não quebrar letra por letra */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .op-light .task-row-actions > button:not([data-testid^="button-more-"]) { display: none; }
+}
+@media (hover: hover) and (min-width: 768px) and (max-width: 1023px) {
+  .op-light .matrix-task-card:not(.is-focus) .task-row-body { padding-right: 52px; }
 }
 @media (prefers-reduced-motion: reduce) { .op-light .task-row-actions { transition: none; } }
 .op-light .task-row-quadrant { font-weight: 600; }
@@ -611,15 +620,20 @@ html body:has(.op-auth-page) { background-color: #0e0904; }
 /* ---------- foco visível: um único token para o app inteiro ----------
    2px índigo com 2px de afastamento em links, botões, chips, abas, cartões e campos.
    Substitui os anéis (ring) e contornos soltos de cada componente. */
-.op-light, .op-shell-header, .op-tabbar { --focus-ring: #4f46e5; }
+.op-light, .op-shell-header, .op-tabbar,
+[data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="tooltip"] { --focus-ring: #4f46e5; }
 
-:is(.op-light, .op-shell-header, .op-tabbar)
+/* inclui o que o Radix renderiza em portais, fora de .op-light (painel de filtro, menu "...", calendário, selects, diálogos) */
+:is(.op-light, .op-shell-header, .op-tabbar, [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"])
   :is(a, button, input, textarea, select, summary, [role="button"], [role="tab"], [role="switch"],
-      [role="checkbox"], [role="combobox"], [role="slider"], [tabindex]:not([tabindex="-1"])):focus-visible {
+      [role="checkbox"], [role="combobox"], [role="slider"], [role="menuitem"], [role="option"], [tabindex]:not([tabindex="-1"])):focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
   box-shadow: none;
 }
+/* main.css pinta a borda de qualquer campo focado de amarelo (legado); em portais e no app a borda fica neutra */
+:is(.op-light, [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]) :is(input, textarea, select):focus,
+:is(.op-light, [data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]) :is(input, textarea, select):focus-visible { border-color: #4f46e5; }
 
 /* barra inferior encostada nas bordas da tela: o contorno fica por dentro */
 .op-tabbar a:focus-visible { outline-offset: -4px; }

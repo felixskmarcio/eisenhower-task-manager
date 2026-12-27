@@ -315,7 +315,7 @@ const AdminPage = () => {
           {/* Industrial Loader */}
           <div className="relative w-16 h-16">
             <div className="absolute inset-0 border-2 border-[var(--industrial-border)] rounded-sm"></div>
-            <div className="absolute inset-x-0 top-0 border-t-2 border-[#4f46e5] rounded-sm animate-[scan_2s_ease-in-out_infinite]"></div>
+            <div className="absolute inset-x-0 top-0 h-0.5 bg-[#4f46e5] animate-[scan_2s_ease-in-out_infinite]"></div>
           </div>
           <p className="text-[#4f46e5] font-mono text-sm uppercase tracking-widest animate-pulse">
             Verificando permissão...
@@ -345,7 +345,6 @@ const AdminPage = () => {
     <div className="min-h-screen w-full relative bg-transparent text-[#0f172a] font-sans selection:bg-[#4f46e5] selection:text-[#0f172a] pb-20">
 
       {/* Background layer */}
-      <div className="absolute inset-0 z-0 industrial-grid opacity-30 pointer-events-none"></div>
       <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#4f46e5] to-transparent opacity-50 z-0"></div>
 
       <div className="container mx-auto p-4 md:p-8 max-w-7xl relative z-10 pt-20">
@@ -449,12 +448,12 @@ const AdminPage = () => {
               <span className="text-xs font-mono text-[#556478] mt-4 uppercase tracking-[0.2em] animate-pulse">Carregando usuários...</span>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <div className="min-w-[800px]">
+            <div className="overflow-x-auto" role="region" aria-label="Tabela de usuários (role para os lados)" tabIndex={0}>
+              <div className="min-w-[1000px] md:min-w-[800px]">
                 {/* Header Row */}
                 <div className="grid grid-cols-12 gap-4 px-6 py-4 border-b border-[#e5e7eb] bg-white font-mono text-[10px] md:text-xs uppercase tracking-widest text-[#556478] font-semibold">
                   <div
-                    className="col-span-3 cursor-pointer hover:text-[#4f46e5] transition-colors flex items-center group"
+                    className="col-span-2 cursor-pointer hover:text-[#4f46e5] transition-colors flex items-center group"
                     onClick={() => { setSortBy('nome'); setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc'); }}
                   >
                     Nome
@@ -476,7 +475,7 @@ const AdminPage = () => {
                     Criado em
                     {sortBy === 'criado_em' && <span className="ml-1 text-[#4f46e5]">{sortOrder === 'asc' ? '▲' : '▼'}</span>}
                   </div>
-                  <div className="col-span-1 text-right">Ações</div>
+                  <div className="col-span-2 text-right">Ações</div>
                 </div>
 
                 {/* Rows Content */}
@@ -504,7 +503,7 @@ const AdminPage = () => {
                           {/* Accent bar on hover */}
                           <div className="absolute left-0 top-0 bottom-0 w-[2px] bg-[#4f46e5] scale-y-0 group-hover:scale-y-100 origin-center transition-transform duration-200"></div>
 
-                          <div className="col-span-3 font-medium text-sm text-[#0f172a] truncate">{u.nome || 'Sem nome'}</div>
+                          <div className="col-span-2 font-medium text-sm text-[#0f172a] truncate">{u.nome || 'Sem nome'}</div>
                           <div className="col-span-3 text-sm text-[#556478] font-mono truncate">{u.email || '-'}</div>
 
                           <div className="col-span-2">
@@ -537,13 +536,13 @@ const AdminPage = () => {
                             {new Date(u.criado_em).toLocaleDateString('pt-BR')}
                           </div>
 
-                          <div className="col-span-1 flex justify-end gap-1 opacity-40 group-hover:opacity-100 transition-opacity">
+                          <div className="col-span-2 flex justify-end gap-1">
                             <Button
                               variant="ghost"
                               size="icon"
                               onClick={() => handleToggleUserStatus(u)}
                               title={u.active ? 'Desativar usuário' : 'Reativar usuário'}
-                              className="h-8 w-8 rounded-lg hover:bg-[#f1f5f9] text-[#556478] hover:text-[#0f172a]"
+                              className="h-11 w-11 md:h-8 md:w-8 rounded-lg hover:bg-[#f1f5f9] text-[#556478] hover:text-[#0f172a]"
                               data-testid={`button-toggle-${u.id}`}
                             >
                               {u.active ? <UserX className="h-4 w-4" /> : <UserCheck className="h-4 w-4 text-[#4f46e5]" />}
@@ -552,7 +551,7 @@ const AdminPage = () => {
                               variant="ghost"
                               size="icon"
                               onClick={() => openEditModal(u)}
-                              className="h-8 w-8 rounded-lg hover:bg-[#f1f5f9] text-[#556478] hover:text-[#4f46e5]"
+                              className="h-11 w-11 md:h-8 md:w-8 rounded-lg hover:bg-[#f1f5f9] text-[#556478] hover:text-[#4f46e5]"
                               data-testid={`button-edit-${u.id}`}
                               aria-label={`Editar ${u.nome || u.email}`}
                             >
@@ -562,7 +561,7 @@ const AdminPage = () => {
                               variant="ghost"
                               size="icon"
                               onClick={() => openPasswordDialog(u)}
-                              className="h-8 w-8 rounded-lg hover:bg-[#f1f5f9] text-[#556478] hover:text-[#4f46e5]"
+                              className="h-11 w-11 md:h-8 md:w-8 rounded-lg hover:bg-[#f1f5f9] text-[#556478] hover:text-[#4f46e5]"
                               data-testid={`button-password-${u.id}`}
                               aria-label={`Redefinir a senha de ${u.nome || u.email}`}
                               title="Redefinir senha"
@@ -573,7 +572,7 @@ const AdminPage = () => {
                               variant="ghost"
                               size="icon"
                               onClick={() => openDeleteDialog(u)}
-                              className="h-8 w-8 rounded-lg hover:bg-red-50 text-[#556478] hover:text-red-600"
+                              className="h-11 w-11 md:h-8 md:w-8 rounded-lg hover:bg-red-50 text-[#556478] hover:text-red-600"
                               data-testid={`button-delete-${u.id}`}
                               aria-label={`Excluir ${u.nome || u.email}`}
                             >
